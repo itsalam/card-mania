@@ -119,11 +119,17 @@ function NotchedRowOutline({
   width: W,
   height: H,
   tabBottom: yb,
+  layer,
 }: {
   width: number
   height: number
   /** y of the title tab's bottom edge, in row coordinates. */
   tabBottom: number
+  /**
+   * 'fill' goes behind the row's content; 'stroke' goes on top of it, so content that runs to
+   * the row's edge (the art, the action bar's fill) doesn't cover the border.
+   */
+  layer: 'fill' | 'stroke'
 }) {
   const i = TITLE_TAB_INSET
   const a = i / 2
@@ -165,13 +171,29 @@ function NotchedRowOutline({
   ].join(' ')
   // Inner edges, meeting the outer step-out curve at its midpoint.
   const tabInner = `M${tx} ${i} L${tx} ${yb - r} A${r} ${r} 0 0 0 ${tx + r} ${yb} L${tr + a} ${yb}`
+  // The stroke's SVG is a point larger than the row: the row's measured size is fractional and
+  // an SVG frame that size rounds down, clipping the bottom edge. The row's own rounded clip
+  // trims the extra point, at the same place it trims the content.
+  const pad = layer === 'stroke' ? 1 : 0
   return (
-    <Svg width={W} height={H} style={StyleSheet.absoluteFill} pointerEvents="none">
-      <Path d={silhouette(0)} fill={Colors.rgba(Colors.$backgroundElevated, 0.45)} />
-      <Path d={tabFill} fill={Colors.$backgroundElevated} />
-      <Path d={tabFill} fill={Colors.rgba(Colors.$backgroundNeutral, 0.6)} />
-      <Path d={silhouette(0.5)} fill="none" stroke={Colors.$outlineNeutral} strokeWidth={1} />
-      <Path d={tabInner} fill="none" stroke={Colors.$outlineNeutral} strokeWidth={1} />
+    <Svg
+      width={W + pad}
+      height={H + pad}
+      style={{ position: 'absolute', top: 0, left: 0 }}
+      pointerEvents="none"
+    >
+      {layer === 'fill' ? (
+        <>
+          <Path d={silhouette(0)} fill={Colors.rgba(Colors.$backgroundElevated, 0.45)} />
+          <Path d={tabFill} fill={Colors.$backgroundElevated} />
+          <Path d={tabFill} fill={Colors.rgba(Colors.$backgroundNeutral, 0.6)} />
+        </>
+      ) : (
+        <>
+          <Path d={silhouette(0.5)} fill="none" stroke={Colors.$outlineNeutral} strokeWidth={1} />
+          <Path d={tabInner} fill="none" stroke={Colors.$outlineNeutral} strokeWidth={1} />
+        </>
+      )}
     </Svg>
   )
 }
@@ -424,7 +446,12 @@ export const ItemListView = forwardRef<View, ItemListViewProps>(function ItemLis
       }
     >
       {notched && rowSize && tabBottom != null && (
-        <NotchedRowOutline width={rowSize.width} height={rowSize.height} tabBottom={tabBottom} />
+        <NotchedRowOutline
+          width={rowSize.width}
+          height={rowSize.height}
+          tabBottom={tabBottom}
+          layer="fill"
+        />
       )}
       <View
         style={[
@@ -472,6 +499,14 @@ export const ItemListView = forwardRef<View, ItemListViewProps>(function ItemLis
         />
       ) : (
         renderAccessories?.(props)
+      )}
+      {notched && rowSize && tabBottom != null && (
+        <NotchedRowOutline
+          width={rowSize.width}
+          height={rowSize.height}
+          tabBottom={tabBottom}
+          layer="stroke"
+        />
       )}
     </Pressable>
   )
@@ -557,7 +592,9 @@ function HorizontalAccessory({
             marginRight: TITLE_TAB_INSET,
             // Collection entries' top border runs along the tab's bottom.
             marginBottom: renderAccessories ? 0 : 4,
-            paddingHorizontal: 10,
+            // Inset + padding = ROW_CONTENT_PADDING, so the title and set line up with the price
+            // and entries below.
+            paddingHorizontal: ROW_CONTENT_PADDING - TITLE_TAB_INSET,
             paddingTop: 6,
             paddingBottom: 6,
           }}
