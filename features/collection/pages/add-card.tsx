@@ -12,7 +12,7 @@ import { getSupabase } from '@/lib/store/client'
 import { qk } from '@/lib/store/functions/helpers'
 import { useQueryClient } from '@tanstack/react-query'
 import { router } from 'expo-router'
-import { Check, ChevronLeft, RotateCcw } from 'lucide-react-native'
+import { Check, ChevronLeft, PencilLine, RotateCcw } from 'lucide-react-native'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Pressable, TouchableOpacity, View } from 'react-native'
 import Animated, { FadeIn, SharedValue, useSharedValue } from 'react-native-reanimated'
@@ -37,6 +37,50 @@ const AddCardToCollectionAccessories = ({
       isSearch
       onboardingTargets={isFirstResult ? ADD_CARD_ONBOARDING_TARGETS : undefined}
     />
+  )
+}
+
+// ITS-136: under the results, for cards that aren't in the catalog. Carries the query over as
+// the title.
+function AddManuallyFooter({
+  collectionId,
+  searchText,
+}: {
+  collectionId: string
+  searchText: string
+}) {
+  return (
+    <TouchableOpacity
+      onPress={() =>
+        router.push({
+          pathname: '/collection/add-manual-card',
+          params: { collectionId, name: searchText.trim() },
+        })
+      }
+      accessibilityRole="button"
+      accessibilityLabel="Can't find it? Add it manually"
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+        padding: 14,
+        marginTop: 4,
+        borderRadius: 16,
+        backgroundColor: Colors.$backgroundElevated,
+        borderWidth: 1,
+        borderColor: Colors.rgba(Colors.$outlineNeutral, 0.4),
+      }}
+    >
+      <PencilLine size={20} color={Colors.$iconDefault} />
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text variant="default" style={{ fontWeight: '600' }}>
+          {"Can't find it?"}
+        </Text>
+        <Text variant="small" style={{ color: Colors.$textNeutral }}>
+          Add it manually with its title, set, player and grade.
+        </Text>
+      </View>
+    </TouchableOpacity>
   )
 }
 
@@ -405,6 +449,9 @@ export default function AddCardToCollection({ collectionId }: { collectionId: st
         header={header}
         shoulderCutout={shoulderCutout}
         hide={() => router.back()}
+        listFooter={(searchText) => (
+          <AddManuallyFooter collectionId={collectionId} searchText={searchText} />
+        )}
       />
       {/* Off-screen pre-measurement: mirrors the wide cutoutContent so wideWidthRef is
           populated at mount, before the user makes any change. Eliminates the first-appearance

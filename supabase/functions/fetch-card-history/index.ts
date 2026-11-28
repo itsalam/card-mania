@@ -102,7 +102,7 @@ Deno.serve(async (req) => {
   // ── Fetch the card so we can build a match query if needed ───────────────────
   const { data: card } = await supabase
     .from('cards')
-    .select('name, set_name, grades_prices')
+    .select('name, set_name, grades_prices, is_manual')
     .eq('id', card_id)
     .maybeSingle()
 
@@ -111,6 +111,14 @@ Deno.serve(async (req) => {
       status: 404,
       headers: { 'Content-Type': 'application/json' },
     })
+  }
+
+  // ITS-136: a manual card has no market history and never goes to CardHedger.
+  if (card.is_manual) {
+    return new Response(
+      JSON.stringify({ card_id, ch_card_id: null, grades_fetched: 0, rows_inserted: 0 }),
+      { status: 200, headers: { 'Content-Type': 'application/json' } }
+    )
   }
 
   // ── 1. Resolve CardHedge external_id ─────────────────────────────────────────

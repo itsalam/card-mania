@@ -52,6 +52,13 @@ export const Card = z.object({
   last_updated: z.string().optional(),
   // ITS-133: when the scheduled job last refreshed prices (see cardPricesAsOf).
   prices_refreshed_at: z.string().optional().nullable(),
+  // ITS-136: a card a user entered (not from the catalog). Its prices are the owner's estimate.
+  is_manual: z.boolean().optional().nullable(),
+  created_by: z.string().optional().nullable(),
+  year: z.number().optional().nullable(),
+  player: z.string().optional().nullable(),
+  card_number: z.string().optional().nullable(),
+  parallel: z.string().optional().nullable(),
 })
 
 export const TCollection = z.object({
