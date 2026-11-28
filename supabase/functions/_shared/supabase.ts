@@ -367,6 +367,7 @@ export type Database = {
           back_id: string | null
           back_image_id: string | null
           card_number: string | null
+          created_at: string | null
           created_by: string | null
           enriched_at: string | null
           enrichment_locked_at: string | null
@@ -397,6 +398,7 @@ export type Database = {
           back_id?: string | null
           back_image_id?: string | null
           card_number?: string | null
+          created_at?: string | null
           created_by?: string | null
           enriched_at?: string | null
           enrichment_locked_at?: string | null
@@ -427,6 +429,7 @@ export type Database = {
           back_id?: string | null
           back_image_id?: string | null
           card_number?: string | null
+          created_at?: string | null
           created_by?: string | null
           enriched_at?: string | null
           enrichment_locked_at?: string | null

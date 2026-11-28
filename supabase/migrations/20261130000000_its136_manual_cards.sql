@@ -20,7 +20,10 @@ alter table public.cards
   add column if not exists year        integer,
   add column if not exists player      text,
   add column if not exists card_number text,
-  add column if not exists parallel    text;
+  add column if not exists parallel    text,
+  -- When the row was created. Existing rows stay null (unknown); new rows get now().
+  add column if not exists created_at  timestamptz;
+alter table public.cards alter column created_at set default now();
 
 alter table public.cards drop constraint if exists cards_manual_fields_check;
 alter table public.cards
@@ -38,6 +41,8 @@ comment on column public.cards.created_by is 'ITS-136: who entered a manual card
 
 create index if not exists cards_manual_created_by_idx
   on public.cards (created_by) where is_manual;
+create index if not exists cards_manual_created_at_idx
+  on public.cards (created_at desc) where is_manual;
 
 -- ── 2. Who can read a manual card ───────────────────────────────────────────
 -- Catalog cards stay public. A manual card is readable by its creator, and by anyone who can
@@ -630,3 +635,117 @@ $function$;
 
 grant execute on function public.collection_item_query(uuid, timestamptz, text, integer, boolean, integer, text, integer)
   to anon, authenticated, service_role;
+
+
+-- ── 6. Ops metrics ──────────────────────────────────────────────────────────
+-- For the admin console's ops dashboards (docs/admin-console.md). How much manual entry is
+-- used, what it holds, and where the catalog falls short: the sets people type in most, and
+-- manual cards that look like a catalog card (candidates to merge later).
+
+create or replace function admin.manual_cards_overview(p_days int default 30)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_days int := least(greatest(coalesce(p_days, 30), 1), 365);
+  v_since timestamptz := now() - make_interval(days => v_days);
+begin
+  perform admin._require_role('ops');
+  return jsonb_build_object(
+    'days', v_days,
+    'totals', (
+      select jsonb_build_object(
+               'cards', count(*)::int,
+               'creators', count(distinct c.created_by)::int,
+               'with_estimate', count(*) filter (where c.grades_prices <> '{}'::jsonb)::int,
+               'created_in_window', count(*) filter (where c.created_at > v_since)::int)
+        from public.cards c
+       where c.is_manual),
+    -- Copies in Vaults (what people own), and what their estimates add to Total Value.
+    'holdings', (
+      select jsonb_build_object(
+               'copies', coalesce(sum(ci.quantity), 0)::int,
+               'owners', count(distinct ci.user_id)::int,
+               'estimated_value_cents',
+                 coalesce(sum(public._collection_item_value_cents(ci.item_kind, ci.ref_id, ci.grade_condition_id, ci.quantity)), 0)::bigint)
+        from public.collection_items ci
+        join public.collections col on col.id = ci.collection_id and coalesce(col.is_vault, false)
+        join public.cards c on c.id = ci.ref_id and c.is_manual
+       where ci.item_kind = 'card'::public.item_kind and ci.quantity > 0),
+    'listed_cards', (
+      select count(distinct ci.ref_id)::int
+        from public.collection_items ci
+        join public.collections col on col.id = ci.collection_id and coalesce(col.is_storefront, false)
+        join public.cards c on c.id = ci.ref_id and c.is_manual
+       where ci.quantity > 0),
+    -- Completed sales. A sold-out listing is deleted, so fall back to the offer's snapshot.
+    'sold', (
+      select jsonb_build_object('sales', count(*)::int, 'copies', coalesce(sum(oi.quantity), 0)::int)
+        from public.offer_items oi
+        join public.transactions t on t.offer_id = oi.offer_id and t.status = 'completed'
+        join public.cards c
+          on c.is_manual
+         and c.id = coalesce((select ci.ref_id from public.collection_items ci where ci.id = oi.collection_item_id),
+                             nullif(oi.card_snapshot ->> 'card_id', '')::uuid)),
+    'daily', coalesce((
+      select jsonb_agg(jsonb_build_object('day', d.day, 'created', coalesce(x.created, 0), 'creators', coalesce(x.creators, 0))
+                       order by d.day)
+        from generate_series((now() - make_interval(days => v_days - 1))::date, now()::date, interval '1 day') as d(day)
+        left join (
+          select c.created_at::date as day, count(*)::int as created, count(distinct c.created_by)::int as creators
+            from public.cards c
+           where c.is_manual and c.created_at > v_since
+           group by 1
+        ) x on x.day = d.day::date), '[]'::jsonb),
+    'by_category', coalesce((
+      select jsonb_agg(to_jsonb(x) order by x.cards desc, x.genre)
+        from (select c.genre, count(*)::int as cards
+                from public.cards c where c.is_manual group by c.genre) x), '[]'::jsonb),
+    -- The sets people enter by hand most: where the catalog is thin.
+    'top_sets', coalesce((
+      select jsonb_agg(to_jsonb(x) order by x.cards desc, x.set_name)
+        from (select min(btrim(c.set_name)) as set_name, count(*)::int as cards,
+                     count(distinct c.created_by)::int as creators
+                from public.cards c
+               where c.is_manual and btrim(c.set_name) <> ''
+               group by lower(btrim(c.set_name))
+               order by count(*) desc
+               limit 25) x), '[]'::jsonb),
+    -- Recent manual cards whose title closely matches a catalog card.
+    'catalog_matches', coalesce((
+      select jsonb_agg(to_jsonb(x) order by x.similarity desc)
+        from (select m.id as manual_card_id, m.name as manual_name, m.set_name as manual_set,
+                     best.id as catalog_card_id, best.name as catalog_name, best.set_name as catalog_set,
+                     round(best.sim::numeric, 2) as similarity
+                from (select c.id, c.name, c.set_name
+                        from public.cards c
+                       where c.is_manual
+                       order by c.created_at desc nulls last
+                       limit 200) m
+                cross join lateral (
+                  select c2.id, c2.name, c2.set_name, public.similarity(c2.name, m.name) as sim
+                    from public.cards c2
+                   where not c2.is_manual and c2.name operator(public.%) m.name
+                   order by public.similarity(c2.name, m.name) desc
+                   limit 1
+                ) best
+               where best.sim >= 0.5
+               order by best.sim desc
+               limit 25) x), '[]'::jsonb),
+    'recent', coalesce((
+      select jsonb_agg(to_jsonb(x) order by x.created_at desc nulls last)
+        from (select c.id, c.name, c.set_name, c.genre, c.year, c.player, c.created_by, c.created_at,
+                     c.grades_prices <> '{}'::jsonb as has_estimate
+                from public.cards c
+               where c.is_manual
+               order by c.created_at desc nulls last
+               limit 20) x), '[]'::jsonb)
+  );
+end;
+$$;
+
+revoke all on function admin.manual_cards_overview(int) from public, anon;
+grant execute on function admin.manual_cards_overview(int) to authenticated, service_role;

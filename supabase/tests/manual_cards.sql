@@ -7,7 +7,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(32);
+select plan(39);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, is_sso_user, is_anonymous, created_at, updated_at)
 values
@@ -30,6 +30,16 @@ values ('13600000-0000-0000-0000-0000000000d1', '13600000-0000-0000-0000-0000000
 update public.collections set is_storefront = true where id = '13600000-0000-0000-0000-0000000000d2';
 
 insert into public.cards (id, name, set_name, genre) values ('13600000-0000-0000-0000-00000000000c', 'Zzyx MC Catalog', 'S', 'Baseball');
+-- A catalog card that looks like the manual card A enters, for the ops "catalog matches".
+insert into public.cards (id, name, set_name, genre) values ('13600000-0000-0000-0000-0000000000cc', 'Zzyxqa Morant Silver Prizm', 'Prizm', 'Basketball');
+-- C runs ops; E is an editor (no ops access).
+insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, is_sso_user, is_anonymous, created_at, updated_at)
+values
+  ('13600000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'zzyx-mc-ops@test.local', '', now(), '{}', '{}', false, false, now(), now()),
+  ('13600000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'zzyx-mc-ed@test.local', '', now(), '{}', '{}', false, false, now(), now());
+insert into admin.members (user_id, role) values
+  ('13600000-0000-0000-0000-0000000000c1', 'ops'),
+  ('13600000-0000-0000-0000-0000000000e1', 'editor');
 
 create function pg_temp.act_as(p_uid uuid) returns void language plpgsql as $$
 begin
@@ -160,6 +170,37 @@ select lives_ok($$ select public.list_for_sale((select id from public.collection
 select pg_temp.act_as('13600000-0000-0000-0000-0000000000b1');
 select is((select count(*) from public.cards where id = (select id from ids where k = 'card')), 1::bigint,
   'once listed, other users can read it');
+
+-- ── ops metrics ──────────────────────────────────────────────────────────────
+
+reset role;
+create temp table expected as
+  select (select count(*) from public.cards where is_manual)::int as cards,
+         (select count(distinct ci.ref_id) from public.collection_items ci
+            join public.collections col on col.id = ci.collection_id and col.is_storefront
+            join public.cards c on c.id = ci.ref_id and c.is_manual
+           where ci.quantity > 0)::int as listed;
+grant select on expected to authenticated;
+
+select pg_temp.act_as('13600000-0000-0000-0000-0000000000e1');
+select throws_ok($$ select admin.manual_cards_overview() $$, '42501', null, 'ops metrics: an editor is denied');
+select pg_temp.act_as('13600000-0000-0000-0000-0000000000b1');
+select throws_ok($$ select admin.manual_cards_overview() $$, '42501', null, 'ops metrics: a non-member is denied');
+
+select pg_temp.act_as('13600000-0000-0000-0000-0000000000c1');
+select is((admin.manual_cards_overview(30) -> 'totals' ->> 'cards')::int, (select cards from expected),
+  'ops metrics: counts every manual card');
+select is((admin.manual_cards_overview(30) ->> 'listed_cards')::int, (select listed from expected),
+  'ops metrics: counts manual cards listed for sale');
+select ok(exists (select 1 from jsonb_array_elements(admin.manual_cards_overview(30) -> 'top_sets') e
+                   where e ->> 'set_name' = 'Zzyxqa Prizm' and (e ->> 'cards')::int = 1),
+  'ops metrics: sets entered by hand are listed');
+select ok(exists (select 1 from jsonb_array_elements(admin.manual_cards_overview(30) -> 'catalog_matches') e
+                   where e ->> 'manual_card_id' = (select id::text from ids where k = 'card')
+                     and e ->> 'catalog_card_id' = '13600000-0000-0000-0000-0000000000cc'),
+  'ops metrics: a manual card that looks like a catalog card is flagged');
+select is(jsonb_array_length(admin.manual_cards_overview(7) -> 'daily'), 7,
+  'ops metrics: one row per day in the window');
 
 select * from finish();
 rollback;

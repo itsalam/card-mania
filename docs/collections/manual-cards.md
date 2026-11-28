@@ -34,6 +34,23 @@ manual cards use the same photo upload, so nothing there overlaps.
 `collection_item_query` now also returns `is_manual`, so rows can label the estimate without
 fetching each card.
 
+## Metrics
+
+`admin.manual_cards_overview(days)` (ops role, for the admin console's Pipelines view; see
+`docs/admin-console.md`) returns:
+
+- `totals`: manual cards, creators, how many have an estimate, how many were created in the window.
+- `holdings`: copies in Vaults, owners, and the estimated value they add to Total Value.
+- `listed_cards` and `sold` (completed sales and copies).
+- `daily`: cards created and creators per day.
+- `by_category`.
+- `top_sets`: the sets entered by hand most, which is where the catalog is thin.
+- `catalog_matches`: recent manual cards whose title closely matches a catalog card (trigram
+  similarity ≥ 0.5), the candidates for merging into the catalog later.
+- `recent`: the latest 20.
+
+`cards.created_at` was added for this; catalog rows from before Nov 28, 2026 have none.
+
 ## Not decided here
 
 - Labeling manual cards on marketplace tiles (they're labeled on the card page, where Add to
