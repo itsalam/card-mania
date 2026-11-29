@@ -191,6 +191,7 @@ export const CollectionCardItemEntries = ({
                   isLoading={isLoadingOuter}
                   showDelete={!isSearch}
                   onboardingTargetId={index === 0 ? onboardingTargets?.numberTicker : undefined}
+                  isFirst={index === 0}
                   onPriceModalOpen={(data) => setPriceChangeEntry(data)}
                   onDelete={() => {
                     qc.invalidateQueries({
