@@ -45,6 +45,8 @@ export type SearchScreenProps = {
   shoulderCutout?: ShoulderCutoutDescriptor
   /** Set true when no header should render at all */
   hideHeader?: boolean
+  /** Rendered after the results (ITS-136: "Can't find it? Add it manually"). Gets the query. */
+  listFooter?: (searchText: string) => React.ReactNode
 }
 
 export function SearchScreen({
@@ -59,6 +61,7 @@ export function SearchScreen({
   header,
   shoulderCutout,
   hideHeader = false,
+  listFooter,
 }: SearchScreenProps) {
   const filters = useFiltersStore()
   const filterQuery = useMemo(() => {
@@ -274,6 +277,9 @@ export function SearchScreen({
                 className="flex-1"
                 data={!isCardSearchLoading ? searchItems : []}
                 ListEmptyComponent={Spinner}
+                ListFooterComponent={
+                  listFooter && !isCardSearchLoading ? <>{listFooter(searchText)}</> : null
+                }
                 refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
                 renderItem={({ item, index }) => (
                   <SearchPreviewCard

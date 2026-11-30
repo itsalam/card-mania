@@ -366,6 +366,9 @@ export type Database = {
         Row: {
           back_id: string | null
           back_image_id: string | null
+          card_number: string | null
+          created_at: string | null
+          created_by: string | null
           enriched_at: string | null
           enrichment_locked_at: string | null
           extra_image_ids: string[] | null
@@ -375,9 +378,12 @@ export type Database = {
           genre: string
           grades_prices: Json
           id: string
+          is_manual: boolean
           last_updated: string
           latest_price: number | null
           name: string
+          parallel: string | null
+          player: string | null
           price_refresh_attempted_at: string | null
           price_refresh_locked_at: string | null
           price_refresh_status: string | null
@@ -386,10 +392,14 @@ export type Database = {
           sealed: boolean
           search_vector: unknown
           set_name: string
+          year: number | null
         }
         Insert: {
           back_id?: string | null
           back_image_id?: string | null
+          card_number?: string | null
+          created_at?: string | null
+          created_by?: string | null
           enriched_at?: string | null
           enrichment_locked_at?: string | null
           extra_image_ids?: string[] | null
@@ -399,9 +409,12 @@ export type Database = {
           genre: string
           grades_prices?: Json
           id?: string
+          is_manual?: boolean
           last_updated?: string
           latest_price?: number | null
           name: string
+          parallel?: string | null
+          player?: string | null
           price_refresh_attempted_at?: string | null
           price_refresh_locked_at?: string | null
           price_refresh_status?: string | null
@@ -410,10 +423,14 @@ export type Database = {
           sealed?: boolean
           search_vector?: unknown
           set_name: string
+          year?: number | null
         }
         Update: {
           back_id?: string | null
           back_image_id?: string | null
+          card_number?: string | null
+          created_at?: string | null
+          created_by?: string | null
           enriched_at?: string | null
           enrichment_locked_at?: string | null
           extra_image_ids?: string[] | null
@@ -423,9 +440,12 @@ export type Database = {
           genre?: string
           grades_prices?: Json
           id?: string
+          is_manual?: boolean
           last_updated?: string
           latest_price?: number | null
           name?: string
+          parallel?: string | null
+          player?: string | null
           price_refresh_attempted_at?: string | null
           price_refresh_locked_at?: string | null
           price_refresh_status?: string | null
@@ -434,6 +454,7 @@ export type Database = {
           sealed?: boolean
           search_vector?: unknown
           set_name?: string
+          year?: number | null
         }
         Relationships: [
           {
@@ -3338,6 +3359,7 @@ export type Database = {
           grading_company: string
           held_quantity: number
           id: string
+          is_manual: boolean
           item_kind: Database['public']['Enums']['item_kind']
           last_updated: string
           latest_price: number
@@ -3527,6 +3549,25 @@ export type Database = {
       create_collection: {
         Args: { p_desc?: string; p_is_public?: boolean; p_name: string }
         Returns: string
+      }
+      create_manual_card: {
+        Args: {
+          p_card_number: string
+          p_collection_id: string
+          p_estimate_cents: number
+          p_genre: string
+          p_grade_condition_id: string
+          p_name: string
+          p_parallel: string
+          p_player: string
+          p_quantity: number
+          p_set_name: string
+          p_year: number
+        }
+        Returns: {
+          card_id: string
+          item_id: string
+        }[]
       }
       create_offer: {
         Args: {
@@ -4328,6 +4369,50 @@ export type Database = {
         }
       }
       unregister_push_token: { Args: { p_token: string }; Returns: undefined }
+      update_manual_card: {
+        Args: {
+          p_card_id: string
+          p_card_number: string
+          p_estimate_cents: number
+          p_genre: string
+          p_grade_condition_id: string
+          p_name: string
+          p_parallel: string
+          p_player: string
+          p_set_name: string
+          p_year: number
+        }
+        Returns: {
+          back_id: string | null
+          back_image_id: string | null
+          card_number: string | null
+          created_by: string | null
+          enriched_at: string | null
+          enrichment_locked_at: string | null
+          extra_image_ids: string[] | null
+          extras: string[] | null
+          front_id: string | null
+          front_image_id: string | null
+          genre: string
+          grades_prices: Json
+          id: string
+          is_manual: boolean
+          last_updated: string
+          latest_price: number | null
+          name: string
+          parallel: string | null
+          player: string | null
+          price_refresh_attempted_at: string | null
+          price_refresh_locked_at: string | null
+          price_refresh_status: string | null
+          prices_refreshed_at: string | null
+          release_date: string | null
+          sealed: boolean
+          search_vector: unknown | null
+          set_name: string
+          year: number | null
+        }
+      }
       upsert_collection_items: {
         Args: { p_collection_id: string; p_items: Json; p_owner: string }
         Returns: undefined

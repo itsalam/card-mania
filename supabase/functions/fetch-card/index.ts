@@ -88,10 +88,13 @@ Deno.serve(async (req) => {
     })
   }
 
-  // Step 3: Refresh prices if stale or explicitly requested
+  // Step 3: Refresh prices if stale or explicitly requested. ITS-136: never for a manual
+  // card (its price is the owner's estimate, and it isn't in CardHedger).
   const lastUpdatedMs = fetchedCard.last_updated ? new Date(fetchedCard.last_updated).getTime() : 0
   const isStale = Date.now() - lastUpdatedMs > PRICE_STALE_MS
-  if (fresh) {
+  if (fetchedCard.is_manual) {
+    // Serve it as stored.
+  } else if (fresh) {
     // Synchronous — block and serve fresh prices
     const refreshed = await refreshCardPrices(fetchedCard, supabase)
     if (refreshed) fetchedCard = { ...fetchedCard, ...refreshed }

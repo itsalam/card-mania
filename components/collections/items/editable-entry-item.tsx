@@ -437,6 +437,16 @@ export const CollectionItemEntry = ({
                 gap: 4,
               }}
             >
+              {/* ITS-136: a manual card's price is its owner's estimate, not a market price. */}
+              {price && (card?.is_manual || cardData?.is_manual) ? (
+                <Text
+                  variant="small"
+                  accessibilityLabel="Estimate"
+                  style={{ fontSize: 10, color: Colors.$textNeutral }}
+                >
+                  Est.
+                </Text>
+              ) : null}
               <SkeletonText
                 numberOfLines={1}
                 className="text-base uppercase font-spaceMono"

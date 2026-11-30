@@ -1,4 +1,5 @@
 import { useCardQuery } from '@/client/card'
+import { estimateLabel, manualCardDetails } from '@/client/collections/manual-card'
 import { cardPricesAsOf } from '@/client/collections/valuation'
 import { CollectionItemImage, useCollectionItemPhotos } from '@/client/collections/photos'
 import { useViewSingleCollectionItem } from '@/client/collections/query'
@@ -266,6 +267,21 @@ export default function FocusCardView({
               >
                 {cardData?.set_name}
               </Text>
+              {/* ITS-136: a card added by hand: its details, and that its price is an estimate. */}
+              {cardData?.is_manual ? (
+                <>
+                  {manualCardDetails(cardData) ? (
+                    <Text variant="default" style={{ color: Colors.$textNeutral }}>
+                      {manualCardDetails(cardData)}
+                    </Text>
+                  ) : null}
+                  <Text variant="small" style={{ color: Colors.$textNeutral, paddingTop: 2 }}>
+                    {cardData.created_by && cardData.created_by === authUserId
+                      ? 'Added by you, not from the catalog. Prices are your estimate.'
+                      : `Added by the seller, not from the catalog. Prices are the ${estimateLabel(cardData, authUserId).toLowerCase()}.`}
+                  </Text>
+                </>
+              ) : null}
             </View>
           </View>
         }

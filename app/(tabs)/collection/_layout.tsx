@@ -22,6 +22,12 @@ export default function TabLayout() {
           contentStyle: { backgroundColor: 'transparent' },
         }}
       />
+      {/* ITS-136: manual entry, opened from Add card's "Can't find it?" or a manual card's
+          Options → Edit card. */}
+      <Stack.Screen
+        name="add-manual-card"
+        options={{ presentation: 'modal', animation: 'slide_from_bottom', headerShown: false }}
+      />
     </Stack>
   )
 }

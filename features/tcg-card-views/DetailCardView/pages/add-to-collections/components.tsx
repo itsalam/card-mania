@@ -1,3 +1,4 @@
+import { useManualCard } from '@/client/collections/manual-card'
 import { useViewCollectionItemsForCard } from '@/client/collections/query'
 import { CollectionItem, CollectionLike, EditCollectionArgsItem } from '@/client/collections/types'
 import {
@@ -23,6 +24,7 @@ import {
   EllipsisVertical,
   Image as ImageIcon,
   NotebookPen,
+  PencilLine,
   Plus,
   Store,
   Tag,
@@ -54,6 +56,7 @@ import { qk } from '@/lib/store/functions/helpers'
 import { useRequiredUserId } from '@/lib/store/useUserStore'
 import { InfiniteData, useQueryClient } from '@tanstack/react-query'
 import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated'
+import { router } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { v4 as uuidv4 } from 'uuid'
 // import { Label } from '@react-navigation/elements'
@@ -152,7 +155,11 @@ export const CollectionCardItemEntries = ({
     [persisted, collection?.is_storefront]
   )
   const canList = Boolean(editable) && pcEntries.length > 0
-  // Any row with copies; a mirror edits its listing's details.
+  // ITS-136: the creator of a manual card can edit its details and estimate.
+  // The row says whether the card is manual; created_by comes from the card itself.
+  const { data: manualCard } = useManualCard(card?.id, Boolean(editable && card?.is_manual))
+  const canEditManualCard = Boolean(editable) && manualCard?.created_by === username
+  // ITS-137: any row with copies; a mirror edits its listing's details.
   const detailEntries = useMemo(() => persisted.filter((e) => (e.quantity ?? 0) > 0), [persisted])
   const canEditDetails = Boolean(editable) && detailEntries.length > 0
   const canManageListing = Boolean(editable) && listedEntries.length > 0
@@ -328,6 +335,31 @@ export const CollectionCardItemEntries = ({
               <ImageIcon size={18} color={Colors.$iconGeneral} style={{ marginRight: 8 }} />
               <Text variant="default">Upload Photos</Text>
             </TouchableOpacity>
+            {canEditManualCard && (
+              <TouchableOpacity
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  paddingVertical: 14,
+                  paddingHorizontal: 16,
+                }}
+                onPress={() => {
+                  setMenuOpen(false)
+                  router.push({
+                    pathname: '/collection/add-manual-card',
+                    params: {
+                      cardId: card.id,
+                      gradeConditionId:
+                        (primaryEntry as CollectionItem | undefined)?.grade_condition_id ?? '',
+                    },
+                  })
+                }}
+                accessibilityRole="button"
+              >
+                <PencilLine size={18} color={Colors.$iconGeneral} style={{ marginRight: 8 }} />
+                <Text variant="default">Edit card</Text>
+              </TouchableOpacity>
+            )}
             {canEditDetails && (
               <TouchableOpacity
                 style={{
