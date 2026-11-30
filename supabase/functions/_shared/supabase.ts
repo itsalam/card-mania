@@ -3112,6 +3112,19 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      _manual_card_check: {
+        Args: {
+          p_card_number: string
+          p_estimate_cents: number
+          p_genre: string
+          p_name: string
+          p_parallel: string
+          p_player: string
+          p_set_name: string
+          p_year: number
+        }
+        Returns: string
+      }
       _marketplace_base_listings: {
         Args: never
         Returns: {
@@ -4386,6 +4399,7 @@ export type Database = {
           back_id: string | null
           back_image_id: string | null
           card_number: string | null
+          created_at: string | null
           created_by: string | null
           enriched_at: string | null
           enrichment_locked_at: string | null
@@ -4408,9 +4422,15 @@ export type Database = {
           prices_refreshed_at: string | null
           release_date: string | null
           sealed: boolean
-          search_vector: unknown | null
+          search_vector: unknown
           set_name: string
           year: number | null
+        }
+        SetofOptions: {
+          from: '*'
+          to: 'cards'
+          isOneToOne: true
+          isSetofReturn: false
         }
       }
       upsert_collection_items: {
