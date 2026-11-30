@@ -30,8 +30,12 @@ import { FadeScrollView } from '@/components/ui/fade-scroll'
 import { Tabs } from '@/components/ui/tabs'
 import { Text } from '@/components/ui/text/base-text'
 import { useCollectionTourTrigger } from '@/features/onboarding'
-import { CollectionCardItemEntries } from '@/features/tcg-card-views/DetailCardView/pages/add-to-collections/components'
-import { CardListView, ROW_CONTENT_PADDING } from '@/features/tcg-card-views/ListCard'
+import {
+  CollectionCardItemEntries,
+  EntryActionsFooter,
+  EntryActionsSlot,
+} from '@/features/tcg-card-views/DetailCardView/pages/add-to-collections/components'
+import { CardListView } from '@/features/tcg-card-views/ListCard'
 import { useRefresh } from '@/lib/hooks/useRefresh'
 import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs'
 import { ChevronDown, X } from 'lucide-react-native'
@@ -712,39 +716,40 @@ const DetailCollectionView = ({ direction }: { direction: 'forward' | 'backward'
               }}
             />
           )}
-          <CardListView
-            itemId={card.id}
-            card={card}
-            collectionItem={asCollectionItem(data)}
-            navigateTo="/profile/[shop-item]"
-            renderAccessories={({ isLoading }) => (
-              // ITS-200: in reorder mode SortableOverlay dims just these entries, with the drag
-              // icon on top; the art and title stay clear.
-              // flexGrow: the entries fill the accessory column (their Options tab pins to its
-              // bottom), so the wrapper has to as well for the overlay to cover all of them.
-              <View style={{ position: 'relative', alignSelf: 'stretch', flexGrow: 1 }}>
-                <CollectionCardItemEntries
-                  key={`${collection?.id}-${cardId}`}
-                  isLoading={isLoading}
-                  card={card}
-                  //@ts-ignore
-                  collection={collection!}
-                  isShown
-                  editable
-                />
-                <SortableOverlay
-                  // The Options tab sits past the column's bottom padding, flush with the row's
-                  // edge; extend the overlay to match. The row's rounded clip trims the corner.
-                  style={{ bottom: -ROW_CONTENT_PADDING, borderBottomRightRadius: 0 }}
-                />
-              </View>
-            )}
-            isLoading={isLoadingItems}
-          />
+          {/* The entries hand "+ Grade" / Options to the row's footer, a bar across the row's
+              full width under the art (hidden while reordering). */}
+          <EntryActionsSlot>
+            <CardListView
+              itemId={card.id}
+              card={card}
+              collectionItem={asCollectionItem(data)}
+              navigateTo="/profile/[shop-item]"
+              renderFooter={reordering ? undefined : () => <EntryActionsFooter />}
+              renderAccessories={({ isLoading }) => (
+                // ITS-200: in reorder mode SortableOverlay dims just these entries, with the drag
+                // icon on top; the art and title stay clear.
+                // flexGrow: the entries fill the accessory column, so the wrapper has to as well
+                // for the overlay to cover all of them.
+                <View style={{ position: 'relative', alignSelf: 'stretch', flexGrow: 1 }}>
+                  <CollectionCardItemEntries
+                    key={`${collection?.id}-${cardId}`}
+                    isLoading={isLoading}
+                    card={card}
+                    //@ts-ignore
+                    collection={collection!}
+                    isShown
+                    editable
+                  />
+                  <SortableOverlay />
+                </View>
+              )}
+              isLoading={isLoadingItems}
+            />
+          </EntryActionsSlot>
         </View>
       )
     },
-    [collection, isLoadingItems]
+    [collection, isLoadingItems, reordering]
   )
 
   const renderItem = useCallback(
