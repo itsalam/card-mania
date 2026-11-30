@@ -11,7 +11,7 @@ import {
   ManageListingModal,
 } from '@/components/collections/items/list-for-sale-sheet'
 import { CollectionItemPhotosModal } from '@/components/collections/items/photos-modal'
-import { CORNER_TAB_RADIUS, CornerTab, CornerTabButton } from '@/components/tcg-card/CornerTab'
+import { CornerTab, CornerTabButton } from '@/components/tcg-card/CornerTab'
 import { Spinner } from '@/components/ui/spinner'
 import { TCard } from '@/constants/types'
 import { LIST_ROW_INNER_RADIUS, ROW_CONTENT_PADDING } from '@/features/tcg-card-views/ListCard'
@@ -258,9 +258,6 @@ export const CollectionCardItemEntries = ({
                   style={{
                     flexGrow: 1,
                     backgroundColor: Colors.$backgroundPrimaryMedium,
-                    // The tab's exposed corner; the rest of Grade's edges meet the art, the row's
-                    // bottom border and Options.
-                    borderTopLeftRadius: CORNER_TAB_RADIUS,
                   }}
                   onPress={() => {
                     setShowModal(true)
