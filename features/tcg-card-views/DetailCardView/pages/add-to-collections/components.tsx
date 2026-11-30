@@ -11,7 +11,7 @@ import {
   ManageListingModal,
 } from '@/components/collections/items/list-for-sale-sheet'
 import { CollectionItemPhotosModal } from '@/components/collections/items/photos-modal'
-import { CORNER_TAB_SIZE, CornerTab, CornerTabButton } from '@/components/tcg-card/CornerTab'
+import { CORNER_TAB_RADIUS, CornerTab, CornerTabButton } from '@/components/tcg-card/CornerTab'
 import { Spinner } from '@/components/ui/spinner'
 import { TCard } from '@/constants/types'
 import { LIST_ROW_INNER_RADIUS, ROW_CONTENT_PADDING } from '@/features/tcg-card-views/ListCard'
@@ -397,10 +397,10 @@ export const CollectionCardItemEntries = ({
  * The art's bottom-right corner, rounded off and handed to "+ Grade": a quarter-round of the
  * button's fill reaching left from its bottom-left corner over the art (the accessories render
  * after the art, so on top of it). The art reads as rounding away from the button, and the
- * button's left edge sweeps down into the row's bottom edge. Rows whose art stops short of the
- * bottom get the same sweep over the empty glass.
+ * button's left edge curves out into the row's bottom edge. Rows whose art stops short of the
+ * bottom get the same curve over the empty glass. Same radius as the tabs' corners and shoulders.
  */
-const GRADE_ART_CUTOUT = CORNER_TAB_SIZE
+const GRADE_ART_CUTOUT = CORNER_TAB_RADIUS
 
 function GradeArtCutout() {
   const r = GRADE_ART_CUTOUT
