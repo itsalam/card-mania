@@ -77,6 +77,22 @@ export function useCollectionValuation(args: {
   })
 }
 
+/**
+ * "Prices as of <date> · N cards have no price" for what you own (the Vault): the oldest price
+ * behind the total, plus copies with no price for their grade. Empty while loading.
+ */
+export function useVaultFreshnessLine() {
+  const { data: valuation } = useCollectionValuation({ collectionType: 'vault' })
+  const pricesAsOf = formatPriceDate(valuation?.pricesAsOf)
+  const unpriced = valuation?.unpricedQuantity ?? 0
+  return [
+    pricesAsOf ? `Prices as of ${pricesAsOf}` : null,
+    unpriced > 0 ? `${unpriced} ${unpriced === 1 ? 'card has' : 'cards have'} no price` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ')
+}
+
 // ─── ITS-139: value by bucket over time ──────────────────────────────────────
 
 /** The buckets the Home breakdown shows: PC and For sale (owned) and the Wishlist (not owned). */

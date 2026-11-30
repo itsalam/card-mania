@@ -12,16 +12,15 @@ import { ChartPressProvider, DateRangeProvider, PriceGraph } from '@/components/
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Text } from '@/components/ui/text/base-text'
 import { formatPrice } from '@/components/utils'
-import { router } from 'expo-router'
-import { ReactNode, useCallback, useMemo, useState } from 'react'
-import { View } from 'react-native'
+import { ReactNode, useMemo, useState } from 'react'
+import { StyleProp, View, ViewStyle } from 'react-native'
 import { Colors } from 'react-native-ui-lib'
+import { useCollectionHistory } from '../hooks'
 import CollectionBreakdown, {
   BREAKDOWN_SERIES_COLORS,
   BucketChange,
   formatBucketChange,
-} from '../collection/components/CollectionBreakdown'
-import { useCollectionHistory } from '../collection/hooks'
+} from './CollectionBreakdown'
 
 /** What the dashboard shows: what you own (PC + For sale) or one bucket. */
 export type DashboardBucket = 'all' | ValueBucket
@@ -41,7 +40,7 @@ const BUCKET_OPTIONS: { value: DashboardBucket; label: string }[] = [
 ]
 
 const HEADLINE_LABEL: Record<DashboardBucket, string> = {
-  all: 'Total Value change',
+  all: 'Total Value',
   pc: 'PC · kept',
   for_sale: 'For sale',
   wishlist: 'Wishlist · not owned',
@@ -63,13 +62,6 @@ const SERIES_Y_KEY = {
 type SeriesYKey = (typeof SERIES_Y_KEY)[ValueBucket]
 type ChartRow = { day: string } & Partial<Record<SeriesYKey, number>>
 
-// Where each row leads on the Collection tab: PC is the Vault without the cards listed for sale.
-const OPEN_PARAMS: Record<ValueBucket, { page: string; listing?: string }> = {
-  pc: { page: 'vault', listing: 'unlisted' },
-  for_sale: { page: 'selling' },
-  wishlist: { page: 'wishlist' },
-}
-
 function changeColor(cents: number) {
   if (cents > 0) return Colors.$textSuccess
   if (cents < 0) return Colors.$textDanger
@@ -77,9 +69,9 @@ function changeColor(cents: number) {
 }
 
 /**
- * ITS-139: the collection dashboard inside Home's breakdown. A bucket pill (All / PC / For sale
- * / Wishlist) picks what the headline and the chart show; the headline's change and each row's
- * follow the chart's range. Rows open their cards on the Collection tab.
+ * ITS-139: the collection dashboard at the top of the Collection tab. A bucket pill (All / PC /
+ * For sale / Wishlist) picks what the headline and the chart show; the headline's change and
+ * each row's follow the chart's range. Rows open their cards (`onOpenBucket`).
  *
  * Layout: value + range change above the chart, then per-bucket rows (Fidelity
  * https://mobbin.com/screens/0dd015e1-3253-461b-bbd5-6625be377fb5, Quicken
@@ -89,9 +81,13 @@ function changeColor(cents: number) {
 export function ValueDashboard({
   graphHeight = 232,
   footnote,
+  onOpenBucket,
+  style,
 }: {
   graphHeight?: number
   footnote?: string
+  onOpenBucket?: (bucket: ValueBucket) => void
+  style?: StyleProp<ViewStyle>
 }) {
   const { data: wishlistHistory, isLoading: wLoading } = useCollectionHistory({
     collectionType: 'wishlist',
@@ -119,6 +115,8 @@ export function ValueDashboard({
           rangeControl={rangeControl}
           graphHeight={graphHeight}
           footnote={footnote}
+          onOpenBucket={onOpenBucket}
+          style={style}
         />
       )}
     />
@@ -132,6 +130,8 @@ function DashboardBody({
   rangeControl,
   graphHeight,
   footnote,
+  onOpenBucket,
+  style,
 }: {
   rows: ReturnType<typeof bucketHistory>
   bucket: DashboardBucket
@@ -139,6 +139,8 @@ function DashboardBody({
   rangeControl: ReactNode
   graphHeight: number
   footnote?: string
+  onOpenBucket?: (bucket: ValueBucket) => void
+  style?: StyleProp<ViewStyle>
 }) {
   const { timePeriod } = useTimeRange()
   const { data: wishlistTotal = 0 } = useWishlistTotal()
@@ -169,22 +171,15 @@ function DashboardBody({
     }))
   }, [rows])
 
-  const openBucket = useCallback((b: ValueBucket) => {
-    router.navigate({ pathname: '/collection', params: OPEN_PARAMS[b] })
-  }, [])
-
   return (
-    <View style={{ gap: 10 }}>
+    <View style={[{ gap: 10 }, style]}>
       <View style={{ gap: 2, paddingHorizontal: 4 }}>
         <Text variant="small" style={{ color: Colors.$textNeutral }}>
           {HEADLINE_LABEL[bucket]}
         </Text>
-        {/* "All" is the Total Value card right above, so only a single bucket repeats a value. */}
-        {bucket !== 'all' ? (
-          <Text variant="h3" numberOfLines={1} adjustsFontSizeToFit>
-            {headlineCents > 0 ? formatPrice(headlineCents) : '$0.00'}
-          </Text>
-        ) : null}
+        <Text variant="h3" numberOfLines={1} adjustsFontSizeToFit>
+          {headlineCents > 0 ? formatPrice(headlineCents) : '$0.00'}
+        </Text>
         {headlineChange ? (
           <Text variant="small" style={{ color: changeColor(headlineChange.cents) }}>
             {formatBucketChange(headlineChange)}
@@ -231,7 +226,7 @@ function DashboardBody({
         selectedSeries={shown}
         highlighted={bucket === 'all' ? null : bucket}
         changes={changes}
-        onOpenBucket={openBucket}
+        onOpenBucket={onOpenBucket}
         footnote={footnote}
         style={{ marginTop: 4 }}
       />

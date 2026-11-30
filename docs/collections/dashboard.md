@@ -1,26 +1,28 @@
 # Collection dashboard (ITS-139)
 
-PC vs For Sale value, with a trend graph, inside Home's **View breakdown**.
+PC vs For Sale value with a trend graph, at the top of the **Collection tab**. Home's **View breakdown** keeps the bucket rows.
 
-- Client: `features/home/Breakdowns.tsx` (`ValueDashboard`), `features/collection/components/CollectionBreakdown.tsx` (bucket rows), `client/collections/valuation.ts` (`bucketHistory`, `bucketChange`, `rangeStartMs`)
+- Client: `features/collection/components/ValueDashboard.tsx`, `features/collection/components/CollectionBreakdown.tsx` (bucket rows, `BUCKET_PAGE`), `client/collections/valuation.ts` (`bucketHistory`, `bucketChange`, `rangeStartMs`, `useVaultFreshnessLine`)
 - Tests: `__tests__/client/collectionValuation.test.ts`
 - Data: `get_portfolio_history` per default collection (Vault, Selling, Wishlist), `collection_totals`, `collection_valuation` (copy counts). No new SQL.
 - Definitions (Total Value, PC, For sale, which price): `docs/collections/valuation.md` (ITS-133).
 
 ## Layout
 
-Opening **View breakdown** under Home's Total Value card shows, top to bottom:
+**Collection tab** (the overview page, above the Collections list; it collapses as you scroll, like the old breakdown card), top to bottom:
 
-1. **Headline**: the picked bucket's value and its change over the chart's range ("+$175.00 (+6.9%) past month"). With **All** it shows only the change, since the Total Value card sits right above.
+1. **Headline**: the picked bucket's value and its change over the chart's range ("+$175.00 (+6.9%) past month").
 2. **Bucket pill**: All / PC / For sale / Wishlist. It sets the headline and the chart's lines (All = PC + For sale; the Wishlist isn't owned, so it's only drawn on its own).
 3. **Chart** and the **range pill** (1W / 1M / 3M / 1Y / all).
-4. **Bucket rows**: PC and For sale (value, copies, share of what you own, change over the range) under the split bar, then the Wishlist marked "Not owned". The picked bucket's row is tinted. Each row opens its cards on the Collection tab:
-   - PC → Vault, filtered to **Not listed** (ITS-138's listing filter)
-   - For sale → Selling
-   - Wishlist → Wishlist
-5. Unrealized / realized gain (ITS-137) and "Prices as of …" (ITS-133), as before.
+4. **Bucket rows**: PC and For sale (value, copies, share of what you own, change over the range) under the split bar, then the Wishlist marked "Not owned". The picked bucket's row is tinted. Unrealized / realized gain (ITS-137) and "Prices as of …" (ITS-133) below.
 
-The Collection tab keeps the plain breakdown card (no chart); its rows now show copy counts too.
+**Home → View breakdown**: the same bucket rows (value, copies, share) without the chart, so without a change; gain and "Prices as of …" as before.
+
+Rows open their cards on the Collection tab (`BUCKET_PAGE`):
+
+- PC → Vault, filtered to **Not listed** (ITS-138's listing filter)
+- For sale → Selling
+- Wishlist → Wishlist
 
 ## How the numbers are worked out
 
@@ -31,11 +33,11 @@ The Collection tab keeps the plain breakdown card (no chart); its rows now show 
 
 ## Deep link
 
-The rows navigate to `/collection?page=vault|selling|wishlist[&listing=listed|unlisted]`. `CollectionsPageLayout` opens that page once and clears the params; the filters wait in the page store (`pendingFilters`) until that collection has loaded, so they aren't wiped by the reset that runs when the collection changes.
+On the Collection tab the rows call the page store's `openPage(page, filters)`. From Home they navigate to `/collection?page=vault|selling|wishlist[&listing=listed|unlisted]`. `CollectionsPageLayout` opens that page once and clears the params; the filters wait in the page store (`pendingFilters`) until that collection has loaded, so they aren't wiped by the reset that runs when the collection changes.
 
 ## Design references
 
-Mockup: https://claude.ai/artifact/F959EkCaFHGZkC3PPmQNMp (Nov 30, 2026). The Master File's Visual 3 wasn't available, and ITS-170 (pick the reference mockup) is still open.
+Mockup: https://claude.ai/artifact/F959EkCaFHGZkC3PPmQNMp (Nov 30, 2026). The Master File's Visual 3 wasn't available, and ITS-170 (pick the reference mockup) is still open. After trying it inside Home's breakdown, the chart moved to the Collection tab (Nov 30) and Home kept the rows.
 
 - Value + change for the range above the chart: Fidelity, https://mobbin.com/screens/0dd015e1-3253-461b-bbd5-6625be377fb5
 - Account filter, balance + change, chart, then per-account rows with counts: Quicken, https://mobbin.com/screens/85953064-3237-46c2-acf4-c129a6547d36

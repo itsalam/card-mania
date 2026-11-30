@@ -1,9 +1,5 @@
 import { useCollectionTotal } from '@/client/collections/query'
-import {
-  formatPriceDate,
-  splitOwnedValue,
-  useCollectionValuation,
-} from '@/client/collections/valuation'
+import { splitOwnedValue, useVaultFreshnessLine } from '@/client/collections/valuation'
 import { Text } from '@/components/ui/text/base-text'
 import { formatCompactPrice } from '@/components/utils'
 import { useCollectionHistory } from '@/features/collection/hooks'
@@ -16,16 +12,24 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Pressable, StyleProp, View, ViewStyle } from 'react-native'
 import { Colors } from 'react-native-ui-lib'
 import { useCollapsibleHeaderEvent, useCollapsibleHeaderEvents } from '../collection/ui'
-import { ValueDashboard } from './Breakdowns'
+import CollectionBreakdown, {
+  BreakdownSeries,
+  BUCKET_PAGE,
+} from '../collection/components/CollectionBreakdown'
+import { router } from 'expo-router'
 
 const BORDER_COLOR_COLLAPSED = Colors.$outlineNeutral
 const BORDER_COLOR_EXPANDED = Colors.$outlinePrimary
 const BORDER_WIDTH = 2
 const CHIP_HEIGHT = 24
-const GRAPH_HEIGHT = 232
-// Open height until the dashboard has been measured (headline, pills, chart, range, rows);
-// after that it opens to exactly its measured height, so nothing is cut off.
-const BREAKDOWN_FALLBACK_HEIGHT = 640
+// Open height until the breakdown has been measured (rows, gain, freshness); after that it
+// opens to exactly its measured height, so nothing is cut off.
+const BREAKDOWN_FALLBACK_HEIGHT = 300
+
+function openBucket(bucket: BreakdownSeries) {
+  const { page, filters } = BUCKET_PAGE[bucket]
+  router.navigate({ pathname: '/collection', params: { page, listing: filters?.listing } })
+}
 const BREAKDOWN_TOGGLE_MS = 280
 
 function trendStyle(trend?: number | null) {
@@ -174,18 +178,10 @@ export function PortfolioSummary({ style }: { style?: StyleProp<ViewStyle> }) {
   const { data: sellingTotal = 0 } = useCollectionTotal({ collectionType: 'selling' })
   const { data: vaultTotal = 0 } = useCollectionTotal({ collectionType: 'vault' })
   const { data: vaultHistory } = useCollectionHistory({ collectionType: 'vault' })
-  const { data: valuation } = useCollectionValuation({ collectionType: 'vault' })
 
   const { total: totalValue } = splitOwnedValue(vaultTotal, sellingTotal)
   // "Prices as of" the oldest price behind the total, plus any cards with no price for their grade.
-  const pricesAsOf = formatPriceDate(valuation?.pricesAsOf)
-  const unpriced = valuation?.unpricedQuantity ?? 0
-  const freshnessLine = [
-    pricesAsOf ? `Prices as of ${pricesAsOf}` : null,
-    unpriced > 0 ? `${unpriced} ${unpriced === 1 ? 'card has' : 'cards have'} no price` : null,
-  ]
-    .filter(Boolean)
-    .join(' · ')
+  const freshnessLine = useVaultFreshnessLine()
 
   const cardCount = vaultHistory?.[vaultHistory.length - 1]?.quantity_total ?? 0
 
@@ -251,9 +247,13 @@ export function PortfolioSummary({ style }: { style?: StyleProp<ViewStyle> }) {
                 if (expandedRef.current) reportSize(BREAKDOWN_TOGGLE_MS)
               }}
             >
-              <View style={{ marginTop: 12 }}>
-                <ValueDashboard graphHeight={GRAPH_HEIGHT} footnote={freshnessLine} />
-              </View>
+              {/* ITS-139: the value chart is on the Collection tab; each row opens its cards
+                  there (PC → Vault, not listed). */}
+              <CollectionBreakdown
+                onOpenBucket={openBucket}
+                footnote={freshnessLine}
+                style={{ marginTop: 8, marginBottom: 8 }}
+              />
             </View>
           </OnboardingTarget>
         </MotiView>

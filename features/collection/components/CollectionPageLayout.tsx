@@ -10,6 +10,7 @@ import { TCard } from '@/constants/types'
 import { CollectionItemQueryView, CollectionRow } from '@/lib/store/functions/types'
 
 import { useIsWishlisted } from '@/client/card/wishlist'
+import { useVaultFreshnessLine } from '@/client/collections/valuation'
 import {
   COLLECTION_SORTS,
   CollectionItemSort,
@@ -67,7 +68,7 @@ import { useDefaultCollectionIds, useGetCollection, useGetCollectionItems } from
 import { ModifyCollectionView } from '../pages/modify-collection'
 import { defaultPages, getCollectionIdArgs, useCollectionsPageStore } from '../provider'
 import { useCollaspableHeader } from '../ui'
-import CollectionBreakdown from './CollectionBreakdown'
+import { BreakdownSeries, BUCKET_PAGE } from './CollectionBreakdown'
 import { CollectionGroupContainer } from './CollectionGroupContainer'
 import { CollectionInfo } from './CollectionInfo'
 import { ScreenHeader } from './Header'
@@ -77,6 +78,7 @@ import { CollectionLayout, CollectionToolbar } from './CollectionToolbar'
 import { CollectionFilterSheet } from './FilterSheet'
 import { CollectionSortMenu } from './SortMenu'
 import { CollectionTabList } from './TabList'
+import { ValueDashboard } from './ValueDashboard'
 
 /**
  * A collection_item_query row as the item it describes, for CardListView. The row carries what
@@ -348,10 +350,16 @@ const DefaultCollectionView = ({ direction }: { direction: 'forward' | 'backward
   const {
     currentPage,
     setCurrentPage,
+    openPage,
     preferenceState,
     savedCollectionsState,
     pinnedCollectionsState,
   } = useCollectionsPageStore()
+  const freshnessLine = useVaultFreshnessLine()
+  const openBucket = useCallback(
+    (bucket: BreakdownSeries) => openPage(BUCKET_PAGE[bucket].page, BUCKET_PAGE[bucket].filters),
+    [openPage]
+  )
 
   const {
     headerAnimatedStyle,
@@ -419,7 +427,21 @@ const DefaultCollectionView = ({ direction }: { direction: 'forward' | 'backward
           style={[headerAnimatedStyle, { overflow: 'hidden' }]}
         >
           <View onLayout={onHeaderLayout}>
-            <CollectionBreakdown style={{ marginTop: 12, marginHorizontal: 12 }} />
+            {/* ITS-139: value by bucket with its chart (docs/collections/dashboard.md). */}
+            <View
+              style={{
+                marginTop: 12,
+                marginHorizontal: 12,
+                paddingVertical: 12,
+                paddingHorizontal: 12,
+                borderRadius: 20,
+                borderWidth: 1,
+                borderColor: Colors.rgba(Colors.$outlineNeutral, 0.4),
+                backgroundColor: Colors.rgba(Colors.$backgroundElevated, 0.6),
+              }}
+            >
+              <ValueDashboard footnote={freshnessLine} onOpenBucket={openBucket} />
+            </View>
           </View>
         </Animated.View>
 

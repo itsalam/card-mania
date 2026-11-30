@@ -19,7 +19,7 @@ What "Total Value" means and which prices back it.
 ## Where it shows
 
 - **Home → Total Value** (`features/home/PortfolioSummary.tsx`): the Vault total. "View breakdown" opens the breakdown below.
-- **Breakdown** (`features/collection/components/CollectionBreakdown.tsx`, on Home and the Collection page): PC and For sale with one bar, their copies and their share of what you own, then the Wishlist on its own row marked "Not owned" (no share, since it isn't owned). On Home it sits in the ITS-139 dashboard (`docs/collections/dashboard.md`): a bucket pill picks the chart's lines, each row shows its change over the chart's range and opens its cards, and the freshness line from `collection_valuation(vault)` is added.
+- **Breakdown** (`features/collection/components/CollectionBreakdown.tsx`, on Home and the Collection page): PC and For sale with one bar, their copies and their share of what you own, then the Wishlist on its own row marked "Not owned" (no share, since it isn't owned). Each row opens its cards. On the Collection tab it sits in the ITS-139 dashboard (`docs/collections/dashboard.md`): a bucket pill picks the chart's lines and each row shows its change over the chart's range. Both places add the freshness line from `collection_valuation(vault)`.
 - **Card detail** (`PriceSummaryBar`, native and web): "Prices updated &lt;date&gt;".
 - **Collection rows** (`editable-entry-item.tsx`): a copy whose grade has no price shows "No price" instead of a blank amount.
 

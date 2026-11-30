@@ -5,6 +5,7 @@ import {
   gainRatio,
   usePortfolioGain,
 } from '@/client/collections/item-details'
+import { CollectionFilters } from '@/client/collections/filters'
 import { useCollectionTotal, useWishlistTotal } from '@/client/collections/query'
 import {
   splitOwnedValue,
@@ -123,6 +124,19 @@ function Row({
   )
 }
 
+/**
+ * Where each bucket's cards are on the Collection tab (ITS-139): PC is the Vault without the
+ * cards listed for sale.
+ */
+export const BUCKET_PAGE: Record<
+  BreakdownSeries,
+  { page: 'vault' | 'selling' | 'wishlist'; filters?: CollectionFilters }
+> = {
+  pc: { page: 'vault', filters: { listing: 'unlisted' } },
+  for_sale: { page: 'selling' },
+  wishlist: { page: 'wishlist' },
+}
+
 const OPENS: Record<BreakdownSeries, string> = {
   pc: 'your Vault, cards not listed',
   for_sale: 'Selling',
@@ -213,9 +227,9 @@ function GainSection() {
  * cards, so the three collections can't be shown as shares of one sum without counting the
  * for-sale cards twice (ITS-133, docs/collections/valuation.md).
  *
- * Each row shows its card count. On Home (ITS-139) the rows also show their change over the
- * chart's range and open their cards (`onOpenBucket`); `highlighted` marks the bucket the
- * chart is showing.
+ * Each row shows its card count and, with `onOpenBucket`, opens its cards (ITS-139). In the
+ * Collection tab's dashboard the rows also show their change over the chart's range, and
+ * `highlighted` marks the bucket the chart is showing.
  */
 export default function CollectionBreakdown({
   style,
