@@ -18,7 +18,7 @@ import {
   SettingsIcon,
   Sheet,
 } from 'lucide-react-native'
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useEffect } from 'react'
 import { RefreshControl, StyleSheet, TouchableOpacity, View } from 'react-native'
 import { GestureDetector } from 'react-native-gesture-handler'
 import Animated, {
@@ -33,7 +33,6 @@ import { RecentlyViewed } from './cards/RecentlyViewed'
 import { useExploreSections } from './ExplorePage'
 import { useFeedSections } from './FeedPage'
 import { PortfolioSummary } from './PortfolioSummary'
-import { BREAKDOWN_SERIES, BreakdownSeries } from '../collection/components/CollectionBreakdown'
 
 import { TabValue, tabValues, useHomePageStore } from './provider'
 import { HomeRefreshProvider, useHomeRefreshControl } from './refresh-provider'
@@ -119,14 +118,6 @@ export default function HomeScreen() {
   const router = useRouter()
   const { data: unreadCount = 0 } = useUnreadCount()
 
-  // Which value lines the Home chart shows (PC, For sale, Wishlist); all on by default.
-  const [selectedSeries, setSelectedSeries] = useState<string[]>([...BREAKDOWN_SERIES])
-  const toggleSeries = useCallback((series: BreakdownSeries) => {
-    setSelectedSeries((prev) =>
-      prev.includes(series) ? prev.filter((t) => t !== series) : [...prev, series]
-    )
-  }, [])
-
   return (
     <SafeAreaView className="flex-1 w-full h-full overflow-visible" style={{ paddingTop: 8 }}>
       {/* Logo + app name on the left; notifications, settings and a larger raised search
@@ -197,25 +188,16 @@ export default function HomeScreen() {
       </View>
 
       <HomeRefreshProvider>
-        <HomeContent
-          selectedSeries={selectedSeries}
-          onToggleSeries={toggleSeries}
-          currentPage={currentPage}
-          setCurrentPage={setCurrentPage}
-        />
+        <HomeContent currentPage={currentPage} setCurrentPage={setCurrentPage} />
       </HomeRefreshProvider>
     </SafeAreaView>
   )
 }
 
 function HomeContent({
-  selectedSeries,
-  onToggleSeries,
   currentPage,
   setCurrentPage,
 }: {
-  selectedSeries: string[]
-  onToggleSeries: (series: BreakdownSeries) => void
   currentPage: string
   setCurrentPage: (v: string) => void
 }) {
@@ -297,8 +279,6 @@ function HomeContent({
                 <OnboardingTarget id="collection-breakdown">
                   <PortfolioSummary
                     style={{ paddingTop: 12, paddingBottom: 8, marginHorizontal: 12 }}
-                    selectedSeries={selectedSeries}
-                    onToggleSeries={onToggleSeries}
                   />
                 </OnboardingTarget>
               </CollapsibleHeaderEventsProvider>

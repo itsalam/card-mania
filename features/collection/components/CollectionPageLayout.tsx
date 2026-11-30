@@ -39,6 +39,7 @@ import { CardListView } from '@/features/tcg-card-views/ListCard'
 import { useRefresh } from '@/lib/hooks/useRefresh'
 import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs'
 import { ChevronDown, X } from 'lucide-react-native'
+import { router, useLocalSearchParams } from 'expo-router'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Pressable, RefreshControl, View } from 'react-native'
 import { FlatList, GestureDetector } from 'react-native-gesture-handler'
@@ -110,8 +111,26 @@ const AnimatedCollectionItemList = Animated.createAnimatedComponent(FlatList<Lis
 export const CollectionsPageLayout = () => {
   const insets = useSafeAreaInsets()
   const tabBarHeight = useBottomTabBarHeight()
-  const { currentPage, setCurrentPage, pinnedCollectionsState, setShowEditView, showEditView } =
-    useCollectionsPageStore()
+  const {
+    currentPage,
+    setCurrentPage,
+    openPage,
+    pinnedCollectionsState,
+    setShowEditView,
+    showEditView,
+  } = useCollectionsPageStore()
+
+  // ITS-139: Home's breakdown rows link here with ?page=vault|selling|wishlist and, for PC,
+  // &listing=unlisted. Open that page once, then drop the params so returning to the tab
+  // doesn't reopen it.
+  const params = useLocalSearchParams<{ page?: string; listing?: string }>()
+  useEffect(() => {
+    const page = params.page
+    if (!page || !(defaultPages as readonly string[]).includes(page)) return
+    const listing = params.listing
+    openPage(page, listing === 'listed' || listing === 'unlisted' ? { listing } : undefined)
+    router.setParams({ page: undefined, listing: undefined })
+  }, [params.page, params.listing, openPage])
   // Fires the Collections-tab guided tour (ITS-104) the first time this screen mounts for a
   // user who hasn't seen it yet — see useCollectionTourTrigger's own comment for gating details.
   useCollectionTourTrigger()
@@ -505,6 +524,8 @@ const DetailCollectionView = ({ direction }: { direction: 'forward' | 'backward'
     reorderingId,
     setReorderingId,
     searchQuery,
+    pendingFilters,
+    clearPendingFilters,
   } = useCollectionsPageStore()
   const tabBarHeight = useBottomTabBarHeight()
 
@@ -555,6 +576,13 @@ const DetailCollectionView = ({ direction }: { direction: 'forward' | 'backward'
   const [filters, setFilters] = useState<CollectionFilters>(EMPTY_FILTERS)
   const [filterSheetOpen, setFilterSheetOpen] = useState(false)
   useEffect(() => setFilters(EMPTY_FILTERS), [collection?.id])
+  // ITS-139: opened with filters (Home's PC row → Vault, not listed). Declared after the reset
+  // so, when the collection loads in the same commit, these win.
+  useEffect(() => {
+    if (!pendingFilters || pendingFilters.page !== currentPage || !collection?.id) return
+    setFilters(pendingFilters.filters)
+    clearPendingFilters()
+  }, [pendingFilters, currentPage, collection?.id, clearPendingFilters])
   const search = useDebounced(searchQuery?.trim() || undefined, 300)
   const filterCount = activeFilterCount(filters)
   const isFiltering = filterCount > 0 || Boolean(search)

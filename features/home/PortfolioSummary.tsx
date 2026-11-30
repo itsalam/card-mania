@@ -15,18 +15,17 @@ import { MotiView } from 'moti'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Pressable, StyleProp, View, ViewStyle } from 'react-native'
 import { Colors } from 'react-native-ui-lib'
-import CollectionBreakdown, { BreakdownSeries } from '../collection/components/CollectionBreakdown'
 import { useCollapsibleHeaderEvent, useCollapsibleHeaderEvents } from '../collection/ui'
-import { Graphs } from './Breakdowns'
+import { ValueDashboard } from './Breakdowns'
 
 const BORDER_COLOR_COLLAPSED = Colors.$outlineNeutral
 const BORDER_COLOR_EXPANDED = Colors.$outlinePrimary
 const BORDER_WIDTH = 2
 const CHIP_HEIGHT = 24
-const GRAPH_HEIGHT = 284
-// Open height until the breakdown has been measured (CollectionBreakdown ~130px + Graphs ~284px
-// + padding); after that it opens to exactly its measured height, so nothing is cut off.
-const BREAKDOWN_FALLBACK_HEIGHT = 460
+const GRAPH_HEIGHT = 232
+// Open height until the dashboard has been measured (headline, pills, chart, range, rows);
+// after that it opens to exactly its measured height, so nothing is cut off.
+const BREAKDOWN_FALLBACK_HEIGHT = 640
 const BREAKDOWN_TOGGLE_MS = 280
 
 function trendStyle(trend?: number | null) {
@@ -106,15 +105,7 @@ function CompactStat({
   )
 }
 
-export function PortfolioSummary({
-  selectedSeries,
-  onToggleSeries,
-  style,
-}: {
-  selectedSeries: string[]
-  onToggleSeries: (series: BreakdownSeries) => void
-  style?: StyleProp<ViewStyle>
-}) {
+export function PortfolioSummary({ style }: { style?: StyleProp<ViewStyle> }) {
   const [expanded, setExpanded] = useState(false)
   // Closes with no animation after a dismiss-all, since the card is already off screen.
   const [instant, setInstant] = useState(false)
@@ -260,22 +251,8 @@ export function PortfolioSummary({
                 if (expandedRef.current) reportSize(BREAKDOWN_TOGGLE_MS)
               }}
             >
-              <CollectionBreakdown
-                selectedSeries={selectedSeries}
-                onToggleSeries={onToggleSeries}
-                footnote={freshnessLine}
-                style={{ marginTop: 8, marginBottom: 8 }}
-              />
-              <View
-                style={{
-                  borderTopWidth: 1,
-                  borderTopColor: BORDER_COLOR_COLLAPSED,
-                  marginTop: 4,
-                  overflow: 'hidden',
-                  borderRadius: 12,
-                }}
-              >
-                <Graphs height={GRAPH_HEIGHT} selectedSeries={selectedSeries} />
+              <View style={{ marginTop: 12 }}>
+                <ValueDashboard graphHeight={GRAPH_HEIGHT} footnote={freshnessLine} />
               </View>
             </View>
           </OnboardingTarget>
