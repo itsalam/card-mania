@@ -1,7 +1,14 @@
 import { Text } from '@/components/ui/text/base-text'
 import { LucideIcon } from 'lucide-react-native'
 import { ReactNode, useState } from 'react'
-import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native'
+import {
+  StyleProp,
+  StyleSheet,
+  TouchableOpacity,
+  TouchableOpacityProps,
+  View,
+  ViewStyle,
+} from 'react-native'
 import { Colors } from 'react-native-ui-lib'
 import Svg, { Path } from 'react-native-svg'
 
@@ -28,6 +35,7 @@ export function CornerTab({
   children,
   corner = 'top-right',
   tone = 'primary',
+  tint: tintOverride,
   outerRadius = 0,
   leadingShoulder = true,
   radius = CORNER_TAB_RADIUS,
@@ -38,6 +46,8 @@ export function CornerTab({
   children?: ReactNode
   corner?: 'top-right' | 'bottom-right'
   tone?: 'primary' | 'neutral'
+  /** Fill colour in place of the tone's tint (e.g. a tab that is one solid button). */
+  tint?: string
   outerRadius?: number
   leadingShoulder?: boolean
   /** Radius of the tab's rounded corner and shoulder fillets. */
@@ -52,23 +62,26 @@ export function CornerTab({
   const ro = Math.min(outerRadius, H)
   const L = leadingShoulder ? R : 0
   // The tab's exposed edge: top shoulder → inner side → rounded corner → bottom → left shoulder.
-  const edge = [
-    // Concave shoulder along the top edge. Without one, the stroke starts at the rounded corner:
-    // the inner side butts against other content, so a line there would box the tab off from it.
-    leadingShoulder ? `M${W + R} 0 A${R} ${R} 0 0 0 ${W} ${R} L${W} ${H - R}` : `M${W} ${H - R}`,
+  const tabCorner = [
     // Convex bottom-right corner of the tab.
     `A${R} ${R} 0 0 1 ${W - R} ${H}`,
     `L${R} ${H}`,
     // Concave shoulder down the left edge.
     `A${R} ${R} 0 0 0 0 ${H + R}`,
   ].join(' ')
+  // Concave shoulder along the top edge. Without one, the stroke starts at the rounded corner:
+  // the inner side butts against other content, so a line there would box the tab off from it.
+  const shoulder = `M${W + R} 0 A${R} ${R} 0 0 0 ${W} ${R} L${W} ${H - R}`
+  const edge = `${leadingShoulder ? shoulder : `M${W} ${H - R}`} ${tabCorner}`
   // Fill closes the shape back along the item's own edges (which already carry its border),
-  // rounding the item's corner.
-  const fill = `${edge} L0 ${ro} A${ro} ${ro} 0 0 1 ${ro} 0 Z`
+  // rounding the item's corner. Without a shoulder it starts from the item's edge and runs down
+  // the inner side (unstroked), so the close doesn't cut a diagonal across the tab.
+  const fill = `${leadingShoulder ? shoulder : `M${W} 0 L${W} ${H - R}`} ${tabCorner} L0 ${ro} A${ro} ${ro} 0 0 1 ${ro} 0 Z`
   const tint =
-    tone === 'primary'
+    tintOverride ??
+    (tone === 'primary'
       ? Colors.rgba(Colors.$backgroundPrimaryHeavy, 0.2)
-      : Colors.rgba(Colors.$backgroundNeutral, 0.6)
+      : Colors.rgba(Colors.$backgroundNeutral, 0.6))
   return (
     <View
       style={[
@@ -76,6 +89,13 @@ export function CornerTab({
         style,
       ]}
       pointerEvents={children ? 'box-none' : 'none'}
+      // Measure the box the drawing fills (less the shoulder padding), not the content: a content
+      // view's onLayout can miss a resize when its children change after mount, leaving the shape
+      // short of a button added later.
+      onLayout={(e) => {
+        const { width, height } = e.nativeEvent.layout
+        setSize({ W: Math.max(T, Math.ceil(width - L)), H: Math.max(T, Math.ceil(height - R)) })
+      }}
     >
       <Svg
         width={W + L}
@@ -93,10 +113,6 @@ export function CornerTab({
         <Path d={edge} fill="none" stroke={Colors.$outlineNeutral} strokeWidth={1} />
       </Svg>
       <View
-        onLayout={(e) => {
-          const { width, height } = e.nativeEvent.layout
-          setSize({ W: Math.max(T, Math.ceil(width)), H: Math.max(T, Math.ceil(height)) })
-        }}
         style={
           children
             ? { minWidth: T, minHeight: T }
@@ -111,17 +127,54 @@ export function CornerTab({
               }
         }
       >
-        {children ?? (
-          <>
-            {Icon && <Icon size={14} color={Colors.$iconDefault} />}
-            {label && (
-              <Text variant="small" style={{ fontSize: 12, fontWeight: '600' }}>
-                {label}
-              </Text>
-            )}
-          </>
-        )}
+        {children ?? <CornerTabLabel icon={Icon} label={label} />}
       </View>
     </View>
+  )
+}
+
+/** A corner tab's icon + label, for tabs that hold several buttons (see CornerTabButton). */
+export function CornerTabLabel({ icon: Icon, label }: { icon?: LucideIcon; label?: string }) {
+  return (
+    <>
+      {Icon && <Icon size={14} color={Colors.$iconDefault} />}
+      {label && (
+        <Text variant="small" style={{ fontSize: 12, fontWeight: '600' }}>
+          {label}
+        </Text>
+      )}
+    </>
+  )
+}
+
+/**
+ * One button inside a multi-button corner tab (`<CornerTab>{buttons}</CornerTab>`), laid out like
+ * the tab's own icon + label so a shared tab reads the same as a single-button one.
+ */
+export function CornerTabButton({
+  icon,
+  label,
+  style,
+  ...pressable
+}: { icon?: LucideIcon; label?: string } & TouchableOpacityProps) {
+  return (
+    <TouchableOpacity
+      accessibilityRole="button"
+      {...pressable}
+      style={[
+        {
+          minWidth: CORNER_TAB_SIZE,
+          height: CORNER_TAB_SIZE,
+          paddingHorizontal: label ? 10 : 0,
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 4,
+        },
+        style,
+      ]}
+    >
+      <CornerTabLabel icon={icon} label={label} />
+    </TouchableOpacity>
   )
 }
