@@ -405,7 +405,7 @@ export function PriceGraph<
             xAxis={{
               tickValues: xTickValues,
               formatXLabel: (v) => formatXTick(v, timePeriod),
-              labelColor: 'rgba(255,255,255,0.35)',
+              labelColor: Colors.rgba(Colors.$textDefault, 0.35),
               lineColor: 'transparent',
               font: axisFont,
               labelOffset: -14,
@@ -432,9 +432,9 @@ export function PriceGraph<
                   }
                 : {
                     tickCount: 4,
-                    lineColor: 'rgba(255,255,255,0.2)',
+                    lineColor: Colors.rgba(Colors.$textDefault, 0.2),
                     linePathEffect: <DashPathEffect intervals={[6, 3]} />,
-                    labelColor: 'rgba(255,255,255,0.3)',
+                    labelColor: Colors.rgba(Colors.$textDefault, 0.3),
                     font: axisFont,
                     labelOffset: 4,
                     formatYLabel: (v: string | number) => {
@@ -464,7 +464,7 @@ export function PriceGraph<
                           x={labelX}
                           y={labelY}
                           font={axisFont}
-                          color="rgba(255,255,255,0.3)"
+                          color={Colors.rgba(Colors.$textDefault, 0.3)}
                         />
                       )
                     })}
@@ -476,7 +476,7 @@ export function PriceGraph<
                         key={`x-notch-${tick}`}
                         p1={vec(px, chartBounds.bottom - 20)}
                         p2={vec(px, chartBounds.bottom - 15)}
-                        color="rgba(255,255,255,0.35)"
+                        color={Colors.rgba(Colors.$textDefault, 0.35)}
                         strokeWidth={1.5}
                       />
                     )
@@ -592,7 +592,7 @@ export function PriceGraph<
                           y={py - 0.5}
                           width={zoneWidth}
                           height={1}
-                          color="rgba(255,255,255,0.10)"
+                          color={Colors.rgba(Colors.$textDefault, 0.1)}
                         />
                       )
                     }
@@ -605,7 +605,7 @@ export function PriceGraph<
                         path={p}
                         style="stroke"
                         strokeWidth={1}
-                        color="rgba(255,255,255,0.2)"
+                        color={Colors.rgba(Colors.$textDefault, 0.2)}
                       >
                         <DashPathEffect intervals={[4, 6]} />
                       </Path>
@@ -637,21 +637,25 @@ export function PriceGraph<
                           color="rgba(10,10,14,0.9)"
                         />
                         <Path path={hatchPath}>
-                          <Paint style="stroke" strokeWidth={1} color="rgba(255,255,255,0.1)" />
+                          <Paint
+                            style="stroke"
+                            strokeWidth={1}
+                            color={Colors.rgba(Colors.$textDefault, 0.1)}
+                          />
                         </Path>
                         <Rect
                           x={chartBounds.left}
                           y={gap.topPx}
                           width={zoneWidth}
                           height={1}
-                          color="rgba(255,255,255,0.25)"
+                          color={Colors.rgba(Colors.$textDefault, 0.25)}
                         />
                         <Rect
                           x={chartBounds.left}
                           y={gap.bottomPx - 1}
                           width={zoneWidth}
                           height={1}
-                          color="rgba(255,255,255,0.25)"
+                          color={Colors.rgba(Colors.$textDefault, 0.25)}
                         />
                         {axisFont && (
                           <SkText
@@ -659,7 +663,7 @@ export function PriceGraph<
                             y={labelY}
                             text={labelText}
                             font={axisFont}
-                            color="rgba(255,255,255,0.35)"
+                            color={Colors.rgba(Colors.$textDefault, 0.35)}
                           />
                         )}
                       </Group>
@@ -681,7 +685,7 @@ export function PriceGraph<
                             r={6}
                             color="transparent"
                           >
-                            <Paint style="stroke" strokeWidth={1} color="rgba(255,255,255,0.1)" />
+                            <Paint style="stroke" strokeWidth={1} color={Colors.rgba(Colors.$textDefault, 0.1)} />
                           </RoundedRect>
                         </Fragment>
                       )
@@ -715,14 +719,18 @@ export function PriceGraph<
                             color="rgba(10,10,14,0.9)"
                           />
                           <Path path={hatchPath}>
-                            <Paint style="stroke" strokeWidth={1} color="rgba(255,255,255,0.1)" />
+                            <Paint
+                              style="stroke"
+                              strokeWidth={1}
+                              color={Colors.rgba(Colors.$textDefault, 0.1)}
+                            />
                           </Path>
                           <Rect
                             x={chartBounds.left}
                             y={breakY}
                             width={zoneWidth}
                             height={1}
-                            color="rgba(255,255,255,0.25)"
+                            color={Colors.rgba(Colors.$textDefault, 0.25)}
                           />
                           {axisFont && (
                             <SkText
@@ -730,7 +738,7 @@ export function PriceGraph<
                               y={labelY}
                               text={breakLabel}
                               font={axisFont}
-                              color="rgba(255,255,255,0.35)"
+                              color={Colors.rgba(Colors.$textDefault, 0.35)}
                             />
                           )}
                         </Group>

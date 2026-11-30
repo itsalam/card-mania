@@ -5,6 +5,10 @@ import React, { ReactNode, useState } from 'react'
 import { View } from 'react-native'
 import { TIME_PERIODS } from '../constants'
 
+/** TabsList sizes to its content (mr-auto); these stretch it and share the width evenly. */
+export const FULL_WIDTH_LIST = { alignSelf: 'stretch', marginRight: 0 } as const
+export const FULL_WIDTH_TRIGGER = { flex: 1, paddingHorizontal: 4 } as const
+
 export const DateRangeContext = React.createContext<{
   timePeriod: string
   setTimePeriod: (s: string) => void
@@ -22,19 +26,26 @@ export function DateRangeProvider({
   children,
   renderChildren,
   isLoading,
+  fullWidth,
 }: {
   children?: ReactNode
   renderChildren?: (control: ReactNode) => ReactNode
   isLoading?: boolean
+  /** Stretch the pill to its container (no side padding), periods sharing the width. */
+  fullWidth?: boolean
 }) {
   const [timePeriod, setTimePeriod] = useState(TIME_PERIODS[0])
 
   const SegmentControlComponent = !isLoading ? (
-    <View style={{ paddingHorizontal: 12 }}>
+    <View style={{ paddingHorizontal: fullWidth ? 0 : 12 }}>
       <Tabs value={timePeriod} onValueChange={setTimePeriod}>
-        <TabsList>
+        <TabsList style={fullWidth ? FULL_WIDTH_LIST : undefined}>
           {TIME_PERIODS.map((period) => (
-            <TabsTrigger key={period} value={period} style={{ paddingHorizontal: 10 }}>
+            <TabsTrigger
+              key={period}
+              value={period}
+              style={fullWidth ? FULL_WIDTH_TRIGGER : { paddingHorizontal: 10 }}
+            >
               <Text variant="small" style={{ fontSize: 13, lineHeight: 16 }}>
                 {period}
               </Text>

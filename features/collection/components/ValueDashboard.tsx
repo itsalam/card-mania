@@ -7,7 +7,11 @@ import {
   ValueBucket,
 } from '@/client/collections/valuation'
 import { TIME_PERIODS_DURATION } from '@/components/graphs/constants'
-import { useTimeRange } from '@/components/graphs/hooks/useDateRange'
+import {
+  FULL_WIDTH_LIST,
+  FULL_WIDTH_TRIGGER,
+  useTimeRange,
+} from '@/components/graphs/hooks/useDateRange'
 import { ChartPressProvider, DateRangeProvider, PriceGraph } from '@/components/graphs/PriceGraph'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Text } from '@/components/ui/text/base-text'
@@ -79,7 +83,7 @@ function changeColor(cents: number) {
  * https://mobbin.com/screens/0dd296f5-10aa-4298-b24b-1eefb3cd110b).
  */
 export function ValueDashboard({
-  graphHeight = 232,
+  graphHeight = 180,
   footnote,
   onOpenBucket,
   style,
@@ -106,6 +110,7 @@ export function ValueDashboard({
 
   return (
     <DateRangeProvider
+      fullWidth
       isLoading={wLoading || sLoading || vLoading}
       renderChildren={(rangeControl) => (
         <DashboardBody
@@ -172,8 +177,8 @@ function DashboardBody({
   }, [rows])
 
   return (
-    <View style={[{ gap: 10 }, style]}>
-      <View style={{ gap: 2, paddingHorizontal: 4 }}>
+    <View style={[{ gap: 8 }, style]}>
+      <View style={{ gap: 2 }}>
         <Text variant="small" style={{ color: Colors.$textNeutral }}>
           {HEADLINE_LABEL[bucket]}
         </Text>
@@ -194,20 +199,18 @@ function DashboardBody({
         )}
       </View>
 
-      {/* Same pill as the range control below (DateRangeProvider pads it 12px too). */}
-      <View style={{ paddingHorizontal: 12 }}>
-        <Tabs value={bucket} onValueChange={(v) => onBucketChange(v as DashboardBucket)}>
-          <TabsList>
-            {BUCKET_OPTIONS.map((o) => (
-              <TabsTrigger key={o.value} value={o.value} style={{ paddingHorizontal: 10 }}>
-                <Text variant="small" style={{ fontSize: 13, lineHeight: 16 }}>
-                  {o.label}
-                </Text>
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
-      </View>
+      {/* Full width, like the range pill below. */}
+      <Tabs value={bucket} onValueChange={(v) => onBucketChange(v as DashboardBucket)}>
+        <TabsList style={FULL_WIDTH_LIST}>
+          {BUCKET_OPTIONS.map((o) => (
+            <TabsTrigger key={o.value} value={o.value} style={FULL_WIDTH_TRIGGER}>
+              <Text variant="small" style={{ fontSize: 13, lineHeight: 16 }}>
+                {o.label}
+              </Text>
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
 
       <View style={{ height: graphHeight }}>
         <ChartPressProvider>
@@ -228,7 +231,7 @@ function DashboardBody({
         changes={changes}
         onOpenBucket={onOpenBucket}
         footnote={footnote}
-        style={{ marginTop: 4 }}
+        style={{ marginTop: 2 }}
       />
     </View>
   )
