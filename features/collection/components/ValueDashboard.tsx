@@ -182,7 +182,12 @@ function DashboardBody({
         <Text variant="small" style={{ color: Colors.$textNeutral }}>
           {HEADLINE_LABEL[bucket]}
         </Text>
-        <Text variant="h3" numberOfLines={1} adjustsFontSizeToFit>
+        <Text
+          variant="h2"
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          style={{ fontSize: 34, lineHeight: 40 }}
+        >
           {headlineCents > 0 ? formatPrice(headlineCents) : '$0.00'}
         </Text>
         {headlineChange ? (
