@@ -11,7 +11,7 @@ import {
   ManageListingModal,
 } from '@/components/collections/items/list-for-sale-sheet'
 import { CollectionItemPhotosModal } from '@/components/collections/items/photos-modal'
-import { CornerTab, CornerTabButton } from '@/components/tcg-card/CornerTab'
+import { CORNER_TAB_SIZE, CornerTab, CornerTabButton } from '@/components/tcg-card/CornerTab'
 import { Spinner } from '@/components/ui/spinner'
 import { TCard } from '@/constants/types'
 import { LIST_ROW_INNER_RADIUS, ROW_CONTENT_PADDING } from '@/features/tcg-card-views/ListCard'
@@ -27,6 +27,7 @@ import {
   TriangleAlert,
   Undo2,
 } from 'lucide-react-native'
+import Svg, { Path } from 'react-native-svg'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { StyleProp, View, ViewStyle } from 'react-native'
 import { Colors, TouchableOpacity } from 'react-native-ui-lib'
@@ -249,25 +250,28 @@ export const CollectionCardItemEntries = ({
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             {(() => {
               const gradeButton = (
-                <CornerTabButton
-                  icon={Plus}
-                  label="Grade"
-                  disabled={isLoadingOuter}
-                  hitSlop={{ top: 8, bottom: 8 }}
-                  accessibilityLabel="Add a grade"
-                  style={{
-                    flexGrow: 1,
-                    backgroundColor: Colors.$backgroundPrimaryMedium,
-                  }}
-                  onPress={() => {
-                    setShowModal(true)
-                    if (onboardingTargets) {
-                      useOnboardingStore
-                        .getState()
-                        .advanceIfCurrentStep(onboardingTargets.gradeButton)
-                    }
-                  }}
-                />
+                <View style={{ flexGrow: 1 }}>
+                  <GradeArtCutout />
+                  <CornerTabButton
+                    icon={Plus}
+                    label="Grade"
+                    disabled={isLoadingOuter}
+                    hitSlop={{ top: 8, bottom: 8 }}
+                    accessibilityLabel="Add a grade"
+                    style={{
+                      flexGrow: 1,
+                      backgroundColor: Colors.$backgroundPrimaryMedium,
+                    }}
+                    onPress={() => {
+                      setShowModal(true)
+                      if (onboardingTargets) {
+                        useOnboardingStore
+                          .getState()
+                          .advanceIfCurrentStep(onboardingTargets.gradeButton)
+                      }
+                    }}
+                  />
+                </View>
               )
               return onboardingTargets ? (
                 <OnboardingTarget id={onboardingTargets.gradeButton} style={{ flexGrow: 1 }}>
@@ -386,6 +390,33 @@ export const CollectionCardItemEntries = ({
         data={priceChangeEntry}
       />
     </View>
+  )
+}
+
+/**
+ * The art's bottom-right corner, rounded off and handed to "+ Grade": a quarter-round of the
+ * button's fill reaching left from its bottom-left corner over the art (the accessories render
+ * after the art, so on top of it). The art reads as rounding away from the button, and the
+ * button's left edge sweeps down into the row's bottom edge. Rows whose art stops short of the
+ * bottom get the same sweep over the empty glass.
+ */
+const GRADE_ART_CUTOUT = CORNER_TAB_SIZE
+
+function GradeArtCutout() {
+  const r = GRADE_ART_CUTOUT
+  return (
+    <Svg
+      width={r}
+      height={r}
+      pointerEvents="none"
+      style={{ position: 'absolute', left: -r, bottom: 0 }}
+    >
+      {/* Everything in the r×r box outside the circle centred on its top-left corner. */}
+      <Path
+        d={`M${r} 0 L${r} ${r} L0 ${r} A${r} ${r} 0 0 0 ${r} 0 Z`}
+        fill={Colors.$backgroundPrimaryMedium}
+      />
+    </Svg>
   )
 }
 
