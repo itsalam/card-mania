@@ -17,9 +17,9 @@ import {
 } from '@/client/collections/listing'
 import { CollectionItem } from '@/client/collections/types'
 import { gradePriceKey } from '@/components/tcg-card/GradeBadge'
-import { Button } from '@/components/ui/button'
 import { TextField } from '@/components/ui/input/base-input'
 import { Modal } from '@/components/ui/modal'
+import { SheetButton } from '@/components/ui/sheet-button'
 import { NumberTicker } from '@/components/ui/number-ticker'
 import { Separator } from '@/components/ui/separator'
 import { Text } from '@/components/ui/text'
@@ -156,40 +156,6 @@ function ErrorLine({ error }: { error: unknown }) {
     <Text variant="small" style={{ color: Colors.$textDanger }}>
       {message}
     </Text>
-  )
-}
-
-// The sheet's drag gesture (components/ui/modal.tsx) swallows taps on Pressable-based
-// buttons, so actions go through ui-lib's TouchableOpacity, as in PriceChangeModal.
-function SheetButton({
-  label,
-  onPress,
-  disabled,
-  variant,
-  accessibilityHint,
-}: {
-  label: string
-  onPress: () => void
-  disabled?: boolean
-  variant?: 'default' | 'outline'
-  accessibilityHint?: string
-}) {
-  return (
-    <TouchableOpacity
-      onPress={onPress}
-      disabled={disabled}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityHint={accessibilityHint}
-      accessibilityState={{ disabled: Boolean(disabled) }}
-      style={{ opacity: disabled ? 0.5 : 1 }}
-    >
-      <View pointerEvents="none">
-        <Button size="lg" variant={variant}>
-          <Text>{label}</Text>
-        </Button>
-      </View>
-    </TouchableOpacity>
   )
 }
 

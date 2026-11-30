@@ -394,10 +394,14 @@ export const ItemListView = forwardRef<View, ItemListViewProps>(function ItemLis
     const press = onPress ?? handlePress
     return (
       <CardTile
+        width={props.tileWidth}
         title={displayData?.title}
         subtitle={displayData?.subHeading}
         badge={!props.hide?.grade && <GradeBadge priceKey={displayData?.metadata} />}
-        price={displayData?.displayPrice ?? null}
+        trailingBadge={props.tileTrailingBadge}
+        price={
+          props.tilePrice !== undefined ? props.tilePrice : (displayData?.displayPrice ?? null)
+        }
         changePercent={props.gain}
         isLoading={props.isLoading}
         onPress={press}

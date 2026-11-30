@@ -65,6 +65,12 @@ export type ItemListViewProps = ItemListingProps & {
    *  Pass `null` to suppress the default Maximize icon. */
   imageAccessory?: ReactNode
   hide?: Record<'title' | 'subtitle' | 'grade' | 'price', boolean>
+  /** Collapsed (tile) layout only: the tile's outer width (CardTile's default otherwise). */
+  tileWidth?: number
+  /** Collapsed layout only: price shown in place of the card's own (cents), e.g. a holding's total. */
+  tilePrice?: number | null
+  /** Collapsed layout only: overlaid on the art's top-right corner, e.g. a copy count. */
+  tileTrailingBadge?: ReactNode
 }
 
 export type CardItemListProps = Omit<ItemListViewProps, 'item' | 'displayData'>

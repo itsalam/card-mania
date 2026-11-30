@@ -23,6 +23,7 @@ import {
 } from '@/client/collections/manual-card'
 import { gradePriceKey } from '@/components/tcg-card/GradeBadge'
 import { Button } from '@/components/ui/button'
+import { Chip } from '@/components/ui/chip'
 import { TextField } from '@/components/ui/input/base-input'
 import { NumberTicker } from '@/components/ui/number-ticker'
 import { Text } from '@/components/ui/text/base-text'
@@ -31,7 +32,7 @@ import { useStores } from '@/lib/store/provider'
 import { router } from 'expo-router'
 import { DollarSign, X } from 'lucide-react-native'
 import React, { useEffect, useMemo, useState } from 'react'
-import { Pressable, ScrollView, TouchableOpacity, View } from 'react-native'
+import { ScrollView, TouchableOpacity, View } from 'react-native'
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Colors } from 'react-native-ui-lib'
@@ -67,46 +68,6 @@ function Section({
       </Text>
       {children}
     </View>
-  )
-}
-
-// Toggle convention (CLAUDE.md): bordered pill, translucent tinted active state.
-function Chip({
-  label,
-  active,
-  onPress,
-  disabled,
-}: {
-  label: string
-  active: boolean
-  onPress: () => void
-  disabled?: boolean
-}) {
-  return (
-    // Pressable, not TouchableOpacity: picking a grader re-renders the row mid-press, which left
-    // TouchableOpacity's fade stuck half-way. A static style: NativeWind's Pressable drops
-    // style functions.
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      accessibilityRole="button"
-      accessibilityState={{ selected: active, disabled }}
-      style={{
-        borderRadius: 999,
-        borderWidth: 1,
-        borderColor: Colors.rgba(Colors.$outlineNeutral, 0.4),
-        backgroundColor: active
-          ? Colors.rgba(Colors.$backgroundPrimaryHeavy, 0.35)
-          : Colors.rgba(Colors.$backgroundDefault, 0.92),
-        paddingHorizontal: 12,
-        paddingVertical: 6,
-        opacity: disabled ? 0.5 : 1,
-      }}
-    >
-      <Text variant="small" style={{ color: active ? Colors.$textDefault : Colors.$textNeutral }}>
-        {label}
-      </Text>
-    </Pressable>
   )
 }
 
