@@ -144,6 +144,7 @@ export const CollectionItemEntry = ({
   onPriceModalOpen,
   showDelete,
   onboardingTargetId,
+  isFirst = true,
 }: {
   showDelete: boolean
   collection?: CollectionLike
@@ -157,6 +158,8 @@ export const CollectionItemEntry = ({
    *  "first result" targeting in add-to-collections/components.tsx) — wraps the quantity ticker
    *  in an OnboardingTarget when present, otherwise renders it plain. */
   onboardingTargetId?: OnboardingStepId
+  /** Entries stack with no gap and share one hairline: only the first draws a top border. */
+  isFirst?: boolean
 }) => {
   const { data: gradeData, error } = useGradingConditions()
   const [hide, setHide] = useState(false)
@@ -380,7 +383,7 @@ export const CollectionItemEntry = ({
     <Animated.View
       exiting={FadeOutRight}
       key={scheme + (!hide ? 'show' : '')}
-      style={{ position: 'relative', marginBottom: 4 }}
+      style={{ position: 'relative' }}
     >
       <ReanimatedSwipeable
         ref={swipeableRef}
@@ -394,7 +397,7 @@ export const CollectionItemEntry = ({
         childrenContainerStyle={{
           zIndex: 1,
           backgroundColor: Colors.$backgroundElevated,
-          borderTopWidth: 1,
+          borderTopWidth: isFirst ? 1 : 0,
           borderBottomWidth: 1,
           borderColor: Colors.rgba(Colors.$outlineNeutral, 0.5),
         }}

@@ -11,7 +11,7 @@ import {
   ManageListingModal,
 } from '@/components/collections/items/list-for-sale-sheet'
 import { CollectionItemPhotosModal } from '@/components/collections/items/photos-modal'
-import { CORNER_TAB_RADIUS, CornerTab } from '@/components/tcg-card/CornerTab'
+import { CORNER_TAB_RADIUS, CornerTab, CornerTabButton } from '@/components/tcg-card/CornerTab'
 import { Spinner } from '@/components/ui/spinner'
 import { TCard } from '@/constants/types'
 import { LIST_ROW_INNER_RADIUS, ROW_CONTENT_PADDING } from '@/features/tcg-card-views/ListCard'
@@ -27,6 +27,7 @@ import {
   TriangleAlert,
   Undo2,
 } from 'lucide-react-native'
+import Svg, { Path } from 'react-native-svg'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { StyleProp, View, ViewStyle } from 'react-native'
 import { Colors, TouchableOpacity } from 'react-native-ui-lib'
@@ -191,6 +192,7 @@ export const CollectionCardItemEntries = ({
                   isLoading={isLoadingOuter}
                   showDelete={!isSearch}
                   onboardingTargetId={index === 0 ? onboardingTargets?.numberTicker : undefined}
+                  isFirst={index === 0}
                   onPriceModalOpen={(data) => setPriceChangeEntry(data)}
                   onDelete={() => {
                     qc.invalidateQueries({
@@ -224,82 +226,74 @@ export const CollectionCardItemEntries = ({
         </View>
       )}
 
+      {/* "+ Grade" and Options share one shoulder-cutout tab across the item's bottom edge (the
+          twin of its top-right expand tab). Grade keeps its primary fill and takes the width left
+          over from Options; the tab's inner side butts against the art, so it has no fillet there.
+          It sits below the entries and is offset past the row's bottom content padding so it's
+          flush with the item's edges. */}
       <View
         style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 8,
-          marginTop: 4,
-          paddingLeft: 12,
-          marginRight: 2 + (editable ? 16 : 8),
-          justifyContent: 'space-between',
+          alignSelf: 'stretch',
+          marginTop: 'auto',
+          marginBottom: -ROW_CONTENT_PADDING,
+          opacity: isLoadingOuter ? 0.5 : 1,
         }}
       >
-        {(() => {
-          const gradeButton = (
-            <TouchableOpacity
-              disabled={isLoadingOuter}
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'center',
-                alignContent: 'center',
-                flexGrow: 0,
-                width: 94,
-                height: 32,
-                paddingVertical: 2,
-                opacity: isLoadingOuter ? 0.5 : 1,
-                // Matches the corner tabs' rounding rather than a pill.
-                borderRadius: CORNER_TAB_RADIUS,
-                gap: 2,
-                backgroundColor: Colors.$backgroundPrimaryMedium,
-              }}
-              onPress={() => {
-                setShowModal(true)
-                if (onboardingTargets) {
-                  useOnboardingStore.getState().advanceIfCurrentStep(onboardingTargets.gradeButton)
-                }
-              }}
-            >
-              <Plus color={Colors.$iconDefault} size={16} />
-              <Text variant="large" style={{ color: Colors.$iconDefault, lineHeight: 0 }}>
-                Grade
-              </Text>
-            </TouchableOpacity>
-          )
-          return onboardingTargets ? (
-            <OnboardingTarget id={onboardingTargets.gradeButton}>{gradeButton}</OnboardingTarget>
-          ) : (
-            gradeButton
-          )
-        })()}
-      </View>
-      {canManagePhotos && (
-        // Options as a shoulder-cutout tab fixed to the list item's bottom-right corner (the
-        // twin of its top-right expand tab). Offset past the row's bottom content padding so it
-        // sits flush with the item's edges.
-        <TouchableOpacity
-          disabled={isLoadingOuter}
-          onPress={() => setMenuOpen(true)}
-          accessibilityRole="button"
-          accessibilityLabel="Item options"
-          hitSlop={8}
-          style={{
-            position: 'absolute',
-            right: 0,
-            bottom: -ROW_CONTENT_PADDING,
-            opacity: isLoadingOuter ? 0.5 : 1,
-          }}
+        <CornerTab
+          corner="bottom-right"
+          tone="neutral"
+          // Grade alone fills the whole tab, so the shoulder up the item's edge takes its colour.
+          tint={canManagePhotos ? undefined : Colors.$backgroundPrimaryMedium}
+          leadingShoulder={false}
+          outerRadius={LIST_ROW_INNER_RADIUS}
         >
-          <CornerTab
-            icon={EllipsisVertical}
-            label="Options"
-            corner="bottom-right"
-            tone="neutral"
-            outerRadius={LIST_ROW_INNER_RADIUS}
-          />
-        </TouchableOpacity>
-      )}
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            {(() => {
+              const gradeButton = (
+                <View style={{ flexGrow: 1 }}>
+                  <GradeArtCutout />
+                  <CornerTabButton
+                    icon={Plus}
+                    label="Grade"
+                    disabled={isLoadingOuter}
+                    hitSlop={{ top: 8, bottom: 8 }}
+                    accessibilityLabel="Add a grade"
+                    style={{
+                      flexGrow: 1,
+                      backgroundColor: Colors.$backgroundPrimaryMedium,
+                    }}
+                    onPress={() => {
+                      setShowModal(true)
+                      if (onboardingTargets) {
+                        useOnboardingStore
+                          .getState()
+                          .advanceIfCurrentStep(onboardingTargets.gradeButton)
+                      }
+                    }}
+                  />
+                </View>
+              )
+              return onboardingTargets ? (
+                <OnboardingTarget id={onboardingTargets.gradeButton} style={{ flexGrow: 1 }}>
+                  {gradeButton}
+                </OnboardingTarget>
+              ) : (
+                gradeButton
+              )
+            })()}
+            {canManagePhotos && (
+              <CornerTabButton
+                icon={EllipsisVertical}
+                label="Options"
+                disabled={isLoadingOuter}
+                hitSlop={{ top: 8, bottom: 8, right: 8 }}
+                accessibilityLabel="Item options"
+                onPress={() => setMenuOpen(true)}
+              />
+            )}
+          </View>
+        </CornerTab>
+      </View>
       {collection && (
         <AddVariantModal
           entries={sortedEntries}
@@ -396,6 +390,33 @@ export const CollectionCardItemEntries = ({
         data={priceChangeEntry}
       />
     </View>
+  )
+}
+
+/**
+ * The art's bottom-right corner, rounded off and handed to "+ Grade": a quarter-round of the
+ * button's fill reaching left from its bottom-left corner over the art (the accessories render
+ * after the art, so on top of it). The art reads as rounding away from the button, and the
+ * button's left edge curves out into the row's bottom edge. Rows whose art stops short of the
+ * bottom get the same curve over the empty glass. Same radius as the tabs' corners and shoulders.
+ */
+const GRADE_ART_CUTOUT = CORNER_TAB_RADIUS
+
+function GradeArtCutout() {
+  const r = GRADE_ART_CUTOUT
+  return (
+    <Svg
+      width={r}
+      height={r}
+      pointerEvents="none"
+      style={{ position: 'absolute', left: -r, bottom: 0 }}
+    >
+      {/* Everything in the r×r box outside the circle centred on its top-left corner. */}
+      <Path
+        d={`M${r} 0 L${r} ${r} L0 ${r} A${r} ${r} 0 0 0 ${r} 0 Z`}
+        fill={Colors.$backgroundPrimaryMedium}
+      />
+    </Svg>
   )
 }
 

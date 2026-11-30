@@ -83,7 +83,6 @@ function StorefrontPreviewItems({ collection, isOwnProfile, variant }: Collectio
   return (
     <View style={{ gap: CARD_LIST_GAP, paddingTop: 18, paddingBottom: 20 }}>
       {flatData.map((collectionItem, index) => {
-        const graded = collectionItem?.price_key !== 'ungraded'
         const isLast = index === flatData.length - 1
         return (
           <View
@@ -119,19 +118,8 @@ function StorefrontPreviewItems({ collection, isOwnProfile, variant }: Collectio
             <CardListView
               itemId={collectionItem.ref_id}
               collectionItem={{ ...collectionItem, id: collectionItem.collection_item_id }}
-              cardContainerStyle={
-                graded
-                  ? {
-                      paddingVertical: 8,
-                      paddingHorizontal: 2,
-                      backgroundColor: Colors.$backgroundElevatedLight,
-                    }
-                  : {
-                      paddingVertical: 8,
-                      paddingHorizontal: 2,
-                    }
-              }
-              style={{ padding: 8 }}
+              // No padding or art fill here: the list row runs its art and action bar to its own
+              // (notched) outline, which extra padding pushed out of line.
               card={collectionItem}
               expanded={true}
               navigateTo={isStorefront ? '/profile/[shop-item]' : '/cards/[card]'}
@@ -330,26 +318,7 @@ const storefrontStyles = StyleSheet.create({
 })
 
 export function StorefrontCardItem({ item }: { item: CollectionItemQueryView & TCard }) {
-  const graded = item?.price_key !== 'ungraded'
   return (
-    <CardListView
-      itemId={item.id}
-      cardContainerStyle={
-        graded
-          ? {
-              paddingVertical: 8,
-              paddingHorizontal: 2,
-              backgroundColor: Colors.$backgroundElevatedLight,
-            }
-          : {
-              paddingVertical: 8,
-              paddingHorizontal: 2,
-            }
-      }
-      style={{ padding: 8 }}
-      card={item}
-      expanded={true}
-      navigateTo="/profile/[shop-item]"
-    />
+    <CardListView itemId={item.id} card={item} expanded={true} navigateTo="/profile/[shop-item]" />
   )
 }

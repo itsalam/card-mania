@@ -15,7 +15,11 @@ import { Pressable, StyleSheet, TouchableOpacity, View } from 'react-native'
 import { Colors } from 'react-native-ui-lib'
 import Svg, { Path } from 'react-native-svg'
 import { CardTile } from '../../components/tcg-card/CardTile'
-import { CARD_LIST_ROW_RADIUS, LIST_THUMBNAIL_WIDTH } from '../../components/tcg-card/consts'
+import {
+  CARD_LIST_ROW_RADIUS,
+  LIST_THUMBNAIL_RADIUS,
+  LIST_THUMBNAIL_WIDTH,
+} from '../../components/tcg-card/consts'
 import { glassSurfaceStyle } from '../../components/tcg-card/GlassCard'
 import { GradeBadge } from '../../components/tcg-card/GradeBadge'
 import { useNavigateToItem } from '../../components/tcg-card/helpers'
@@ -108,38 +112,49 @@ const TITLE_TAB_INSET = 6
 
 /**
  * Glass fill + outline for a list row whose top-right corner is notched around the title tab:
- * the item's top border steps down to the tab's top, runs over it, down its right side and
- * steps back out to the item's right edge — so the tab reads as set into the corner, 6px in from
- * the top and right, rather than covered by the item's border. Each step is an S-curve (the
- * shoulder cutout). The tab's own inner edges (left side, rounded bottom-left, bottom) are
- * stroked too, with its grey/white fill. Drawn behind the row's content in place of the row's
- * CSS border/background, since a CSS border can't be broken around the notch.
+ * the item's top border runs along the art, rounds its top-right corner (the art's own radius)
+ * down onto the tab's top, runs over it, down its right side and steps back out to the item's
+ * right edge — so the tab sits flush against the art, 6px down from the top and in from the
+ * right, rather than covered by the item's border. The step out is an S-curve (the shoulder
+ * cutout). The tab's bottom edge is stroked too, with its grey/white fill. Drawn in place of the
+ * row's CSS border/background, since a CSS border can't be broken around the notch.
  */
 function NotchedRowOutline({
   width: W,
   height: H,
   tabBottom: yb,
+  layer,
 }: {
   width: number
   height: number
   /** y of the title tab's bottom edge, in row coordinates. */
   tabBottom: number
+  /**
+   * 'fill' goes behind the row's content; 'stroke' goes on top of it, so content that runs to
+   * the row's edge (the art, the action bar's fill) doesn't cover the border.
+   */
+  layer: 'fill' | 'stroke'
 }) {
   const i = TITLE_TAB_INSET
   const a = i / 2
   const r = TITLE_TAB_RADIUS
   const Rr = CARD_LIST_ROW_RADIUS
-  // Tab's left edge: past the art plus the inset gap.
-  const tx = LIST_THUMBNAIL_WIDTH + i
+  // Tab's left edge: flush with the art's right edge.
+  const tx = LIST_THUMBNAIL_WIDTH
+  // The art's corner radius; the outline follows it round the art's top-right corner.
+  const ra = LIST_THUMBNAIL_RADIUS
+  // What's left of the step after that corner, taken by a small concave turn onto the tab.
+  const c = Math.max(0, i - ra)
   const tr = W - i
   // `o` insets the outer edges so a 1px stroke centred on them isn't clipped by the view.
   const silhouette = (o: number) =>
     [
       `M${Rr} ${o}`,
-      `L${tx - i} ${o}`,
-      // Step down to the tab's top.
-      `A${a} ${a} 0 0 1 ${tx - a} ${a}`,
-      `A${a} ${a} 0 0 0 ${tx} ${i}`,
+      `L${tx - ra} ${o}`,
+      // Round the art's top-right corner, then turn onto the tab's top.
+      `A${ra - o} ${ra - o} 0 0 1 ${tx - o} ${ra}`,
+      `L${tx - o} ${i - c}`,
+      `A${c + o} ${c + o} 0 0 0 ${tx + c} ${i}`,
       `L${tr - r} ${i}`,
       `A${r} ${r} 0 0 1 ${tr} ${i + r}`,
       `L${tr} ${yb - a}`,
@@ -154,24 +169,40 @@ function NotchedRowOutline({
       `A${Rr - o} ${Rr - o} 0 0 1 ${Rr} ${o}`,
       'Z',
     ].join(' ')
+  // Square on the art's side: the tab and the entries below it both start at the art's edge.
   const tabFill = [
     `M${tx} ${i}`,
     `L${tr - r} ${i}`,
     `A${r} ${r} 0 0 1 ${tr} ${i + r}`,
     `L${tr} ${yb}`,
-    `L${tx + r} ${yb}`,
-    `A${r} ${r} 0 0 1 ${tx} ${yb - r}`,
+    `L${tx} ${yb}`,
     'Z',
   ].join(' ')
-  // Inner edges, meeting the outer step-out curve at its midpoint.
-  const tabInner = `M${tx} ${i} L${tx} ${yb - r} A${r} ${r} 0 0 0 ${tx + r} ${yb} L${tr + a} ${yb}`
+  // The tab's bottom edge, meeting the outer step-out curve at its midpoint.
+  const tabInner = `M${tx} ${yb} L${tr + a} ${yb}`
+  // The stroke's SVG is a point larger than the row: the row's measured size is fractional and
+  // an SVG frame that size rounds down, clipping the bottom edge. The row's own rounded clip
+  // trims the extra point, at the same place it trims the content.
+  const pad = layer === 'stroke' ? 1 : 0
   return (
-    <Svg width={W} height={H} style={StyleSheet.absoluteFill} pointerEvents="none">
-      <Path d={silhouette(0)} fill={Colors.rgba(Colors.$backgroundElevated, 0.45)} />
-      <Path d={tabFill} fill={Colors.$backgroundElevated} />
-      <Path d={tabFill} fill={Colors.rgba(Colors.$backgroundNeutral, 0.6)} />
-      <Path d={silhouette(0.5)} fill="none" stroke={Colors.$outlineNeutral} strokeWidth={1} />
-      <Path d={tabInner} fill="none" stroke={Colors.$outlineNeutral} strokeWidth={1} />
+    <Svg
+      width={W + pad}
+      height={H + pad}
+      style={{ position: 'absolute', top: 0, left: 0 }}
+      pointerEvents="none"
+    >
+      {layer === 'fill' ? (
+        <>
+          <Path d={silhouette(0)} fill={Colors.rgba(Colors.$backgroundElevated, 0.45)} />
+          <Path d={tabFill} fill={Colors.$backgroundElevated} />
+          <Path d={tabFill} fill={Colors.rgba(Colors.$backgroundNeutral, 0.6)} />
+        </>
+      ) : (
+        <>
+          <Path d={silhouette(0.5)} fill="none" stroke={Colors.$outlineNeutral} strokeWidth={1} />
+          <Path d={tabInner} fill="none" stroke={Colors.$outlineNeutral} strokeWidth={1} />
+        </>
+      )}
     </Svg>
   )
 }
@@ -209,8 +240,9 @@ export const DefaultAccessories = ({
 
   return (
     <View
-      className="self-stretch flex-1 flex flex-col items-stretch justify-between relative"
-      style={{ position: 'relative', alignSelf: 'stretch' }}
+      className="self-stretch flex flex-col items-stretch justify-between relative"
+      // Grow, never shrink (see the custom accessories' wrapper in HorizontalAccessory).
+      style={{ position: 'relative', alignSelf: 'stretch', flexGrow: 1, flexShrink: 0 }}
     >
       <View style={{ paddingHorizontal: ROW_CONTENT_PADDING }}>
         <MainInfoAccessories {...props} />
@@ -424,7 +456,12 @@ export const ItemListView = forwardRef<View, ItemListViewProps>(function ItemLis
       }
     >
       {notched && rowSize && tabBottom != null && (
-        <NotchedRowOutline width={rowSize.width} height={rowSize.height} tabBottom={tabBottom} />
+        <NotchedRowOutline
+          width={rowSize.width}
+          height={rowSize.height}
+          tabBottom={tabBottom}
+          layer="fill"
+        />
       )}
       <View
         style={[
@@ -472,6 +509,14 @@ export const ItemListView = forwardRef<View, ItemListViewProps>(function ItemLis
         />
       ) : (
         renderAccessories?.(props)
+      )}
+      {notched && rowSize && tabBottom != null && (
+        <NotchedRowOutline
+          width={rowSize.width}
+          height={rowSize.height}
+          tabBottom={tabBottom}
+          layer="stroke"
+        />
       )}
     </Pressable>
   )
@@ -553,11 +598,15 @@ function HorizontalAccessory({
             alignItems: 'flex-start',
             gap: 6,
             marginTop: TITLE_TAB_INSET,
-            marginLeft: TITLE_TAB_INSET,
+            // Flush with the art (the outline rounds the art's corner onto the tab's top).
+            marginLeft: 0,
             marginRight: TITLE_TAB_INSET,
             // Collection entries' top border runs along the tab's bottom.
             marginBottom: renderAccessories ? 0 : 4,
-            paddingHorizontal: 10,
+            // The title and set line up with the price and entries below (ROW_CONTENT_PADDING
+            // from the art); on the right, inset + padding = ROW_CONTENT_PADDING.
+            paddingLeft: ROW_CONTENT_PADDING,
+            paddingRight: ROW_CONTENT_PADDING - TITLE_TAB_INSET,
             paddingTop: 6,
             paddingBottom: 6,
           }}
@@ -582,7 +631,13 @@ function HorizontalAccessory({
 
       {renderAccessories ? (
         // Custom accessories bring their own side padding; the row no longer pads their bottom.
-        <View className="self-stretch flex-1" style={{ paddingBottom: ROW_CONTENT_PADDING }}>
+        // Grow, never shrink (not flex-1, whose 0 basis lets a relayout squeeze them): the
+        // collection page's collapsing header resizes on every scroll frame, and the squeeze
+        // clipped the entries' "+ Grade" / Options area in and out.
+        <View
+          className="self-stretch"
+          style={{ flexGrow: 1, flexShrink: 0, paddingBottom: ROW_CONTENT_PADDING }}
+        >
           {renderAccessories(props)}
         </View>
       ) : (
