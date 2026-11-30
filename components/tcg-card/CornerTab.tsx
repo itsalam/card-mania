@@ -35,6 +35,7 @@ export function CornerTab({
   children,
   corner = 'top-right',
   tone = 'primary',
+  tint: tintOverride,
   outerRadius = 0,
   leadingShoulder = true,
   radius = CORNER_TAB_RADIUS,
@@ -45,6 +46,8 @@ export function CornerTab({
   children?: ReactNode
   corner?: 'top-right' | 'bottom-right'
   tone?: 'primary' | 'neutral'
+  /** Fill colour in place of the tone's tint (e.g. a tab that is one solid button). */
+  tint?: string
   outerRadius?: number
   leadingShoulder?: boolean
   /** Radius of the tab's rounded corner and shoulder fillets. */
@@ -59,23 +62,26 @@ export function CornerTab({
   const ro = Math.min(outerRadius, H)
   const L = leadingShoulder ? R : 0
   // The tab's exposed edge: top shoulder → inner side → rounded corner → bottom → left shoulder.
-  const edge = [
-    // Concave shoulder along the top edge. Without one, the stroke starts at the rounded corner:
-    // the inner side butts against other content, so a line there would box the tab off from it.
-    leadingShoulder ? `M${W + R} 0 A${R} ${R} 0 0 0 ${W} ${R} L${W} ${H - R}` : `M${W} ${H - R}`,
+  const tabCorner = [
     // Convex bottom-right corner of the tab.
     `A${R} ${R} 0 0 1 ${W - R} ${H}`,
     `L${R} ${H}`,
     // Concave shoulder down the left edge.
     `A${R} ${R} 0 0 0 0 ${H + R}`,
   ].join(' ')
+  // Concave shoulder along the top edge. Without one, the stroke starts at the rounded corner:
+  // the inner side butts against other content, so a line there would box the tab off from it.
+  const shoulder = `M${W + R} 0 A${R} ${R} 0 0 0 ${W} ${R} L${W} ${H - R}`
+  const edge = `${leadingShoulder ? shoulder : `M${W} ${H - R}`} ${tabCorner}`
   // Fill closes the shape back along the item's own edges (which already carry its border),
-  // rounding the item's corner.
-  const fill = `${edge} L0 ${ro} A${ro} ${ro} 0 0 1 ${ro} 0 Z`
+  // rounding the item's corner. Without a shoulder it starts from the item's edge and runs down
+  // the inner side (unstroked), so the close doesn't cut a diagonal across the tab.
+  const fill = `${leadingShoulder ? shoulder : `M${W} 0 L${W} ${H - R}`} ${tabCorner} L0 ${ro} A${ro} ${ro} 0 0 1 ${ro} 0 Z`
   const tint =
-    tone === 'primary'
+    tintOverride ??
+    (tone === 'primary'
       ? Colors.rgba(Colors.$backgroundPrimaryHeavy, 0.2)
-      : Colors.rgba(Colors.$backgroundNeutral, 0.6)
+      : Colors.rgba(Colors.$backgroundNeutral, 0.6))
   return (
     <View
       style={[
@@ -170,18 +176,5 @@ export function CornerTabButton({
     >
       <CornerTabLabel icon={icon} label={label} />
     </TouchableOpacity>
-  )
-}
-
-/** Hairline between the buttons of a multi-button corner tab. */
-export function CornerTabDivider() {
-  return (
-    <View
-      style={{
-        width: StyleSheet.hairlineWidth,
-        height: CORNER_TAB_SIZE - 14,
-        backgroundColor: Colors.$outlineNeutral,
-      }}
-    />
   )
 }
