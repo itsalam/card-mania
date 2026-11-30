@@ -21,6 +21,7 @@ import {
   SavedCollectionRow,
 } from '@/lib/store/functions/types'
 import { useUserStore } from '@/lib/store/useUserStore'
+import { normalizeFilters } from '@/client/collections/filters'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -403,7 +404,8 @@ function getCollectionItemsArgs<T extends CollectionItemRow>(
   const finalOpts = { ...DEFAULT_INF_Q_OPTIONS, ...opts } as InfQueryOptions<T>
   const shouldGroup = group ?? Boolean(collectionId)
   if (collectionId) {
-    const { pageSize, search, kind, sort, ...queryOpts } = finalOpts
+    const { pageSize, search, kind, sort, filters, ...queryOpts } = finalOpts
+    const normalized = normalizeFilters(filters)
     return {
       ...queryOpts,
       queryKey: [
@@ -411,6 +413,8 @@ function getCollectionItemsArgs<T extends CollectionItemRow>(
         'infinite',
         shouldGroup ? 'grouped' : 'ungrouped',
         sort ?? 'saved',
+        // ITS-138: each search / filter combination is its own list.
+        ...(search || normalized ? [{ search: search ?? '', filters: normalized }] : []),
       ],
       queryFn: async ({ pageParam }) => {
         const { data, error } = await getSupabase().rpc('collection_item_query', {
@@ -419,6 +423,7 @@ function getCollectionItemsArgs<T extends CollectionItemRow>(
           p_page_size: pageSize,
           p_group: shouldGroup,
           ...collectionPageArgs(pageParam as number, sort),
+          ...(normalized ? { p_filters: normalized } : {}),
         })
         if (error) throw error
         return (data ?? []) as unknown as T[]
@@ -554,13 +559,15 @@ function getDefaultCollectionPageQueryArgs<T extends CollectionItemRow>(
   opts?: InfQueryOptions<T>,
   group?: boolean
 ) {
-  let { pageSize, search, kind, sort } = { ...DEFAULT_INF_Q_OPTIONS, ...opts }
+  let { pageSize, search, kind, sort, filters } = { ...DEFAULT_INF_Q_OPTIONS, ...opts }
+  const normalized = normalizeFilters(filters)
   const queryKey = [
     [
       ...qk.collectionItems(collectionType),
       'infinite',
       group ? 'grouped' : 'ungrouped',
       sort ?? 'saved',
+      ...(search || normalized ? [{ search: search ?? '', filters: normalized }] : []),
     ],
   ]
 
@@ -578,6 +585,7 @@ function getDefaultCollectionPageQueryArgs<T extends CollectionItemRow>(
         p_page_size: pageSize,
         p_group: group,
         ...collectionPageArgs(pageParam as number, sort),
+        ...(normalized ? { p_filters: normalized } : {}),
       })
 
       if (error) throw error

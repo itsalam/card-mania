@@ -16,10 +16,15 @@ import {
   collectionSort,
   useSetCollectionSort,
 } from '@/client/collections/order'
+import { activeFilterCount, CollectionFilters, EMPTY_FILTERS } from '@/client/collections/filters'
 import { useToast } from '@/components/Toast'
+import { CardTileBadge } from '@/components/tcg-card/CardTile'
+import { Button } from '@/components/ui/button'
+import { chunkGridRows, GRID_GAP, gridCellWidth } from '@/features/marketplace/GridCard'
+import { useDebounced } from '@/lib/utils'
 import { useUserStore } from '@/lib/store/useUserStore'
 import { keepPreviousData } from '@tanstack/react-query'
-import { CollectionLike } from '@/client/collections/types'
+import { CollectionItem, CollectionLike } from '@/client/collections/types'
 import { CARD_LIST_GAP, LIST_THUMBNAIL_HEIGHT } from '@/components/tcg-card/consts'
 import { FadeScrollView } from '@/components/ui/fade-scroll'
 import { Tabs } from '@/components/ui/tabs'
@@ -63,8 +68,17 @@ import { CollectionInfo } from './CollectionInfo'
 import { ScreenHeader } from './Header'
 import { ReorderBar, useReorderMode } from './reorder/shared'
 import { SortableList, SortableOverlay } from './reorder/SortableList'
+import { CollectionLayout, CollectionToolbar } from './CollectionToolbar'
+import { CollectionFilterSheet } from './FilterSheet'
 import { CollectionSortMenu } from './SortMenu'
 import { CollectionTabList } from './TabList'
+
+/**
+ * A collection_item_query row as the item it describes, for CardListView. The row carries what
+ * the views read (grade, quantity, photo, asking price) but not every collection_items column.
+ */
+const asCollectionItem = (row: CollectionItemQueryView) =>
+  ({ ...row, id: row.collection_item_id }) as unknown as CollectionItem
 
 type ListEntry =
   | {
@@ -486,6 +500,7 @@ const DetailCollectionView = ({ direction }: { direction: 'forward' | 'backward'
     pinnedCollectionsState,
     reorderingId,
     setReorderingId,
+    searchQuery,
   } = useCollectionsPageStore()
   const tabBarHeight = useBottomTabBarHeight()
 
@@ -531,11 +546,29 @@ const DetailCollectionView = ({ direction }: { direction: 'forward' | 'backward'
     [isOwner, saveSort, showToast]
   )
 
+  // ITS-138: filters are the viewer's own, per collection (not saved); the header's search box
+  // filters the cards too. The list/grid choice is a saved preference, the same everywhere.
+  const [filters, setFilters] = useState<CollectionFilters>(EMPTY_FILTERS)
+  const [filterSheetOpen, setFilterSheetOpen] = useState(false)
+  useEffect(() => setFilters(EMPTY_FILTERS), [collection?.id])
+  const search = useDebounced(searchQuery?.trim() || undefined, 300)
+  const filterCount = activeFilterCount(filters)
+  const isFiltering = filterCount > 0 || Boolean(search)
+  const layout: CollectionLayout = preferenceState.preferences.layout === 'grid' ? 'grid' : 'list'
+  const setLayout = useCallback(
+    (next: CollectionLayout) => {
+      preferenceState.updatePreferences({ layout: next })
+    },
+    [preferenceState]
+  )
+
   const { query: collectionItemsQuery } = useGetCollectionItems<CollectionItemQueryView & TCard>(
     collectionItemsArgs,
     {
       pageSize: 20,
       sort,
+      search,
+      filters,
       // Wait for the collection so the first fetch already uses its sort.
       enabled: !!collection,
       // Keep showing the current cards while a new sort loads.
@@ -682,7 +715,7 @@ const DetailCollectionView = ({ direction }: { direction: 'forward' | 'backward'
           <CardListView
             itemId={card.id}
             card={card}
-            collectionItem={{ ...data, id: data.collection_item_id }}
+            collectionItem={asCollectionItem(data)}
             navigateTo="/profile/[shop-item]"
             renderAccessories={({ isLoading }) => (
               // ITS-200: in reorder mode SortableOverlay dims just these entries, with the drag
@@ -724,17 +757,32 @@ const DetailCollectionView = ({ direction }: { direction: 'forward' | 'backward'
               item.collectionRef ? () => navigateToCollection(item.collectionRef) : undefined
             }
           >
-            {item.items.map((d, i) => (
-              <React.Fragment key={d.collection_item_id ?? d.id ?? i}>
-                {renderCardItem(d, i === item.items.length - 1)}
-              </React.Fragment>
-            ))}
+            {layout === 'grid' ? (
+              <View style={{ paddingHorizontal: 12 }}>
+                <CollectionCardGrid items={item.items} isLoading={isLoadingItems} />
+              </View>
+            ) : (
+              item.items.map((d, i) => (
+                <React.Fragment key={d.collection_item_id ?? d.id ?? i}>
+                  {renderCardItem(d, i === item.items.length - 1)}
+                </React.Fragment>
+              ))
+            )}
           </CollectionGroupContainer>
         )
       }
       return renderCardItem(item.data, false)
     },
-    [renderCardItem, navigateToCollection]
+    [renderCardItem, navigateToCollection, layout, isLoadingItems]
+  )
+
+  const emptyList = isFiltering ? (
+    <FilteredEmptyList
+      search={search}
+      onClearFilters={filterCount > 0 ? () => setFilters(EMPTY_FILTERS) : undefined}
+    />
+  ) : (
+    <EmptyColelctionList />
   )
 
   const sortableKey = useCallback(
@@ -807,22 +855,32 @@ const DetailCollectionView = ({ direction }: { direction: 'forward' | 'backward'
                   sort={sort}
                 />
               )}
-              {!reordering && collection && (isLoadingItems || collectionItems.length > 0) && (
-                <View style={{ paddingHorizontal: 16, paddingTop: 14 }}>
-                  <CollectionSortMenu
-                    value={sort}
-                    onChange={changeSort}
-                    // Selling mirrors the storefront and can't be hand-ordered.
-                    options={
-                      collection.is_selling
-                        ? COLLECTION_SORTS.filter((o) => o.value !== 'custom')
-                        : COLLECTION_SORTS
-                    }
-                    isUpdating={collectionItemsQuery.isPlaceholderData}
-                    hint={!isOwner && viewerSort ? 'Only for you' : undefined}
-                  />
-                </View>
-              )}
+              {!reordering &&
+                collection &&
+                (isLoadingItems || collectionItems.length > 0 || isFiltering) && (
+                  <View style={{ paddingHorizontal: 16, paddingTop: 14 }}>
+                    <CollectionToolbar
+                      sortMenu={
+                        <CollectionSortMenu
+                          value={sort}
+                          onChange={changeSort}
+                          // Selling mirrors the storefront and can't be hand-ordered.
+                          options={
+                            collection.is_selling
+                              ? COLLECTION_SORTS.filter((o) => o.value !== 'custom')
+                              : COLLECTION_SORTS
+                          }
+                          isUpdating={collectionItemsQuery.isPlaceholderData}
+                          hint={!isOwner && viewerSort ? 'Only for you' : undefined}
+                        />
+                      }
+                      filterCount={filterCount}
+                      onOpenFilters={() => setFilterSheetOpen(true)}
+                      layout={layout}
+                      onLayoutChange={setLayout}
+                    />
+                  </View>
+                )}
               {collection?.is_selling ? (
                 <AnimatedCollectionItemList
                   initialNumToRender={10}
@@ -836,10 +894,19 @@ const DetailCollectionView = ({ direction }: { direction: 'forward' | 'backward'
                     paddingTop: 12,
                     paddingBottom: 20,
                   }}
-                  ListEmptyComponent={EmptyColelctionList}
+                  ListEmptyComponent={emptyList}
                   keyExtractor={keyExtractor}
                   renderItem={renderItem}
                 />
+              ) : layout === 'grid' && !reordering ? (
+                // Reordering always uses the list (drag handles); the grid is browse-only.
+                <View style={{ paddingHorizontal: 12, paddingTop: 12, paddingBottom: 20 }}>
+                  {sortableItems.length === 0 ? (
+                    emptyList
+                  ) : (
+                    <CollectionCardGrid items={sortableItems} isLoading={isLoadingItems} />
+                  )}
+                </View>
               ) : (
                 <SortableList
                   items={sortableItems}
@@ -852,10 +919,22 @@ const DetailCollectionView = ({ direction }: { direction: 'forward' | 'backward'
                   itemLabel={(d) => d.name ?? 'card'}
                   autoScroll={autoScroll}
                   style={{ paddingTop: reordering ? 18 : 12, paddingBottom: 20 }}
-                  ListEmptyComponent={<EmptyColelctionList />}
+                  ListEmptyComponent={emptyList}
                 />
               )}
             </FolderTabsContainer>
+            <CollectionFilterSheet
+              visible={filterSheetOpen}
+              onDismiss={() => setFilterSheetOpen(false)}
+              onApply={(next) => {
+                setFilters(next)
+                setFilterSheetOpen(false)
+              }}
+              collectionId={collection?.id}
+              search={search}
+              filters={filters}
+              showListing={Boolean(collection?.is_vault)}
+            />
           </Animated.View>
         </View>
       </FadeScrollView>
@@ -918,5 +997,107 @@ const EmptyColelctionList = () => {
         {'No items currently in this collection. Start adding some with the "Add +" button.'}
       </Text>
     </View>
+  )
+}
+
+/** Nothing matches the search or filters (the collection itself isn't empty). */
+const FilteredEmptyList = ({
+  search,
+  onClearFilters,
+}: {
+  search?: string
+  onClearFilters?: () => void
+}) => (
+  <View
+    style={{
+      justifyContent: 'center',
+      alignItems: 'center',
+      width: '80%',
+      alignSelf: 'center',
+      paddingVertical: 12,
+      gap: 12,
+    }}
+  >
+    <X size={32} color={Colors.$iconDisabled} />
+    <Text style={{ color: Colors.$textNeutral, textAlign: 'center' }}>
+      {search && !onClearFilters
+        ? `No cards match "${search}".`
+        : search
+          ? `No cards match "${search}" with these filters.`
+          : 'No cards match these filters.'}
+    </Text>
+    {onClearFilters && (
+      <Button size="sm" variant="outline" onPress={onClearFilters}>
+        <Text>Clear filters</Text>
+      </Button>
+    )}
+  </View>
+)
+
+// ITS-138: grid view. Browse-only tiles (art, name, what the copies are worth together, and a
+// copy count); tapping one opens the card. Editing grades, quantities and listings stays in the
+// list view. Same 3-column grid as Marketplace and Explore (GridCard's helpers).
+function CollectionCardGrid({
+  items,
+  isLoading,
+}: {
+  items: (CollectionItemQueryView & TCard)[]
+  isLoading: boolean
+}) {
+  const [width, setWidth] = useState(0)
+  const cellWidth = width ? gridCellWidth(width) : 0
+  return (
+    <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ gap: GRID_GAP }}>
+      {cellWidth > 0 &&
+        chunkGridRows(items).map((row, r) => (
+          <View key={r} style={{ flexDirection: 'row', gap: GRID_GAP }}>
+            {row.map((data, i) => (
+              <CollectionGridTile
+                key={data?.ref_id ?? `skeleton-${r}-${i}`}
+                data={data}
+                width={cellWidth}
+                isLoading={isLoading}
+              />
+            ))}
+          </View>
+        ))}
+    </View>
+  )
+}
+
+function CollectionGridTile({
+  data,
+  width,
+  isLoading,
+}: {
+  data: CollectionItemQueryView & TCard
+  width: number
+  isLoading: boolean
+}) {
+  // Same fallback as the list rows: the card join can be empty for cards fetched only via the
+  // edge function, so resolve by ref_id.
+  const cardId = data.id ?? data.ref_id
+  const card = { ...data, id: cardId } as CollectionItemQueryView & TCard
+  const quantity = data.card_quantity ?? data.quantity ?? 1
+  return (
+    <CardListView
+      itemId={cardId}
+      card={card}
+      collectionItem={asCollectionItem(data)}
+      navigateTo="/profile/[shop-item]"
+      expanded={false}
+      isLoading={isLoading}
+      tileWidth={width}
+      // The copies together (they can be different grades); no price shows as none.
+      tilePrice={data.card_value || null}
+      tileTrailingBadge={quantity > 1 ? <CardTileBadge label={`×${quantity}`} /> : undefined}
+      // One grade badge only when every copy shares it.
+      hide={{
+        title: false,
+        subtitle: false,
+        price: false,
+        grade: data.card_single_grade === false,
+      }}
+    />
   )
 }

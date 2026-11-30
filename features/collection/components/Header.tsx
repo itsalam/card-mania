@@ -31,10 +31,9 @@ export const CollectionsSearchBar = (props: SearchBarProps & { expanded: boolean
       // components/ui/search/index.tsx) so the collapsed icon renders as a tight 36px circle
       // rather than "2xl"'s full 56px pill height.
       size={props.expanded ? '2xl' : 'sm'}
-      // The options/filter side-button only makes sense once actually expanded into a real
-      // input — collapsed, it has no room and was cramming into the same tiny width as the
-      // search icon.
-      hideSideButton={!props.expanded}
+      // No options/filter side-button: it had no action here, and the collection's filters
+      // live in the Filter button above its cards (ITS-138).
+      hideSideButton
       value={searchQuery}
       onChangeText={setSearchQuery}
       {...props}
@@ -67,7 +66,10 @@ export const ScreenHeader = () => {
   }
 
   useEffect(() => {
-    if (searchQuery?.length ?? 0 <= 0) {
+    // Collapse only when there's nothing typed: the query now filters the list (ITS-138), so
+    // the box has to stay open to show it. (This read `length ?? 0 <= 0`, which collapsed it
+    // as soon as anything was typed.)
+    if ((searchQuery?.length ?? 0) <= 0) {
       setExpandSearch(false)
     }
   }, [searchQuery, currentPage, expanded])
