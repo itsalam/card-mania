@@ -37,7 +37,7 @@ import React, {
   useRef,
   useState,
 } from 'react'
-import { StyleProp, View, ViewStyle } from 'react-native'
+import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native'
 import { Colors, TouchableOpacity } from 'react-native-ui-lib'
 
 import { useGradingConditions } from '@/client/card/grading'
@@ -61,6 +61,7 @@ import { useRequiredUserId } from '@/lib/store/useUserStore'
 import { InfiniteData, useQueryClient } from '@tanstack/react-query'
 import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated'
 import { router } from 'expo-router'
+import { LinearGradient } from 'expo-linear-gradient'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { v4 as uuidv4 } from 'uuid'
 // import { Label } from '@react-navigation/elements'
@@ -435,6 +436,50 @@ export function EntryActionsFooter() {
 const ACTION_BAR_HEIGHT = 26
 const ACTION_ICON_SIZE = 13
 
+// Depth (picked from a few treatments on PR #86): the bar is lifted (a soft shadow up onto the
+// row), and each button's face is sunk in under a lit rim along its top edge, like an active
+// tab, with a little light along its floor.
+// The shading reads as light from above in either theme, like a shadow (CLAUDE.md's
+// shadowColor exception), so it's white / black at low alpha rather than theme tokens.
+const lit = (a: number) => Colors.rgba(Colors.white, a) as string
+const shade = (a: number) => Colors.rgba(Colors.black, a) as string
+const BAR_LIFT = { y: 2, radius: 4, opacity: 0.22 }
+const FACE_INSET = { height: 5, alpha: 0.24 }
+const RIM_ALPHA = 0.45
+const FLOOR_ALPHA = 0.15
+
+/** The sunk-in face: rim, shade falling in below it, and floor light, over the button's fill. */
+function InsetFace() {
+  return (
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      <LinearGradient
+        colors={[shade(FACE_INSET.alpha), shade(0)]}
+        style={{ position: 'absolute', top: 0, left: 0, right: 0, height: FACE_INSET.height }}
+      />
+      <View
+        style={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          right: 0,
+          height: 1,
+          backgroundColor: lit(RIM_ALPHA),
+        }}
+      />
+      <View
+        style={{
+          position: 'absolute',
+          bottom: 0,
+          left: 0,
+          right: 0,
+          height: 1,
+          backgroundColor: lit(FLOOR_ALPHA),
+        }}
+      />
+    </View>
+  )
+}
+
 /**
  * "+ Grade" (taking the width) and Options, edge to edge along the bottom of a collection row.
  * Solid fills, darker than the tabs around them: Grade the primary colour, Options a mid grey.
@@ -457,6 +502,7 @@ function EntryActionBar({ onGrade, onOptions, disabled, gradeOnboardingTarget }:
         backgroundColor: Colors.$backgroundPrimaryHeavy,
       }}
     >
+      <InsetFace />
       <Plus size={ACTION_ICON_SIZE} color={Colors.$iconDefaultLight} strokeWidth={2.5} />
       <Text
         style={{ fontSize: 12, lineHeight: 15, fontWeight: '600', color: Colors.$textDefaultLight }}
@@ -472,6 +518,12 @@ function EntryActionBar({ onGrade, onOptions, disabled, gradeOnboardingTarget }:
         alignSelf: 'stretch',
         height: ACTION_BAR_HEIGHT,
         opacity: disabled ? 0.5 : 1,
+        // A fill of its own: iOS draws the lift's shadow from the bar's shape.
+        backgroundColor: Colors.$backgroundPrimaryHeavy,
+        shadowColor: Colors.black,
+        shadowOffset: { width: 0, height: -BAR_LIFT.y },
+        shadowOpacity: BAR_LIFT.opacity,
+        shadowRadius: BAR_LIFT.radius,
       }}
     >
       {gradeOnboardingTarget ? (
@@ -495,8 +547,12 @@ function EntryActionBar({ onGrade, onOptions, disabled, gradeOnboardingTarget }:
             alignItems: 'center',
             gap: 3,
             backgroundColor: Colors.$backgroundNeutralIdle,
+            // A shaded seam between the two.
+            borderLeftWidth: 1,
+            borderLeftColor: shade(0.18),
           }}
         >
+          <InsetFace />
           <EllipsisVertical size={ACTION_ICON_SIZE} color={Colors.$iconDefault} />
           <Text style={{ fontSize: 12, lineHeight: 15, fontWeight: '600' }}>Options</Text>
         </TouchableOpacity>
