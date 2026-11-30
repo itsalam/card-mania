@@ -3037,6 +3037,7 @@ export type Database = {
         Args: { p_src: Database['public']['Tables']['collection_items']['Row'] }
         Returns: undefined
       }
+      _item_root: { Args: { p_item_id: string }; Returns: string }
       _listing_default_collection: {
         Args: { p_user_id: string }
         Returns: string
@@ -3403,6 +3404,7 @@ export type Database = {
           price_snapshot_at: string | null
           quantity: number
           ref_id: string
+          serial_number: string | null
           source_offer_item_id: string | null
           updated_at: string
           user_id: string
@@ -3960,6 +3962,7 @@ export type Database = {
           price_snapshot_at: string | null
           quantity: number
           ref_id: string
+          serial_number: string | null
           source_offer_item_id: string | null
           updated_at: string
           user_id: string
@@ -4020,7 +4023,7 @@ export type Database = {
       normalize_grades_prices: { Args: { p: Json }; Returns: Json }
       offer_response_window: { Args: never; Returns: string }
       portfolio_gain: {
-        Args: Record<PropertyKey, never>
+        Args: never
         Returns: {
           cost_cents: number
           realized_cents: number
@@ -4154,6 +4157,7 @@ export type Database = {
           price_snapshot_at: string | null
           quantity: number
           ref_id: string
+          serial_number: string | null
           source_offer_item_id: string | null
           updated_at: string
           user_id: string
@@ -4310,6 +4314,7 @@ export type Database = {
           price_snapshot_at: string | null
           quantity: number
           ref_id: string
+          serial_number: string | null
           source_offer_item_id: string | null
           updated_at: string
           user_id: string
