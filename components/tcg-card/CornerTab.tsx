@@ -1,7 +1,14 @@
 import { Text } from '@/components/ui/text/base-text'
 import { LucideIcon } from 'lucide-react-native'
 import { ReactNode, useState } from 'react'
-import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native'
+import {
+  StyleProp,
+  StyleSheet,
+  TouchableOpacity,
+  TouchableOpacityProps,
+  View,
+  ViewStyle,
+} from 'react-native'
 import { Colors } from 'react-native-ui-lib'
 import Svg, { Path } from 'react-native-svg'
 
@@ -76,6 +83,13 @@ export function CornerTab({
         style,
       ]}
       pointerEvents={children ? 'box-none' : 'none'}
+      // Measure the box the drawing fills (less the shoulder padding), not the content: a content
+      // view's onLayout can miss a resize when its children change after mount, leaving the shape
+      // short of a button added later.
+      onLayout={(e) => {
+        const { width, height } = e.nativeEvent.layout
+        setSize({ W: Math.max(T, Math.ceil(width - L)), H: Math.max(T, Math.ceil(height - R)) })
+      }}
     >
       <Svg
         width={W + L}
@@ -93,10 +107,6 @@ export function CornerTab({
         <Path d={edge} fill="none" stroke={Colors.$outlineNeutral} strokeWidth={1} />
       </Svg>
       <View
-        onLayout={(e) => {
-          const { width, height } = e.nativeEvent.layout
-          setSize({ W: Math.max(T, Math.ceil(width)), H: Math.max(T, Math.ceil(height)) })
-        }}
         style={
           children
             ? { minWidth: T, minHeight: T }
@@ -111,17 +121,67 @@ export function CornerTab({
               }
         }
       >
-        {children ?? (
-          <>
-            {Icon && <Icon size={14} color={Colors.$iconDefault} />}
-            {label && (
-              <Text variant="small" style={{ fontSize: 12, fontWeight: '600' }}>
-                {label}
-              </Text>
-            )}
-          </>
-        )}
+        {children ?? <CornerTabLabel icon={Icon} label={label} />}
       </View>
     </View>
+  )
+}
+
+/** A corner tab's icon + label, for tabs that hold several buttons (see CornerTabButton). */
+export function CornerTabLabel({ icon: Icon, label }: { icon?: LucideIcon; label?: string }) {
+  return (
+    <>
+      {Icon && <Icon size={14} color={Colors.$iconDefault} />}
+      {label && (
+        <Text variant="small" style={{ fontSize: 12, fontWeight: '600' }}>
+          {label}
+        </Text>
+      )}
+    </>
+  )
+}
+
+/**
+ * One button inside a multi-button corner tab (`<CornerTab>{buttons}</CornerTab>`), laid out like
+ * the tab's own icon + label so a shared tab reads the same as a single-button one.
+ */
+export function CornerTabButton({
+  icon,
+  label,
+  style,
+  ...pressable
+}: { icon?: LucideIcon; label?: string } & TouchableOpacityProps) {
+  return (
+    <TouchableOpacity
+      accessibilityRole="button"
+      {...pressable}
+      style={[
+        {
+          minWidth: CORNER_TAB_SIZE,
+          height: CORNER_TAB_SIZE,
+          paddingHorizontal: label ? 10 : 0,
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 4,
+        },
+        style,
+      ]}
+    >
+      <CornerTabLabel icon={icon} label={label} />
+    </TouchableOpacity>
+  )
+}
+
+/** Hairline between the buttons of a multi-button corner tab. */
+export function CornerTabDivider() {
+  return (
+    <View
+      style={{
+        width: StyleSheet.hairlineWidth,
+        height: CORNER_TAB_SIZE - 14,
+        backgroundColor: Colors.$outlineNeutral,
+      }}
+    />
   )
 }

@@ -11,7 +11,7 @@ import {
   ManageListingModal,
 } from '@/components/collections/items/list-for-sale-sheet'
 import { CollectionItemPhotosModal } from '@/components/collections/items/photos-modal'
-import { CORNER_TAB_RADIUS, CornerTab } from '@/components/tcg-card/CornerTab'
+import { CornerTab, CornerTabButton, CornerTabDivider } from '@/components/tcg-card/CornerTab'
 import { Spinner } from '@/components/ui/spinner'
 import { TCard } from '@/constants/types'
 import { LIST_ROW_INNER_RADIUS, ROW_CONTENT_PADDING } from '@/features/tcg-card-views/ListCard'
@@ -225,82 +225,61 @@ export const CollectionCardItemEntries = ({
         </View>
       )}
 
+      {/* "+ Grade" and Options share one shoulder-cutout tab in the item's bottom-right corner
+          (the twin of its top-right expand tab), split by a hairline. It sits below the entries
+          and is offset past the row's bottom content padding so it's flush with the item's edges. */}
       <View
         style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 8,
-          marginTop: 4,
-          paddingLeft: 12,
-          marginRight: 2 + (editable ? 16 : 8),
-          justifyContent: 'space-between',
+          alignSelf: 'flex-end',
+          marginTop: 'auto',
+          marginBottom: -ROW_CONTENT_PADDING,
+          opacity: isLoadingOuter ? 0.5 : 1,
         }}
       >
-        {(() => {
-          const gradeButton = (
-            <TouchableOpacity
-              disabled={isLoadingOuter}
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'center',
-                alignContent: 'center',
-                flexGrow: 0,
-                width: 94,
-                height: 32,
-                paddingVertical: 2,
-                opacity: isLoadingOuter ? 0.5 : 1,
-                // Matches the corner tabs' rounding rather than a pill.
-                borderRadius: CORNER_TAB_RADIUS,
-                gap: 2,
-                backgroundColor: Colors.$backgroundPrimaryMedium,
-              }}
-              onPress={() => {
-                setShowModal(true)
-                if (onboardingTargets) {
-                  useOnboardingStore.getState().advanceIfCurrentStep(onboardingTargets.gradeButton)
-                }
-              }}
-            >
-              <Plus color={Colors.$iconDefault} size={16} />
-              <Text variant="large" style={{ color: Colors.$iconDefault, lineHeight: 0 }}>
-                Grade
-              </Text>
-            </TouchableOpacity>
-          )
-          return onboardingTargets ? (
-            <OnboardingTarget id={onboardingTargets.gradeButton}>{gradeButton}</OnboardingTarget>
-          ) : (
-            gradeButton
-          )
-        })()}
+        <CornerTab corner="bottom-right" tone="neutral" outerRadius={LIST_ROW_INNER_RADIUS}>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            {(() => {
+              const gradeButton = (
+                <CornerTabButton
+                  icon={Plus}
+                  label="Grade"
+                  disabled={isLoadingOuter}
+                  hitSlop={{ top: 8, bottom: 8 }}
+                  accessibilityLabel="Add a grade"
+                  onPress={() => {
+                    setShowModal(true)
+                    if (onboardingTargets) {
+                      useOnboardingStore
+                        .getState()
+                        .advanceIfCurrentStep(onboardingTargets.gradeButton)
+                    }
+                  }}
+                />
+              )
+              return onboardingTargets ? (
+                <OnboardingTarget id={onboardingTargets.gradeButton}>
+                  {gradeButton}
+                </OnboardingTarget>
+              ) : (
+                gradeButton
+              )
+            })()}
+            {canManagePhotos && (
+              <>
+                <CornerTabDivider />
+                <CornerTabButton
+                  icon={EllipsisVertical}
+                  label="Options"
+                  disabled={isLoadingOuter}
+                  hitSlop={{ top: 8, bottom: 8, right: 8 }}
+                  accessibilityLabel="Item options"
+                  onPress={() => setMenuOpen(true)}
+                />
+              </>
+            )}
+          </View>
+        </CornerTab>
       </View>
-      {canManagePhotos && (
-        // Options as a shoulder-cutout tab fixed to the list item's bottom-right corner (the
-        // twin of its top-right expand tab). Offset past the row's bottom content padding so it
-        // sits flush with the item's edges.
-        <TouchableOpacity
-          disabled={isLoadingOuter}
-          onPress={() => setMenuOpen(true)}
-          accessibilityRole="button"
-          accessibilityLabel="Item options"
-          hitSlop={8}
-          style={{
-            position: 'absolute',
-            right: 0,
-            bottom: -ROW_CONTENT_PADDING,
-            opacity: isLoadingOuter ? 0.5 : 1,
-          }}
-        >
-          <CornerTab
-            icon={EllipsisVertical}
-            label="Options"
-            corner="bottom-right"
-            tone="neutral"
-            outerRadius={LIST_ROW_INNER_RADIUS}
-          />
-        </TouchableOpacity>
-      )}
       {collection && (
         <AddVariantModal
           entries={sortedEntries}
