@@ -11,6 +11,7 @@ import {
   ListForSaleModal,
   ManageListingModal,
 } from '@/components/collections/items/list-for-sale-sheet'
+import { ItemDetailsModal } from '@/components/collections/items/item-details-sheet'
 import { CollectionItemPhotosModal } from '@/components/collections/items/photos-modal'
 import { CORNER_TAB_RADIUS, CornerTab, CornerTabButton } from '@/components/tcg-card/CornerTab'
 import { Spinner } from '@/components/ui/spinner'
@@ -22,6 +23,7 @@ import { CollectionItemRow } from '@/lib/store/functions/types'
 import {
   EllipsisVertical,
   Image as ImageIcon,
+  NotebookPen,
   PencilLine,
   Plus,
   Store,
@@ -98,6 +100,8 @@ export const CollectionCardItemEntries = ({
   // ITS-134: List for Sale (PC copies in the Vault) and Manage listing (copies for sale).
   const [listSheetOpen, setListSheetOpen] = useState(false)
   const [manageSheetOpen, setManageSheetOpen] = useState(false)
+  // ITS-137: cost basis, serial number and condition notes.
+  const [detailsSheetOpen, setDetailsSheetOpen] = useState(false)
   const handleDismiss = useCallback(() => {
     setShowModal(false)
   }, [refetch])
@@ -155,6 +159,9 @@ export const CollectionCardItemEntries = ({
   // The row says whether the card is manual; created_by comes from the card itself.
   const { data: manualCard } = useManualCard(card?.id, Boolean(editable && card?.is_manual))
   const canEditManualCard = Boolean(editable) && manualCard?.created_by === username
+  // ITS-137: any row with copies; a mirror edits its listing's details.
+  const detailEntries = useMemo(() => persisted.filter((e) => (e.quantity ?? 0) > 0), [persisted])
+  const canEditDetails = Boolean(editable) && detailEntries.length > 0
   const canManageListing = Boolean(editable) && listedEntries.length > 0
 
   useEffect(() => {
@@ -353,6 +360,24 @@ export const CollectionCardItemEntries = ({
                 <Text variant="default">Edit card</Text>
               </TouchableOpacity>
             )}
+            {canEditDetails && (
+              <TouchableOpacity
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  paddingVertical: 14,
+                  paddingHorizontal: 16,
+                }}
+                onPress={() => {
+                  setMenuOpen(false)
+                  setDetailsSheetOpen(true)
+                }}
+                accessibilityRole="button"
+              >
+                <NotebookPen size={18} color={Colors.$iconGeneral} style={{ marginRight: 8 }} />
+                <Text variant="default">{'Cost, serial & notes'}</Text>
+              </TouchableOpacity>
+            )}
             {canList && (
               <TouchableOpacity
                 style={{
@@ -405,6 +430,14 @@ export const CollectionCardItemEntries = ({
           onDismiss={() => setListSheetOpen(false)}
           card={card}
           entries={pcEntries}
+        />
+      )}
+      {canEditDetails && (
+        <ItemDetailsModal
+          visible={detailsSheetOpen}
+          onDismiss={() => setDetailsSheetOpen(false)}
+          card={card}
+          entries={detailEntries}
         />
       )}
       {canManageListing && (
