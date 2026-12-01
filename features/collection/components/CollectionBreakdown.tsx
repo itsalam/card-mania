@@ -52,16 +52,20 @@ function Row({
   change,
   highlighted,
   onPress,
+  onSelect,
 }: {
   series: BreakdownSeries
   label: string
   value: number
   detail: string
   count?: number
-  /** ITS-139: change over the chart's range (Home only). */
+  /** ITS-139: change over the chart's range (Collection tab dashboard only). */
   change?: BucketChange
   highlighted?: boolean
+  /** Opens the bucket's cards. */
   onPress?: () => void
+  /** Collection tab dashboard: the row picks what the chart shows; the chevron opens the cards. */
+  onSelect?: () => void
 }) {
   const [color] = BREAKDOWN_SERIES_COLORS[series]
   const subtitle = [count != null ? cardCount(count) : null, detail].filter(Boolean).join(' · ')
@@ -101,21 +105,45 @@ function Row({
           </Text>
         ) : null}
       </View>
-      {onPress ? <ChevronRight size={16} color={Colors.$iconNeutral} /> : null}
+      {onPress && onSelect ? (
+        // Its own target beside the row's: 44pt tall, widened into the row's padding.
+        <Pressable
+          onPress={onPress}
+          hitSlop={{ top: 6, bottom: 6, left: 10, right: 8 }}
+          accessibilityRole="button"
+          accessibilityLabel={`Open ${OPENS[series]}`}
+          style={{ height: 32, width: 24, alignItems: 'center', justifyContent: 'center' }}
+        >
+          <ChevronRight size={16} color={Colors.$iconNeutral} />
+        </Pressable>
+      ) : onPress ? (
+        <ChevronRight size={16} color={Colors.$iconNeutral} />
+      ) : null}
     </View>
   )
+  const summary = [`${label} ${formatCompactPrice(value)}`, subtitle, changeText]
+    .filter(Boolean)
+    .join(', ')
+  if (onSelect) {
+    return (
+      <Pressable
+        onPress={onSelect}
+        accessibilityRole="button"
+        accessibilityState={{ selected: !!highlighted }}
+        accessibilityLabel={summary}
+        accessibilityHint={
+          highlighted ? 'Shows everything on the chart' : `Shows ${label} on the chart`
+        }
+      >
+        {content}
+      </Pressable>
+    )
+  }
   return onPress ? (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={[
-        `${label} ${formatCompactPrice(value)}`,
-        subtitle,
-        changeText,
-        `Opens ${OPENS[series]}`,
-      ]
-        .filter(Boolean)
-        .join(', ')}
+      accessibilityLabel={`${summary}, Opens ${OPENS[series]}`}
     >
       {content}
     </Pressable>
@@ -228,8 +256,9 @@ function GainSection() {
  * for-sale cards twice (ITS-133, docs/collections/valuation.md).
  *
  * Each row shows its card count and, with `onOpenBucket`, opens its cards (ITS-139). In the
- * Collection tab's dashboard the rows also show their change over the chart's range, and
- * `highlighted` marks the bucket the chart is showing.
+ * Collection tab's dashboard the rows also show their change over the chart's range, a tap on
+ * a row puts that bucket on the chart (`onSelectBucket`, tap again for everything), the
+ * chevron opens the cards, and `highlighted` marks the bucket the chart is showing.
  */
 export default function CollectionBreakdown({
   style,
@@ -238,6 +267,7 @@ export default function CollectionBreakdown({
   highlighted,
   changes,
   onOpenBucket,
+  onSelectBucket,
   footnote,
   showGain = true,
 }: {
@@ -248,6 +278,8 @@ export default function CollectionBreakdown({
   highlighted?: BreakdownSeries | null
   changes?: Partial<Record<BreakdownSeries, BucketChange>>
   onOpenBucket?: (series: BreakdownSeries) => void
+  /** Rows pick the chart's bucket; with `onOpenBucket` the chevron opens the cards. */
+  onSelectBucket?: (series: BreakdownSeries) => void
   footnote?: string
   /** ITS-137: unrealized and realized gain below the split. */
   showGain?: boolean
@@ -282,6 +314,7 @@ export default function CollectionBreakdown({
     change: changes?.[key],
     highlighted: highlighted === key,
     onPress: onOpenBucket ? () => onOpenBucket(key) : undefined,
+    onSelect: onSelectBucket ? () => onSelectBucket(key) : undefined,
   })
 
   return (

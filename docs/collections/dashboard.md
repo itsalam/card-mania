@@ -11,14 +11,15 @@ PC vs For Sale value with a trend graph, at the top of the **Collection tab**. H
 
 **Collection tab** (the overview page, above the Collections list; it collapses as you scroll, like the old breakdown card), top to bottom:
 
-1. **Headline**: the picked bucket's value and its change over the chart's range ("+$175.00 (+6.9%) past month").
-2. **Bucket pill**: All / PC / For sale / Wishlist. It sets the headline and the chart's lines (All = PC + For sale; the Wishlist isn't owned, so it's only drawn on its own).
-3. **Chart** and the **range pill** (1W / 1M / 3M / 1Y / all).
-4. **Bucket rows**: PC and For sale (value, copies, share of what you own, change over the range) under the split bar, then the Wishlist marked "Not owned". The picked bucket's row is tinted. Unrealized / realized gain (ITS-137) and "Prices as of …" (ITS-133) below.
+1. **Headline**: the picked bucket's value and its change over the chart's range ("+$175.00 (+6.9%) past month"), with **Show all** while a single bucket is picked.
+2. **Chart** (dates along the bottom; the axis never goes below $0, and an all-$0 bucket runs $0–$1) and the **range pill** (1W / 1M / 3M / 1Y / all).
+3. **Bucket rows**: PC and For sale (value, copies, share of what you own, change over the range) under the split bar, then the Wishlist marked "Not owned". Unrealized / realized gain (ITS-137) and "Prices as of …" (ITS-133) below.
+
+The rows pick what the headline and chart show: tap one to show only that bucket (its row is tinted), tap it again or **Show all** to go back to PC + For sale. The Wishlist isn't owned, so it's only ever drawn on its own. Each row's chevron (its own tap target) opens the cards.
 
 **Home → View breakdown**: the same bucket rows (value, copies, share) without the chart, so without a change; gain and "Prices as of …" as before.
 
-Rows open their cards on the Collection tab (`BUCKET_PAGE`):
+Rows open their cards on the Collection tab (`BUCKET_PAGE`); on the dashboard that's the chevron, on Home the whole row:
 
 - PC → Vault, filtered to **Not listed** (ITS-138's listing filter)
 - For sale → Selling
@@ -42,5 +43,6 @@ Mockup: https://claude.ai/artifact/F959EkCaFHGZkC3PPmQNMp (Nov 30, 2026). The Ma
 - Value + change for the range above the chart: Fidelity, https://mobbin.com/screens/0dd015e1-3253-461b-bbd5-6625be377fb5
 - Account filter, balance + change, chart, then per-account rows with counts: Quicken, https://mobbin.com/screens/85953064-3237-46c2-acf4-c129a6547d36
 - Per-bucket rows (name, count, value): Acorns, https://mobbin.com/screens/0dd296f5-10aa-4298-b24b-1eefb3cd110b
+- Rows under the chart instead of a picker above it, each with an arrow into its holdings: Wealthfront, https://mobbin.com/screens/bd34d095-d9cd-437e-b48b-301c5955f8ab; Lightyear, https://mobbin.com/screens/d36fefed-0b87-42cc-98b1-a907c39bf2f5
 
-Pills follow the toggle convention in CLAUDE.md (`Tabs` primitive). Bucket colours are today's (PC violet30, For sale blue30, Wishlist red30); PC and For sale differ mostly by hue, which ITS-171's palette work should revisit.
+The range pill follows the toggle convention in CLAUDE.md (`Tabs` primitive). A bucket pill above the chart (All / PC / For sale / Wishlist) was dropped on Nov 30 in favour of the rows, which already list the buckets. Bucket colours are today's (PC violet30, For sale blue30, Wishlist red30); PC and For sale differ mostly by hue, which ITS-171's palette work should revisit.

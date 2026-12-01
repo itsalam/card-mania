@@ -6,8 +6,8 @@ import { View } from 'react-native'
 import { TIME_PERIODS } from '../constants'
 
 /** TabsList sizes to its content (mr-auto); these stretch it and share the width evenly. */
-export const FULL_WIDTH_LIST = { alignSelf: 'stretch', marginRight: 0 } as const
-export const FULL_WIDTH_TRIGGER = { flex: 1, paddingHorizontal: 4 } as const
+const FULL_WIDTH_LIST = { alignSelf: 'stretch', marginRight: 0 } as const
+const FULL_WIDTH_TRIGGER = { flex: 1, paddingHorizontal: 4 } as const
 
 export const DateRangeContext = React.createContext<{
   timePeriod: string

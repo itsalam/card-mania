@@ -7,17 +7,12 @@ import {
   ValueBucket,
 } from '@/client/collections/valuation'
 import { TIME_PERIODS_DURATION } from '@/components/graphs/constants'
-import {
-  FULL_WIDTH_LIST,
-  FULL_WIDTH_TRIGGER,
-  useTimeRange,
-} from '@/components/graphs/hooks/useDateRange'
+import { useTimeRange } from '@/components/graphs/hooks/useDateRange'
 import { ChartPressProvider, DateRangeProvider, PriceGraph } from '@/components/graphs/PriceGraph'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Text } from '@/components/ui/text/base-text'
 import { formatPrice } from '@/components/utils'
 import { ReactNode, useMemo, useState } from 'react'
-import { StyleProp, View, ViewStyle } from 'react-native'
+import { Pressable, StyleProp, View, ViewStyle } from 'react-native'
 import { Colors } from 'react-native-ui-lib'
 import { useCollectionHistory } from '../hooks'
 import CollectionBreakdown, {
@@ -35,13 +30,6 @@ const SHOWN: Record<DashboardBucket, readonly ValueBucket[]> = {
   for_sale: ['for_sale'],
   wishlist: ['wishlist'],
 }
-
-const BUCKET_OPTIONS: { value: DashboardBucket; label: string }[] = [
-  { value: 'all', label: 'All' },
-  { value: 'pc', label: 'PC' },
-  { value: 'for_sale', label: 'For sale' },
-  { value: 'wishlist', label: 'Wishlist' },
-]
 
 const HEADLINE_LABEL: Record<DashboardBucket, string> = {
   all: 'Total Value',
@@ -73,14 +61,18 @@ function changeColor(cents: number) {
 }
 
 /**
- * ITS-139: the collection dashboard at the top of the Collection tab. A bucket pill (All / PC /
- * For sale / Wishlist) picks what the headline and the chart show; the headline's change and
- * each row's follow the chart's range. Rows open their cards (`onOpenBucket`).
+ * ITS-139: the collection dashboard at the top of the Collection tab. Tapping a row below the
+ * chart (PC / For sale / Wishlist) puts that bucket on the headline and the chart; tapping it
+ * again, or "Show all", goes back to PC + For sale. The headline's change and each row's
+ * follow the chart's range. Each row's chevron opens its cards (`onOpenBucket`).
  *
  * Layout: value + range change above the chart, then per-bucket rows (Fidelity
  * https://mobbin.com/screens/0dd015e1-3253-461b-bbd5-6625be377fb5, Quicken
  * https://mobbin.com/screens/85953064-3237-46c2-acf4-c129a6547d36, Acorns
- * https://mobbin.com/screens/0dd296f5-10aa-4298-b24b-1eefb3cd110b).
+ * https://mobbin.com/screens/0dd296f5-10aa-4298-b24b-1eefb3cd110b). Rows under the chart as
+ * the chart's own picker, each with an arrow into its holdings: Wealthfront
+ * https://mobbin.com/screens/bd34d095-d9cd-437e-b48b-301c5955f8ab, Lightyear
+ * https://mobbin.com/screens/d36fefed-0b87-42cc-98b1-a907c39bf2f5.
  */
 export function ValueDashboard({
   graphHeight = 180,
@@ -179,9 +171,25 @@ function DashboardBody({
   return (
     <View style={[{ gap: 8 }, style]}>
       <View style={{ gap: 2 }}>
-        <Text variant="small" style={{ color: Colors.$textNeutral }}>
-          {HEADLINE_LABEL[bucket]}
-        </Text>
+        <View
+          style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
+        >
+          <Text variant="small" style={{ color: Colors.$textNeutral }}>
+            {HEADLINE_LABEL[bucket]}
+          </Text>
+          {bucket !== 'all' ? (
+            <Pressable
+              onPress={() => onBucketChange('all')}
+              hitSlop={12}
+              accessibilityRole="button"
+              accessibilityLabel="Show all on the chart"
+            >
+              <Text variant="small" style={{ color: Colors.$textPrimary, fontWeight: '600' }}>
+                Show all
+              </Text>
+            </Pressable>
+          ) : null}
+        </View>
         <Text
           variant="h2"
           numberOfLines={1}
@@ -204,19 +212,6 @@ function DashboardBody({
         )}
       </View>
 
-      {/* Full width, like the range pill below. */}
-      <Tabs value={bucket} onValueChange={(v) => onBucketChange(v as DashboardBucket)}>
-        <TabsList style={FULL_WIDTH_LIST}>
-          {BUCKET_OPTIONS.map((o) => (
-            <TabsTrigger key={o.value} value={o.value} style={FULL_WIDTH_TRIGGER}>
-              <Text variant="small" style={{ fontSize: 13, lineHeight: 16 }}>
-                {o.label}
-              </Text>
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </Tabs>
-
       <View style={{ height: graphHeight }}>
         <ChartPressProvider>
           <PriceGraph<ChartRow>
@@ -235,6 +230,7 @@ function DashboardBody({
         highlighted={bucket === 'all' ? null : bucket}
         changes={changes}
         onOpenBucket={onOpenBucket}
+        onSelectBucket={(b) => onBucketChange(bucket === b ? 'all' : b)}
         footnote={footnote}
         style={{ marginTop: 2 }}
       />
