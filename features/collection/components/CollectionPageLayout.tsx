@@ -228,7 +228,8 @@ function SharedCollectionCard({
 
 /**
  * The Collections home is a stack of cards: the value dashboard, then one per section
- * (Collections / My Collections / Shared with me), each with its title inside.
+ * (My Collections / Shared with me), each with its title inside. Vault / Wishlist / Selling
+ * have no section: the pinned bar and the dashboard's rows already show them.
  *
  * Design refs (Mobbin): Phantom, each group in its own rounded card with a title row over its
  * items (https://mobbin.com/screens/255541d9-4a70-465a-916b-e72f3101afb3); Copilot, stacked
@@ -381,13 +382,12 @@ const DefaultCollectionView = ({ direction }: { direction: 'forward' | 'backward
     virtualOffset.value = 0
   })
 
-  const { defaultCollections, customCollections } = useMemo(() => {
-    const rows = collections ?? []
-    return {
-      defaultCollections: rows.filter((c) => c.is_vault || c.is_wishlist || c.is_selling),
-      customCollections: rows.filter((c) => !c.is_vault && !c.is_wishlist && !c.is_selling),
-    }
-  }, [collections])
+  // Vault / Wishlist / Selling aren't listed here: they're always in the pinned bar and in the
+  // dashboard's rows above.
+  const customCollections = useMemo(
+    () => (collections ?? []).filter((c) => !c.is_vault && !c.is_wishlist && !c.is_selling),
+    [collections]
+  )
 
   // Saved collections not owned by the current user — bookmarked from someone
   // else's storefront (see AddToCollectionToggle in CollectionInfo.tsx).
@@ -462,25 +462,6 @@ const DefaultCollectionView = ({ direction }: { direction: 'forward' | 'backward
           }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         >
-          <CollectionSection
-            title="Collections"
-            defaultExpanded
-            isEmpty={!isLoadingCollections && defaultCollections.length === 0}
-          >
-            {isLoadingCollections
-              ? skeletons.map((_, i) => (
-                  <CollectionCard
-                    key={`skeleton-default-${i}`}
-                    collection={{} as CollectionRow}
-                    onPress={() => {}}
-                    isLoading
-                  />
-                ))
-              : defaultCollections.map((c) => (
-                  <CollectionCard key={c.id} collection={c} onPress={() => navigateTo(c)} />
-                ))}
-          </CollectionSection>
-
           <CollectionSection
             title="My Collections"
             defaultExpanded
