@@ -19,7 +19,7 @@ What "Total Value" means and which prices back it.
 ## Where it shows
 
 - **Home → Total Value** (`features/home/PortfolioSummary.tsx`): the Vault total. "View breakdown" opens the breakdown below.
-- **Breakdown** (`features/collection/components/CollectionBreakdown.tsx`, on Home and the Collection page): PC and For sale with one bar and their share of what you own, then the Wishlist on its own row marked "Not owned" (no share, since it isn't owned). On Home it adds the freshness line from `collection_valuation(vault)`, and each row toggles its line on the chart (PC, For sale, Wishlist; `features/home/Breakdowns.tsx`).
+- **Breakdown** (`features/collection/components/CollectionBreakdown.tsx`, on Home and the Collection page): PC and For sale with one bar, their copies and their share of what you own, then the Wishlist on its own row marked "Not owned" (no share, since it isn't owned). Each row opens its cards. On the Collection tab it sits in the ITS-139 dashboard (`docs/collections/dashboard.md`): a bucket pill picks the chart's lines and each row shows its change over the chart's range. Both places add the freshness line from `collection_valuation(vault)`.
 - **Card detail** (`PriceSummaryBar`, native and web): "Prices updated &lt;date&gt;".
 - **Collection rows** (`editable-entry-item.tsx`): a copy whose grade has no price shows "No price" instead of a blank amount.
 
@@ -37,4 +37,4 @@ Returns `total_cents`, `priced_quantity`, `unpriced_quantity`, `prices_as_of` (o
 
 - Smoothing (e.g. averaging recent sales) or falling back to the ungraded price when a grade has no price. Today neither is done.
 - Cost basis and gain/loss: decided in ITS-137, see `docs/collections/item-attributes.md`.
-- The PC / For Sale dashboard and graph: ITS-139.
+- The PC / For Sale dashboard and graph: ITS-139, see `docs/collections/dashboard.md`.

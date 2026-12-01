@@ -1,8 +1,5 @@
 import { useViewCollectionForUser } from '@/client/collections/query'
-import {
-  CollectionCard,
-  COMPACT_COLLECTION_CARD_HEIGHT,
-} from '@/components/collections/collection-card'
+import { CollectionCard } from '@/components/collections/collection-card'
 import { CollectionGroupLabel, CollectionGroupList } from '@/components/collections/group-label'
 import { TAB_CONTENT_BOTTOM_SPACING } from '@/components/consts'
 import { FolderTabsContainer } from '@/components/tabs/FolderTabs'
@@ -10,6 +7,7 @@ import { TCard } from '@/constants/types'
 import { CollectionItemQueryView, CollectionRow } from '@/lib/store/functions/types'
 
 import { useIsWishlisted } from '@/client/card/wishlist'
+import { useVaultFreshnessLine } from '@/client/collections/valuation'
 import {
   COLLECTION_SORTS,
   CollectionItemSort,
@@ -38,7 +36,8 @@ import {
 import { CardListView } from '@/features/tcg-card-views/ListCard'
 import { useRefresh } from '@/lib/hooks/useRefresh'
 import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs'
-import { ChevronDown, X } from 'lucide-react-native'
+import { ChevronDown, FolderPlus, X } from 'lucide-react-native'
+import { router, useLocalSearchParams } from 'expo-router'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Pressable, RefreshControl, View } from 'react-native'
 import { FlatList, GestureDetector } from 'react-native-gesture-handler'
@@ -50,7 +49,6 @@ import Animated, {
   FadeOutLeft,
   FadeOutRight,
   interpolate,
-  interpolateColor,
   LinearTransition,
   useAnimatedStyle,
   useDerivedValue,
@@ -66,7 +64,7 @@ import { useDefaultCollectionIds, useGetCollection, useGetCollectionItems } from
 import { ModifyCollectionView } from '../pages/modify-collection'
 import { defaultPages, getCollectionIdArgs, useCollectionsPageStore } from '../provider'
 import { useCollaspableHeader } from '../ui'
-import CollectionBreakdown from './CollectionBreakdown'
+import { BreakdownSeries, BUCKET_PAGE } from './CollectionBreakdown'
 import { CollectionGroupContainer } from './CollectionGroupContainer'
 import { CollectionInfo } from './CollectionInfo'
 import { ScreenHeader } from './Header'
@@ -76,6 +74,7 @@ import { CollectionLayout, CollectionToolbar } from './CollectionToolbar'
 import { CollectionFilterSheet } from './FilterSheet'
 import { CollectionSortMenu } from './SortMenu'
 import { CollectionTabList } from './TabList'
+import { ValueDashboard } from './ValueDashboard'
 
 /**
  * A collection_item_query row as the item it describes, for CardListView. The row carries what
@@ -110,8 +109,26 @@ const AnimatedCollectionItemList = Animated.createAnimatedComponent(FlatList<Lis
 export const CollectionsPageLayout = () => {
   const insets = useSafeAreaInsets()
   const tabBarHeight = useBottomTabBarHeight()
-  const { currentPage, setCurrentPage, pinnedCollectionsState, setShowEditView, showEditView } =
-    useCollectionsPageStore()
+  const {
+    currentPage,
+    setCurrentPage,
+    openPage,
+    pinnedCollectionsState,
+    setShowEditView,
+    showEditView,
+  } = useCollectionsPageStore()
+
+  // ITS-139: Home's breakdown rows link here with ?page=vault|selling|wishlist and, for PC,
+  // &listing=unlisted. Open that page once, then drop the params so returning to the tab
+  // doesn't reopen it.
+  const params = useLocalSearchParams<{ page?: string; listing?: string }>()
+  useEffect(() => {
+    const page = params.page
+    if (!page || !(defaultPages as readonly string[]).includes(page)) return
+    const listing = params.listing
+    openPage(page, listing === 'listed' || listing === 'unlisted' ? { listing } : undefined)
+    router.setParams({ page: undefined, listing: undefined })
+  }, [params.page, params.listing, openPage])
   // Fires the Collections-tab guided tour (ITS-104) the first time this screen mounts for a
   // user who hasn't seen it yet — see useCollectionTourTrigger's own comment for gating details.
   useCollectionTourTrigger()
@@ -207,7 +224,69 @@ function SharedCollectionCard({
   return <CollectionCard collection={collection} onPress={() => onPress(collection)} />
 }
 
-// ─── Collapseable section header ─────────────────────────────────────────────
+// ─── Home cards ──────────────────────────────────────────────────────────────
+
+/**
+ * The Collections home is a stack of cards: the value dashboard, then one per section
+ * (My Collections / Shared with me), each with its title inside. Vault / Wishlist / Selling
+ * have no section: the pinned bar and the dashboard's rows already show them.
+ *
+ * Design refs (Mobbin): Phantom, each group in its own rounded card with a title row over its
+ * items (https://mobbin.com/screens/255541d9-4a70-465a-916b-e72f3101afb3); Copilot, stacked
+ * section cards on one screen (https://mobbin.com/screens/7865b767-7c28-4180-9d67-860eefb6c147).
+ */
+const HOME_CARD_STYLE = {
+  marginHorizontal: 12,
+  padding: 12,
+  borderRadius: 20,
+  borderWidth: 1,
+  borderColor: Colors.rgba(Colors.$outlineNeutral, 0.4),
+  backgroundColor: Colors.rgba(Colors.$backgroundElevated, 0.6),
+}
+
+/**
+ * In place of My Collections while you have none of your own, so the space under the dashboard
+ * isn't blank. Design refs (Mobbin): Expedia "No saves yet", an icon in a tinted circle over a
+ * title, a line of copy and one filled button, all in a card
+ * (https://mobbin.com/screens/33bf9027-9cf1-4b67-a3a0-7af0918b2dfc); IKEA "No designs yet",
+ * the empty state as its section's card with "Create new"
+ * (https://mobbin.com/screens/3f778413-2535-41f8-a70e-c9ccc4af7a47).
+ */
+function NoCollectionsCard({ onCreate }: { onCreate: () => void }) {
+  return (
+    <View style={[HOME_CARD_STYLE, { gap: 12 }]}>
+      <CollectionGroupLabel style={{ paddingHorizontal: 4 }}>My Collections</CollectionGroupLabel>
+      <View style={{ alignItems: 'center', gap: 4, paddingBottom: 4 }}>
+        <View
+          style={{
+            width: 44,
+            height: 44,
+            borderRadius: 22,
+            marginBottom: 4,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: Colors.rgba(Colors.$backgroundPrimaryHeavy, 0.12),
+          }}
+        >
+          <FolderPlus size={20} color={Colors.$iconPrimary} />
+        </View>
+        <Text style={{ fontWeight: '600' }}>No collections yet</Text>
+        <Text
+          variant="small"
+          style={{ color: Colors.$textNeutral, textAlign: 'center', maxWidth: 280 }}
+        >
+          {"Group cards your own way, like a set you're chasing or a player you collect."}
+        </Text>
+        <Button size="sm" variant="primary" onPress={onCreate} style={{ marginTop: 8 }}>
+          {/* The Button's primary variant leaves text at $textDefault (dark on blue). */}
+          <Text style={{ color: Colors.$textDefaultLight, fontWeight: '600' }}>New collection</Text>
+        </Button>
+      </View>
+    </View>
+  )
+}
+
+// ─── Collapseable section card ───────────────────────────────────────────────
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable)
 
@@ -229,25 +308,6 @@ function CollectionSection({
     transform: [{ rotate: `${progress.value * 180}deg` }],
   }))
 
-  const transitionBackgroundColors = useSharedValue([
-    Colors.rgba(Colors.$backgroundElevatedLight, 0.5) as string,
-    Colors.rgba(Colors.$backgroundNeutral, 0) as string,
-  ])
-
-  const transitionBorderColors = useSharedValue([
-    Colors.$outlineNeutral,
-    Colors.rgba(Colors.$outlineNeutral, 0) as string,
-  ])
-
-  const pressableStyle = useAnimatedStyle(() => ({
-    marginRight: interpolate(progress.value, [0, 1], [0, 12]),
-    paddingTop: interpolate(progress.value, [0, 1], [16, 18]),
-    paddingBottom: interpolate(progress.value, [0, 1], [16, 6]),
-    // borderWidth: interpolate(progress.value, [0, 1], [2, 0]),
-    // borderColor: interpolateColor(progress.value, [0, 1], transitionBorderColors.value),
-    backgroundColor: interpolateColor(progress.value, [0, 1], transitionBackgroundColors.value),
-  }))
-
   const toggle = () => {
     const next = !expanded
     setExpanded(next)
@@ -259,20 +319,20 @@ function CollectionSection({
   const items = React.Children.toArray(children)
 
   return (
-    <Animated.View
-      layout={!expanded ? LinearTransition.duration(100) : LinearTransition.duration(100)}
-      style={[{ marginLeft: 12, borderRadius: BorderRadiuses.br50, gap: 12 }, pressableStyle]}
-    >
+    <Animated.View layout={LinearTransition.duration(100)} style={[HOME_CARD_STYLE, { gap: 12 }]}>
       <AnimatedPressable
         onPress={toggle}
-        style={[
-          {
-            paddingHorizontal: 12,
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 6,
-          },
-        ]}
+        accessibilityRole="button"
+        accessibilityState={{ expanded }}
+        accessibilityLabel={title}
+        // The whole title row toggles; padding keeps it 44pt tall without moving the label.
+        hitSlop={{ top: 12, bottom: 8 }}
+        style={{
+          paddingHorizontal: 4,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 6,
+        }}
       >
         <CollectionGroupLabel style={{ flex: 1 }}>{title}</CollectionGroupLabel>
         <Animated.View style={chevronStyle}>
@@ -298,7 +358,10 @@ function CollectionSection({
       ) : (
         <FadeScrollView
           horizontal
-          style={{ height: COMPACT_COLLECTION_CARD_HEIGHT + 6 }}
+          // Runs to the card's edges (past its padding) so the cards scroll under them. No
+          // fixed height: the compact cards are taller than COMPACT_COLLECTION_CARD_HEIGHT
+          // (avatar + name + count), so a fixed one cut their bottoms off.
+          style={{ flexGrow: 0, marginHorizontal: -12 }}
           contentContainerStyle={{
             gap: 10,
             paddingHorizontal: 12,
@@ -329,10 +392,16 @@ const DefaultCollectionView = ({ direction }: { direction: 'forward' | 'backward
   const {
     currentPage,
     setCurrentPage,
+    openPage,
     preferenceState,
     savedCollectionsState,
     pinnedCollectionsState,
   } = useCollectionsPageStore()
+  const freshnessLine = useVaultFreshnessLine()
+  const openBucket = useCallback(
+    (bucket: BreakdownSeries) => openPage(BUCKET_PAGE[bucket].page, BUCKET_PAGE[bucket].filters),
+    [openPage]
+  )
 
   const {
     headerAnimatedStyle,
@@ -355,13 +424,12 @@ const DefaultCollectionView = ({ direction }: { direction: 'forward' | 'backward
     virtualOffset.value = 0
   })
 
-  const { defaultCollections, customCollections } = useMemo(() => {
-    const rows = collections ?? []
-    return {
-      defaultCollections: rows.filter((c) => c.is_vault || c.is_wishlist || c.is_selling),
-      customCollections: rows.filter((c) => !c.is_vault && !c.is_wishlist && !c.is_selling),
-    }
-  }, [collections])
+  // Vault / Wishlist / Selling aren't listed here: they're always in the pinned bar and in the
+  // dashboard's rows above.
+  const customCollections = useMemo(
+    () => (collections ?? []).filter((c) => !c.is_vault && !c.is_wishlist && !c.is_selling),
+    [collections]
+  )
 
   // Saved collections not owned by the current user — bookmarked from someone
   // else's storefront (see AddToCollectionToggle in CollectionInfo.tsx).
@@ -400,7 +468,10 @@ const DefaultCollectionView = ({ direction }: { direction: 'forward' | 'backward
           style={[headerAnimatedStyle, { overflow: 'hidden' }]}
         >
           <View onLayout={onHeaderLayout}>
-            <CollectionBreakdown style={{ marginTop: 12, marginHorizontal: 12 }} />
+            {/* ITS-139: value by bucket with its chart (docs/collections/dashboard.md). */}
+            <View style={[HOME_CARD_STYLE, { marginTop: 12 }]}>
+              <ValueDashboard footnote={freshnessLine} onOpenBucket={openBucket} />
+            </View>
           </View>
         </Animated.View>
 
@@ -427,32 +498,15 @@ const DefaultCollectionView = ({ direction }: { direction: 'forward' | 'backward
           bounces={false}
           style={{ flex: 1, marginBottom: 24 }}
           contentContainerStyle={{
-            gap: 8,
-
-            paddingTop: 18,
+            gap: 12,
+            paddingTop: 12,
             paddingBottom: TAB_CONTENT_BOTTOM_SPACING + tabBarHeight,
           }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         >
-          <CollectionSection
-            title="Collections"
-            defaultExpanded
-            isEmpty={!isLoadingCollections && defaultCollections.length === 0}
-          >
-            {isLoadingCollections
-              ? skeletons.map((_, i) => (
-                  <CollectionCard
-                    key={`skeleton-default-${i}`}
-                    collection={{} as CollectionRow}
-                    onPress={() => {}}
-                    isLoading
-                  />
-                ))
-              : defaultCollections.map((c) => (
-                  <CollectionCard key={c.id} collection={c} onPress={() => navigateTo(c)} />
-                ))}
-          </CollectionSection>
-
+          {!isLoadingCollections && customCollections.length === 0 ? (
+            <NoCollectionsCard onCreate={() => setCurrentPage('new')} />
+          ) : null}
           <CollectionSection
             title="My Collections"
             defaultExpanded
@@ -505,6 +559,8 @@ const DetailCollectionView = ({ direction }: { direction: 'forward' | 'backward'
     reorderingId,
     setReorderingId,
     searchQuery,
+    pendingFilters,
+    clearPendingFilters,
   } = useCollectionsPageStore()
   const tabBarHeight = useBottomTabBarHeight()
 
@@ -555,6 +611,13 @@ const DetailCollectionView = ({ direction }: { direction: 'forward' | 'backward'
   const [filters, setFilters] = useState<CollectionFilters>(EMPTY_FILTERS)
   const [filterSheetOpen, setFilterSheetOpen] = useState(false)
   useEffect(() => setFilters(EMPTY_FILTERS), [collection?.id])
+  // ITS-139: opened with filters (Home's PC row → Vault, not listed). Declared after the reset
+  // so, when the collection loads in the same commit, these win.
+  useEffect(() => {
+    if (!pendingFilters || pendingFilters.page !== currentPage || !collection?.id) return
+    setFilters(pendingFilters.filters)
+    clearPendingFilters()
+  }, [pendingFilters, currentPage, collection?.id, clearPendingFilters])
   const search = useDebounced(searchQuery?.trim() || undefined, 300)
   const filterCount = activeFilterCount(filters)
   const isFiltering = filterCount > 0 || Boolean(search)

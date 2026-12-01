@@ -213,7 +213,10 @@ export function PriceGraph<
         return typeof v === 'number' && v > 0 ? [v] : []
       })
     )
-    if (!values.length) return undefined
+    // Prices never go below $0. With nothing above it (e.g. an empty Wishlist), the default
+    // domain would centre the $0 line and leave the lower half for negatives, so anchor $0 at
+    // the bottom with a $1 ceiling instead.
+    if (!values.length) return [0, 100]
     const min = Math.min(...values)
     const max = Math.max(...values)
     const range = max - min
@@ -233,7 +236,6 @@ export function PriceGraph<
     clusterDataRanges,
   } = useAxisTransform(visibleData, yKeys)
   const yDomain = renderYDomain ?? yDomainFallback
-  const needsZeroBreak = axisBreaks.length === 0 && (yDomain?.[0] ?? 0) > 0
 
   const visibleXMin = useMemo(() => {
     if (!visibleData?.length || !xDomain) return xDomain?.[0]
@@ -405,22 +407,20 @@ export function PriceGraph<
             xAxis={{
               tickValues: xTickValues,
               formatXLabel: (v) => formatXTick(v, timePeriod),
-              labelColor: 'rgba(255,255,255,0.35)',
+              labelColor: Colors.rgba(Colors.$textDefault, 0.35),
               lineColor: 'transparent',
               font: axisFont,
-              labelOffset: -14,
-              // labelPosition: 'inset',
+              // Positive, so victory-native reserves a strip under the plot for the dates. (A
+              // negative offset pushed the plot's floor, and the dates, past the canvas.)
+              labelOffset: 4,
             }}
             padding={{
               ...(yLabelPad ? { left: yLabelPad } : undefined),
-              // bottom: 16,
-
-              // bottom: needsZeroBreak ? 24 : 12,
             }}
             domainPadding={{
               top: 40,
               left: 4,
-              bottom: 1,
+              bottom: 4,
               right: cardRightPad,
             }}
             yAxis={[
@@ -432,9 +432,9 @@ export function PriceGraph<
                   }
                 : {
                     tickCount: 4,
-                    lineColor: 'rgba(255,255,255,0.2)',
+                    lineColor: Colors.rgba(Colors.$textDefault, 0.2),
                     linePathEffect: <DashPathEffect intervals={[6, 3]} />,
-                    labelColor: 'rgba(255,255,255,0.3)',
+                    labelColor: Colors.rgba(Colors.$textDefault, 0.3),
                     font: axisFont,
                     labelOffset: 4,
                     formatYLabel: (v: string | number) => {
@@ -464,7 +464,7 @@ export function PriceGraph<
                           x={labelX}
                           y={labelY}
                           font={axisFont}
-                          color="rgba(255,255,255,0.3)"
+                          color={Colors.rgba(Colors.$textDefault, 0.3)}
                         />
                       )
                     })}
@@ -474,9 +474,9 @@ export function PriceGraph<
                     return (
                       <SkiaLine
                         key={`x-notch-${tick}`}
-                        p1={vec(px, chartBounds.bottom - 20)}
-                        p2={vec(px, chartBounds.bottom - 15)}
-                        color="rgba(255,255,255,0.35)"
+                        p1={vec(px, chartBounds.bottom - 4)}
+                        p2={vec(px, chartBounds.bottom)}
+                        color={Colors.rgba(Colors.$textDefault, 0.35)}
                         strokeWidth={1.5}
                       />
                     )
@@ -592,7 +592,7 @@ export function PriceGraph<
                           y={py - 0.5}
                           width={zoneWidth}
                           height={1}
-                          color="rgba(255,255,255,0.10)"
+                          color={Colors.rgba(Colors.$textDefault, 0.1)}
                         />
                       )
                     }
@@ -605,7 +605,7 @@ export function PriceGraph<
                         path={p}
                         style="stroke"
                         strokeWidth={1}
-                        color="rgba(255,255,255,0.2)"
+                        color={Colors.rgba(Colors.$textDefault, 0.2)}
                       >
                         <DashPathEffect intervals={[4, 6]} />
                       </Path>
@@ -637,21 +637,25 @@ export function PriceGraph<
                           color="rgba(10,10,14,0.9)"
                         />
                         <Path path={hatchPath}>
-                          <Paint style="stroke" strokeWidth={1} color="rgba(255,255,255,0.1)" />
+                          <Paint
+                            style="stroke"
+                            strokeWidth={1}
+                            color={Colors.rgba(Colors.$textDefault, 0.1)}
+                          />
                         </Path>
                         <Rect
                           x={chartBounds.left}
                           y={gap.topPx}
                           width={zoneWidth}
                           height={1}
-                          color="rgba(255,255,255,0.25)"
+                          color={Colors.rgba(Colors.$textDefault, 0.25)}
                         />
                         <Rect
                           x={chartBounds.left}
                           y={gap.bottomPx - 1}
                           width={zoneWidth}
                           height={1}
-                          color="rgba(255,255,255,0.25)"
+                          color={Colors.rgba(Colors.$textDefault, 0.25)}
                         />
                         {axisFont && (
                           <SkText
@@ -659,7 +663,7 @@ export function PriceGraph<
                             y={labelY}
                             text={labelText}
                             font={axisFont}
-                            color="rgba(255,255,255,0.35)"
+                            color={Colors.rgba(Colors.$textDefault, 0.35)}
                           />
                         )}
                       </Group>
@@ -681,61 +685,11 @@ export function PriceGraph<
                             r={6}
                             color="transparent"
                           >
-                            <Paint style="stroke" strokeWidth={1} color="rgba(255,255,255,0.1)" />
+                            <Paint style="stroke" strokeWidth={1} color={Colors.rgba(Colors.$textDefault, 0.1)} />
                           </RoundedRect>
                         </Fragment>
                       )
                     })} */}
-
-                  {/* Zero break zone — shown when chart bottom is above $0 */}
-                  {needsZeroBreak &&
-                    (() => {
-                      const ZERO_BREAK_H = 20
-                      const breakY = chartBounds.bottom + 2
-                      const breakLabel = `$0 — ${fmtAxisValue(yDomain![0])}`
-                      const labelW = axisFont?.measureText(breakLabel)?.width ?? 0
-                      const labelX = chartBounds.left + zoneWidth / 2 - labelW / 2
-                      const labelY = breakY + ZERO_BREAK_H / 2 + 4
-                      const clipR = Skia.XYWHRect(chartBounds.left, breakY, zoneWidth, ZERO_BREAK_H)
-                      const hatchPath = Skia.Path.Make()
-                      for (let ox = -ZERO_BREAK_H; ox <= zoneWidth + ZERO_BREAK_H; ox += 10) {
-                        hatchPath.moveTo(chartBounds.left + ox, breakY)
-                        hatchPath.lineTo(
-                          chartBounds.left + ox + ZERO_BREAK_H,
-                          breakY + ZERO_BREAK_H
-                        )
-                      }
-                      return (
-                        <Group key="zero-break" clip={clipR}>
-                          <Rect
-                            x={chartBounds.left}
-                            y={breakY}
-                            width={zoneWidth}
-                            height={ZERO_BREAK_H}
-                            color="rgba(10,10,14,0.9)"
-                          />
-                          <Path path={hatchPath}>
-                            <Paint style="stroke" strokeWidth={1} color="rgba(255,255,255,0.1)" />
-                          </Path>
-                          <Rect
-                            x={chartBounds.left}
-                            y={breakY}
-                            width={zoneWidth}
-                            height={1}
-                            color="rgba(255,255,255,0.25)"
-                          />
-                          {axisFont && (
-                            <SkText
-                              x={labelX}
-                              y={labelY}
-                              text={breakLabel}
-                              font={axisFont}
-                              color="rgba(255,255,255,0.35)"
-                            />
-                          )}
-                        </Group>
-                      )
-                    })()}
 
                   <Group clip={drawClipRect}>
                     {/* Shadow lines (dim, always visible) */}

@@ -28,7 +28,7 @@ export const ONBOARDING_STEPS: OnboardingStep[] = [
   {
     id: 'collection-graphs',
     title: 'Track Your Items',
-    description: "Follow your collection's value over time in the breakdown.",
+    description: 'See what you own split into PC and For sale. Tap a row to open those cards.',
     panelPosition: 'below',
     // Lives inside the home breakdown accordion — PortfolioSummary opens it for this step.
   },
