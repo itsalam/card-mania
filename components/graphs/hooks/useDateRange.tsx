@@ -51,18 +51,18 @@ export function DateRangeProvider({
 
   const SegmentControlComponent = compact ? (
     isLoading ? (
-      <Skeleton style={{ width: 148, height: 28, borderRadius: 1000 }} />
+      <Skeleton style={{ width: 196, height: 22, borderRadius: 1000 }} />
     ) : (
       <Tabs value={timePeriod} onValueChange={setTimePeriod}>
-        <TabsList style={{ marginRight: 0, gap: 0, padding: 2 }}>
+        <TabsList style={{ marginRight: 0, gap: 0, padding: 0 }}>
           {TIME_PERIODS.map((period) => (
             <TabsTrigger
               key={period}
               value={period}
               accessibilityLabel={PERIOD_A11Y[period] ?? period}
-              // A small pill; the slop keeps each period a comfortable tap.
-              hitSlop={{ top: 10, bottom: 10 }}
-              style={{ paddingHorizontal: 8, paddingVertical: 4, minWidth: 28 }}
+              // Thin and wide; the slop keeps each period a comfortable tap.
+              hitSlop={{ top: 12, bottom: 12 }}
+              style={{ paddingHorizontal: 10, paddingVertical: 3, minWidth: 38 }}
             >
               <Text variant="small" style={{ fontSize: 12, lineHeight: 14 }}>
                 {COMPACT_LABEL[period] ?? period}

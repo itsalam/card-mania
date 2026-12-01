@@ -11,8 +11,9 @@ import { useTimeRange } from '@/components/graphs/hooks/useDateRange'
 import { ChartPressProvider, DateRangeProvider, PriceGraph } from '@/components/graphs/PriceGraph'
 import { Text } from '@/components/ui/text/base-text'
 import { formatPrice } from '@/components/utils'
+import { X } from 'lucide-react-native'
 import { ReactNode, useMemo, useState } from 'react'
-import { Pressable, StyleProp, View, ViewStyle } from 'react-native'
+import { StyleProp, TouchableOpacity, View, ViewStyle } from 'react-native'
 import { Colors } from 'react-native-ui-lib'
 import { useCollectionHistory } from '../hooks'
 import CollectionBreakdown, {
@@ -189,7 +190,7 @@ function DashboardBody({
           </View>
           {rangeControl}
         </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 24 }}>
           {headlineChange ? (
             <Text variant="small" style={{ flex: 1, color: changeColor(headlineChange.cents) }}>
               {formatBucketChange(headlineChange)}
@@ -203,16 +204,40 @@ function DashboardBody({
             </Text>
           )}
           {bucket !== 'all' ? (
-            <Pressable
+            // A tinted chip with an ✕, so it reads as a button that clears the picked bucket.
+            // (TouchableOpacity: NativeWind's Pressable drops a style given as a function.)
+            <TouchableOpacity
               onPress={() => onBucketChange('all')}
-              hitSlop={12}
+              hitSlop={{ top: 10, bottom: 10, left: 6, right: 6 }}
               accessibilityRole="button"
               accessibilityLabel="Show all on the chart"
+              activeOpacity={0.7}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 4,
+                paddingLeft: 8,
+                paddingRight: 10,
+                paddingVertical: 4,
+                borderRadius: 999,
+                borderWidth: 1,
+                borderColor: Colors.rgba(Colors.$outlinePrimary, 0.5),
+                backgroundColor: Colors.rgba(Colors.$backgroundPrimaryHeavy, 0.12),
+              }}
             >
-              <Text variant="small" style={{ color: Colors.$textPrimary, fontWeight: '600' }}>
+              <X size={12} color={Colors.$iconPrimary} />
+              <Text
+                variant="small"
+                style={{
+                  color: Colors.$textPrimary,
+                  fontWeight: '600',
+                  fontSize: 12,
+                  lineHeight: 14,
+                }}
+              >
                 Show all
               </Text>
-            </Pressable>
+            </TouchableOpacity>
           ) : null}
         </View>
       </View>
