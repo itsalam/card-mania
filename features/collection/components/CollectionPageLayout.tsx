@@ -1,8 +1,5 @@
 import { useViewCollectionForUser } from '@/client/collections/query'
-import {
-  CollectionCard,
-  COMPACT_COLLECTION_CARD_HEIGHT,
-} from '@/components/collections/collection-card'
+import { CollectionCard } from '@/components/collections/collection-card'
 import { CollectionGroupLabel, CollectionGroupList } from '@/components/collections/group-label'
 import { TAB_CONTENT_BOTTOM_SPACING } from '@/components/consts'
 import { FolderTabsContainer } from '@/components/tabs/FolderTabs'
@@ -52,7 +49,6 @@ import Animated, {
   FadeOutLeft,
   FadeOutRight,
   interpolate,
-  interpolateColor,
   LinearTransition,
   useAnimatedStyle,
   useDerivedValue,
@@ -228,7 +224,26 @@ function SharedCollectionCard({
   return <CollectionCard collection={collection} onPress={() => onPress(collection)} />
 }
 
-// ─── Collapseable section header ─────────────────────────────────────────────
+// ─── Home cards ──────────────────────────────────────────────────────────────
+
+/**
+ * The Collections home is a stack of cards: the value dashboard, then one per section
+ * (Collections / My Collections / Shared with me), each with its title inside.
+ *
+ * Design refs (Mobbin): Phantom, each group in its own rounded card with a title row over its
+ * items (https://mobbin.com/screens/255541d9-4a70-465a-916b-e72f3101afb3); Copilot, stacked
+ * section cards on one screen (https://mobbin.com/screens/7865b767-7c28-4180-9d67-860eefb6c147).
+ */
+const HOME_CARD_STYLE = {
+  marginHorizontal: 12,
+  padding: 12,
+  borderRadius: 20,
+  borderWidth: 1,
+  borderColor: Colors.rgba(Colors.$outlineNeutral, 0.4),
+  backgroundColor: Colors.rgba(Colors.$backgroundElevated, 0.6),
+}
+
+// ─── Collapseable section card ───────────────────────────────────────────────
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable)
 
@@ -250,25 +265,6 @@ function CollectionSection({
     transform: [{ rotate: `${progress.value * 180}deg` }],
   }))
 
-  const transitionBackgroundColors = useSharedValue([
-    Colors.rgba(Colors.$backgroundElevatedLight, 0.5) as string,
-    Colors.rgba(Colors.$backgroundNeutral, 0) as string,
-  ])
-
-  const transitionBorderColors = useSharedValue([
-    Colors.$outlineNeutral,
-    Colors.rgba(Colors.$outlineNeutral, 0) as string,
-  ])
-
-  const pressableStyle = useAnimatedStyle(() => ({
-    marginRight: interpolate(progress.value, [0, 1], [0, 12]),
-    paddingTop: interpolate(progress.value, [0, 1], [16, 18]),
-    paddingBottom: interpolate(progress.value, [0, 1], [16, 6]),
-    // borderWidth: interpolate(progress.value, [0, 1], [2, 0]),
-    // borderColor: interpolateColor(progress.value, [0, 1], transitionBorderColors.value),
-    backgroundColor: interpolateColor(progress.value, [0, 1], transitionBackgroundColors.value),
-  }))
-
   const toggle = () => {
     const next = !expanded
     setExpanded(next)
@@ -280,20 +276,20 @@ function CollectionSection({
   const items = React.Children.toArray(children)
 
   return (
-    <Animated.View
-      layout={!expanded ? LinearTransition.duration(100) : LinearTransition.duration(100)}
-      style={[{ marginLeft: 12, borderRadius: BorderRadiuses.br50, gap: 12 }, pressableStyle]}
-    >
+    <Animated.View layout={LinearTransition.duration(100)} style={[HOME_CARD_STYLE, { gap: 12 }]}>
       <AnimatedPressable
         onPress={toggle}
-        style={[
-          {
-            paddingHorizontal: 12,
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 6,
-          },
-        ]}
+        accessibilityRole="button"
+        accessibilityState={{ expanded }}
+        accessibilityLabel={title}
+        // The whole title row toggles; padding keeps it 44pt tall without moving the label.
+        hitSlop={{ top: 12, bottom: 8 }}
+        style={{
+          paddingHorizontal: 4,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 6,
+        }}
       >
         <CollectionGroupLabel style={{ flex: 1 }}>{title}</CollectionGroupLabel>
         <Animated.View style={chevronStyle}>
@@ -319,7 +315,10 @@ function CollectionSection({
       ) : (
         <FadeScrollView
           horizontal
-          style={{ height: COMPACT_COLLECTION_CARD_HEIGHT + 6 }}
+          // Runs to the card's edges (past its padding) so the cards scroll under them. No
+          // fixed height: the compact cards are taller than COMPACT_COLLECTION_CARD_HEIGHT
+          // (avatar + name + count), so a fixed one cut their bottoms off.
+          style={{ flexGrow: 0, marginHorizontal: -12 }}
           contentContainerStyle={{
             gap: 10,
             paddingHorizontal: 12,
@@ -428,18 +427,7 @@ const DefaultCollectionView = ({ direction }: { direction: 'forward' | 'backward
         >
           <View onLayout={onHeaderLayout}>
             {/* ITS-139: value by bucket with its chart (docs/collections/dashboard.md). */}
-            <View
-              style={{
-                marginTop: 12,
-                marginHorizontal: 12,
-                paddingVertical: 12,
-                paddingHorizontal: 12,
-                borderRadius: 20,
-                borderWidth: 1,
-                borderColor: Colors.rgba(Colors.$outlineNeutral, 0.4),
-                backgroundColor: Colors.rgba(Colors.$backgroundElevated, 0.6),
-              }}
-            >
+            <View style={[HOME_CARD_STYLE, { marginTop: 12 }]}>
               <ValueDashboard footnote={freshnessLine} onOpenBucket={openBucket} />
             </View>
           </View>
@@ -468,9 +456,8 @@ const DefaultCollectionView = ({ direction }: { direction: 'forward' | 'backward
           bounces={false}
           style={{ flex: 1, marginBottom: 24 }}
           contentContainerStyle={{
-            gap: 8,
-
-            paddingTop: 18,
+            gap: 12,
+            paddingTop: 12,
             paddingBottom: TAB_CONTENT_BOTTOM_SPACING + tabBarHeight,
           }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
