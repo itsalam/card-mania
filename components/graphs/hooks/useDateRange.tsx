@@ -5,9 +5,22 @@ import React, { ReactNode, useState } from 'react'
 import { View } from 'react-native'
 import { TIME_PERIODS } from '../constants'
 
-/** TabsList sizes to its content (mr-auto); these stretch it and share the width evenly. */
-const FULL_WIDTH_LIST = { alignSelf: 'stretch', marginRight: 0 } as const
-const FULL_WIDTH_TRIGGER = { flex: 1, paddingHorizontal: 4 } as const
+/** The compact pill's labels, Apple Health style (D W M 6M Y); screen readers get the long
+ *  form. */
+const COMPACT_LABEL: Record<string, string> = {
+  '1W': 'W',
+  '1M': 'M',
+  '3M': '3M',
+  '1Y': 'Y',
+  all: 'All',
+}
+const PERIOD_A11Y: Record<string, string> = {
+  '1W': '1 week',
+  '1M': '1 month',
+  '3M': '3 months',
+  '1Y': '1 year',
+  all: 'All time',
+}
 
 export const DateRangeContext = React.createContext<{
   timePeriod: string
@@ -26,26 +39,45 @@ export function DateRangeProvider({
   children,
   renderChildren,
   isLoading,
-  fullWidth,
+  compact,
 }: {
   children?: ReactNode
   renderChildren?: (control: ReactNode) => ReactNode
   isLoading?: boolean
-  /** Stretch the pill to its container (no side padding), periods sharing the width. */
-  fullWidth?: boolean
+  /** A small pill sized to its labels (W / M / 3M / Y / All), to sit beside a headline. */
+  compact?: boolean
 }) {
   const [timePeriod, setTimePeriod] = useState(TIME_PERIODS[0])
 
-  const SegmentControlComponent = !isLoading ? (
-    <View style={{ paddingHorizontal: fullWidth ? 0 : 12 }}>
+  const SegmentControlComponent = compact ? (
+    isLoading ? (
+      <Skeleton style={{ width: 148, height: 28, borderRadius: 1000 }} />
+    ) : (
       <Tabs value={timePeriod} onValueChange={setTimePeriod}>
-        <TabsList style={fullWidth ? FULL_WIDTH_LIST : undefined}>
+        <TabsList style={{ marginRight: 0, gap: 0, padding: 2 }}>
           {TIME_PERIODS.map((period) => (
             <TabsTrigger
               key={period}
               value={period}
-              style={fullWidth ? FULL_WIDTH_TRIGGER : { paddingHorizontal: 10 }}
+              accessibilityLabel={PERIOD_A11Y[period] ?? period}
+              // A small pill; the slop keeps each period a comfortable tap.
+              hitSlop={{ top: 10, bottom: 10 }}
+              style={{ paddingHorizontal: 8, paddingVertical: 4, minWidth: 28 }}
             >
+              <Text variant="small" style={{ fontSize: 12, lineHeight: 14 }}>
+                {COMPACT_LABEL[period] ?? period}
+              </Text>
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
+    )
+  ) : !isLoading ? (
+    <View style={{ paddingHorizontal: 12 }}>
+      <Tabs value={timePeriod} onValueChange={setTimePeriod}>
+        <TabsList>
+          {TIME_PERIODS.map((period) => (
+            <TabsTrigger key={period} value={period} style={{ paddingHorizontal: 10 }}>
               <Text variant="small" style={{ fontSize: 13, lineHeight: 16 }}>
                 {period}
               </Text>

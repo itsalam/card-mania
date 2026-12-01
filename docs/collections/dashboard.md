@@ -11,8 +11,8 @@ PC vs For Sale value with a trend graph, at the top of the **Collection tab**. H
 
 **Collection tab** (the overview page, above the Collections list; it collapses as you scroll, like the old breakdown card). The overview is a stack of cards with the same chrome (`HOME_CARD_STYLE` in `CollectionPageLayout.tsx`): this dashboard, then one card per section (Collections / My Collections / Shared with me) with its title inside; design refs Phantom https://mobbin.com/screens/255541d9-4a70-465a-916b-e72f3101afb3 and Copilot https://mobbin.com/screens/7865b767-7c28-4180-9d67-860eefb6c147. The dashboard, top to bottom:
 
-1. **Headline**: the picked bucket's value and its change over the chart's range ("+$175.00 (+6.9%) past month"), with **Show all** while a single bucket is picked.
-2. **Chart** (dates along the bottom; the axis never goes below $0, and an all-$0 bucket runs $0–$1) and the **range pill** (1W / 1M / 3M / 1Y / all).
+1. **Headline**: the picked bucket's label and value, with the **range pill** top right beside them (`DateRangeProvider compact`: W / M / 3M / Y / All, Apple Health style; screen readers hear "1 week" etc.). Under both, the change over the range ("+$175.00 (+6.9%) past month"), with **Show all** at its right while a single bucket is picked.
+2. **Chart** (dates along the bottom; the axis never goes below $0, and an all-$0 bucket runs $0–$1).
 3. **Bucket rows**: PC and For sale (value, copies, share of what you own, change over the range) under the split bar, then the Wishlist marked "Not owned". Unrealized / realized gain (ITS-137) and "Prices as of …" (ITS-133) below.
 
 The rows pick what the headline and chart show: tap one to show only that bucket (its row is tinted), tap it again or **Show all** to go back to PC + For sale. The Wishlist isn't owned, so it's only ever drawn on its own. Each row's chevron (its own tap target) opens the cards.

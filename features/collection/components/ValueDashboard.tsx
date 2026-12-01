@@ -102,7 +102,7 @@ export function ValueDashboard({
 
   return (
     <DateRangeProvider
-      fullWidth
+      compact
       isLoading={wLoading || sLoading || vLoading}
       renderChildren={(rangeControl) => (
         <DashboardBody
@@ -170,13 +170,38 @@ function DashboardBody({
 
   return (
     <View style={[{ gap: 8 }, style]}>
+      {/* Label and value on the left, the range pill top right; the change spans the width
+          under both so it never wraps beside the pill. */}
       <View style={{ gap: 2 }}>
-        <View
-          style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
-        >
-          <Text variant="small" style={{ color: Colors.$textNeutral }}>
-            {HEADLINE_LABEL[bucket]}
-          </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text variant="small" style={{ color: Colors.$textNeutral }}>
+              {HEADLINE_LABEL[bucket]}
+            </Text>
+            <Text
+              variant="h2"
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              style={{ fontSize: 34, lineHeight: 40 }}
+            >
+              {headlineCents > 0 ? formatPrice(headlineCents) : '$0.00'}
+            </Text>
+          </View>
+          {rangeControl}
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          {headlineChange ? (
+            <Text variant="small" style={{ flex: 1, color: changeColor(headlineChange.cents) }}>
+              {formatBucketChange(headlineChange)}
+              <Text variant="small" style={{ color: Colors.$textNeutral }}>
+                {`  ${RANGE_LABEL[timePeriod] ?? ''}`}
+              </Text>
+            </Text>
+          ) : (
+            <Text variant="small" style={{ flex: 1, color: Colors.$textNeutral }}>
+              No history yet
+            </Text>
+          )}
           {bucket !== 'all' ? (
             <Pressable
               onPress={() => onBucketChange('all')}
@@ -190,26 +215,6 @@ function DashboardBody({
             </Pressable>
           ) : null}
         </View>
-        <Text
-          variant="h2"
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          style={{ fontSize: 34, lineHeight: 40 }}
-        >
-          {headlineCents > 0 ? formatPrice(headlineCents) : '$0.00'}
-        </Text>
-        {headlineChange ? (
-          <Text variant="small" style={{ color: changeColor(headlineChange.cents) }}>
-            {formatBucketChange(headlineChange)}
-            <Text variant="small" style={{ color: Colors.$textNeutral }}>
-              {`  ${RANGE_LABEL[timePeriod] ?? ''}`}
-            </Text>
-          </Text>
-        ) : (
-          <Text variant="small" style={{ color: Colors.$textNeutral }}>
-            No history yet
-          </Text>
-        )}
       </View>
 
       <View style={{ height: graphHeight }}>
@@ -223,7 +228,6 @@ function DashboardBody({
           />
         </ChartPressProvider>
       </View>
-      {rangeControl}
 
       <CollectionBreakdown
         selectedSeries={shown}
