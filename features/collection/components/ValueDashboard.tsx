@@ -188,7 +188,9 @@ function DashboardBody({
               {headlineCents > 0 ? formatPrice(headlineCents) : '$0.00'}
             </Text>
           </View>
-          {rangeControl}
+          {/* Tucked into the card's top-right corner, closer than the card's 12pt padding;
+              the pill's round ends still clear the card's 20pt corner. */}
+          <View style={{ marginTop: -6, marginRight: -6 }}>{rangeControl}</View>
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 24 }}>
           {headlineChange ? (

@@ -54,7 +54,7 @@ export function DateRangeProvider({
       <Skeleton style={{ width: 196, height: 22, borderRadius: 1000 }} />
     ) : (
       <Tabs value={timePeriod} onValueChange={setTimePeriod}>
-        <TabsList style={{ marginRight: 0, gap: 0, padding: 0 }}>
+        <TabsList style={{ marginRight: 0, gap: 0, padding: 2 }}>
           {TIME_PERIODS.map((period) => (
             <TabsTrigger
               key={period}
