@@ -351,7 +351,7 @@ export function CardListView({
 }
 
 export const ItemListView = forwardRef<View, ItemListViewProps>(function ItemListView(
-  { renderAccessories, navigateTo, imageAccessory, ...props },
+  { renderAccessories, navigateTo, imageAccessory, renderFooter, ...props },
   ref
 ) {
   const {
@@ -394,10 +394,14 @@ export const ItemListView = forwardRef<View, ItemListViewProps>(function ItemLis
     const press = onPress ?? handlePress
     return (
       <CardTile
+        width={props.tileWidth}
         title={displayData?.title}
         subtitle={displayData?.subHeading}
         badge={!props.hide?.grade && <GradeBadge priceKey={displayData?.metadata} />}
-        price={displayData?.displayPrice ?? null}
+        trailingBadge={props.tileTrailingBadge}
+        price={
+          props.tilePrice !== undefined ? props.tilePrice : (displayData?.displayPrice ?? null)
+        }
         changePercent={props.gain}
         isLoading={props.isLoading}
         onPress={press}
@@ -428,47 +432,18 @@ export const ItemListView = forwardRef<View, ItemListViewProps>(function ItemLis
   // Rows with the title tab draw their own notched outline (NotchedRowOutline) instead of the CSS
   // glass border, sized from the row's and the tab's measured layout.
   const notched = isListRow && showExpand
+  // A footer (e.g. a collection row's Grade / Options bar) runs the row's full width under the
+  // art and the accessories, flush with its bottom edge; the art keeps its own size above it.
+  const hasFooter = isListRow && Boolean(renderFooter)
 
-  return (
-    <Pressable
-      ref={ref}
-      className={cn('items-start flex', vertical ? '' : 'flex-row w-full', className)}
-      // Static style + tracked press state: a function-style Pressable `style` is dropped by
-      // NativeWind's className interop, which silently removed the glass surface. The bordered glass
-      // gives each entry a visible hit area, so taps near an edge don't land on the next card.
-      style={[
-        isListRow && [styles.listRow, !notched && glassSurfaceStyle()],
-        style,
-        { opacity: pressed ? 0.85 : 1 },
-      ]}
-      // With the expand tab shown, only the title and the tab open the item — the rest of the row
-      // (art, entries, empty space) no longer navigates on a stray tap.
-      onPressIn={showExpand ? undefined : () => setPressed(true)}
-      onPressOut={showExpand ? undefined : () => setPressed(false)}
-      onPress={showExpand ? undefined : (onPress ?? handlePress)}
-      onLayout={
-        notched
-          ? (e) => {
-              const { width, height } = e.nativeEvent.layout
-              setRowSize({ width, height })
-            }
-          : undefined
-      }
-    >
-      {notched && rowSize && tabBottom != null && (
-        <NotchedRowOutline
-          width={rowSize.width}
-          height={rowSize.height}
-          tabBottom={tabBottom}
-          layer="fill"
-        />
-      )}
+  const body = (
+    <>
       <View
         style={[
           {
             position: 'relative',
             overflow: 'visible',
-            alignSelf: 'stretch',
+            alignSelf: hasFooter ? 'flex-start' : 'stretch',
             alignContent: 'center',
             justifyContent: 'center',
           },
@@ -505,10 +480,62 @@ export const ItemListView = forwardRef<View, ItemListViewProps>(function ItemLis
           onTitlePress={showExpand ? (onPress ?? handlePress) : undefined}
           titleLabel={`Open ${displayData?.title ?? 'card'}`}
           onTitleTabLayout={setTabBottom}
+          hasFooter={hasFooter}
           {...props}
         />
       ) : (
         renderAccessories?.(props)
+      )}
+    </>
+  )
+
+  return (
+    <Pressable
+      ref={ref}
+      className={cn(
+        'flex',
+        vertical ? 'items-start' : hasFooter ? 'flex-col w-full' : 'items-start flex-row w-full',
+        className
+      )}
+      // Static style + tracked press state: a function-style Pressable `style` is dropped by
+      // NativeWind's className interop, which silently removed the glass surface. The bordered glass
+      // gives each entry a visible hit area, so taps near an edge don't land on the next card.
+      style={[
+        isListRow && [styles.listRow, !notched && glassSurfaceStyle()],
+        style,
+        { opacity: pressed ? 0.85 : 1 },
+      ]}
+      // With the expand tab shown, only the title and the tab open the item — the rest of the row
+      // (art, entries, empty space) no longer navigates on a stray tap.
+      onPressIn={showExpand ? undefined : () => setPressed(true)}
+      onPressOut={showExpand ? undefined : () => setPressed(false)}
+      onPress={showExpand ? undefined : (onPress ?? handlePress)}
+      onLayout={
+        notched
+          ? (e) => {
+              const { width, height } = e.nativeEvent.layout
+              setRowSize({ width, height })
+            }
+          : undefined
+      }
+    >
+      {notched && rowSize && tabBottom != null && (
+        <NotchedRowOutline
+          width={rowSize.width}
+          height={rowSize.height}
+          tabBottom={tabBottom}
+          layer="fill"
+        />
+      )}
+      {hasFooter ? (
+        <>
+          <View style={{ flexDirection: 'row', alignItems: 'stretch', alignSelf: 'stretch' }}>
+            {body}
+          </View>
+          {renderFooter?.(props)}
+        </>
+      ) : (
+        body
       )}
       {notched && rowSize && tabBottom != null && (
         <NotchedRowOutline
@@ -565,8 +592,11 @@ function HorizontalAccessory({
   onTitlePress,
   titleLabel,
   onTitleTabLayout,
+  hasFooter,
   ...props
 }: ItemListViewProps & {
+  /** The row has a footer under it, so the accessories don't pad their bottom. */
+  hasFooter?: boolean
   reserveExpandCorner?: boolean
   onTitlePress?: () => void
   titleLabel?: string
@@ -636,7 +666,7 @@ function HorizontalAccessory({
         // clipped the entries' "+ Grade" / Options area in and out.
         <View
           className="self-stretch"
-          style={{ flexGrow: 1, flexShrink: 0, paddingBottom: ROW_CONTENT_PADDING }}
+          style={{ flexGrow: 1, flexShrink: 0, paddingBottom: hasFooter ? 0 : ROW_CONTENT_PADDING }}
         >
           {renderAccessories(props)}
         </View>

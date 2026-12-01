@@ -32,13 +32,8 @@ import { DollarSign, Hash, NotebookPen } from 'lucide-react-native'
 import { useEffect, useState } from 'react'
 import { View } from 'react-native'
 import { Colors } from 'react-native-ui-lib'
-import {
-  EntryPicker,
-  ErrorLine,
-  marketPriceFor,
-  SheetButton,
-  SheetTitle,
-} from './list-for-sale-sheet'
+import { SheetButton } from '@/components/ui/sheet-button'
+import { EntryPicker, ErrorLine, marketPriceFor, SheetTitle } from './list-for-sale-sheet'
 
 type Entry = Partial<CollectionItem> & { id?: string; quantity?: number }
 

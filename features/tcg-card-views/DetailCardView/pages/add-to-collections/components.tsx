@@ -13,10 +13,9 @@ import {
 } from '@/components/collections/items/list-for-sale-sheet'
 import { ItemDetailsModal } from '@/components/collections/items/item-details-sheet'
 import { CollectionItemPhotosModal } from '@/components/collections/items/photos-modal'
-import { CORNER_TAB_RADIUS, CornerTab, CornerTabButton } from '@/components/tcg-card/CornerTab'
 import { Spinner } from '@/components/ui/spinner'
 import { TCard } from '@/constants/types'
-import { LIST_ROW_INNER_RADIUS, ROW_CONTENT_PADDING } from '@/features/tcg-card-views/ListCard'
+import { ROW_CONTENT_PADDING } from '@/features/tcg-card-views/ListCard'
 import type { OnboardingStepId } from '@/features/onboarding'
 import { OnboardingTarget, useOnboardingStore } from '@/features/onboarding'
 import { CollectionItemRow } from '@/lib/store/functions/types'
@@ -31,9 +30,16 @@ import {
   TriangleAlert,
   Undo2,
 } from 'lucide-react-native'
-import Svg, { Path } from 'react-native-svg'
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { StyleProp, View, ViewStyle } from 'react-native'
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
+import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native'
 import { Colors, TouchableOpacity } from 'react-native-ui-lib'
 
 import { useGradingConditions } from '@/client/card/grading'
@@ -57,6 +63,7 @@ import { useRequiredUserId } from '@/lib/store/useUserStore'
 import { InfiniteData, useQueryClient } from '@tanstack/react-query'
 import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated'
 import { router } from 'expo-router'
+import { LinearGradient } from 'expo-linear-gradient'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { v4 as uuidv4 } from 'uuid'
 // import { Label } from '@react-navigation/elements'
@@ -169,6 +176,30 @@ export const CollectionCardItemEntries = ({
     sortedEntries.forEach((e) => knownEntryKeysRef.current.add(entryStableKey(e as any)))
   }, [sortedEntries])
 
+  // "+ Grade" / Options. Inside an EntryActionsSlot (a collection row) they're handed to the
+  // row's footer, which runs under the art; otherwise they render below the entries.
+  const setRowActions = useContext(EntryActionsSetterContext)
+  const openGrade = useCallback(() => {
+    setShowModal(true)
+    if (onboardingTargets) {
+      useOnboardingStore.getState().advanceIfCurrentStep(onboardingTargets.gradeButton)
+    }
+  }, [onboardingTargets])
+  const openOptions = useCallback(() => setMenuOpen(true), [])
+  const actions = useMemo<EntryActions>(
+    () => ({
+      onGrade: openGrade,
+      onOptions: canManagePhotos ? openOptions : undefined,
+      disabled: Boolean(isLoadingOuter),
+      gradeOnboardingTarget: onboardingTargets?.gradeButton,
+    }),
+    [openGrade, openOptions, canManagePhotos, isLoadingOuter, onboardingTargets?.gradeButton]
+  )
+  useEffect(() => {
+    setRowActions?.(actions)
+  }, [setRowActions, actions])
+  useEffect(() => () => setRowActions?.(null), [setRowActions])
+
   return (
     <View
       // className="pl-2"
@@ -179,8 +210,8 @@ export const CollectionCardItemEntries = ({
           display: 'flex',
           flexDirection: 'column',
           alignSelf: 'stretch',
-          // Fill the row's accessory column so the options tab (pinned to this view's bottom)
-          // reaches the row's bottom edge even when the art is taller than the entries.
+          // Fill the row's accessory column so an inline Grade / Options bar (pinned to this
+          // view's bottom) reaches the row's bottom edge even when the art is taller.
           flexGrow: 1,
         },
       ]}
@@ -240,74 +271,15 @@ export const CollectionCardItemEntries = ({
         </View>
       )}
 
-      {/* "+ Grade" and Options share one shoulder-cutout tab across the item's bottom edge (the
-          twin of its top-right expand tab). Grade keeps its primary fill and takes the width left
-          over from Options; the tab's inner side butts against the art, so it has no fillet there.
-          It sits below the entries and is offset past the row's bottom content padding so it's
-          flush with the item's edges. */}
-      <View
-        style={{
-          alignSelf: 'stretch',
-          marginTop: 'auto',
-          marginBottom: -ROW_CONTENT_PADDING,
-          opacity: isLoadingOuter ? 0.5 : 1,
-        }}
-      >
-        <CornerTab
-          corner="bottom-right"
-          tone="neutral"
-          // Grade alone fills the whole tab, so the shoulder up the item's edge takes its colour.
-          tint={canManagePhotos ? undefined : Colors.$backgroundPrimaryMedium}
-          leadingShoulder={false}
-          outerRadius={LIST_ROW_INNER_RADIUS}
+      {/* No row footer to hand them to (the add-card search results, the card detail sheet):
+          the bar sits at the bottom of the entries, flush with the row's bottom edge. */}
+      {!setRowActions && (
+        <View
+          style={{ alignSelf: 'stretch', marginTop: 'auto', marginBottom: -ROW_CONTENT_PADDING }}
         >
-          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            {(() => {
-              const gradeButton = (
-                <View style={{ flexGrow: 1 }}>
-                  <GradeArtCutout />
-                  <CornerTabButton
-                    icon={Plus}
-                    label="Grade"
-                    disabled={isLoadingOuter}
-                    hitSlop={{ top: 8, bottom: 8 }}
-                    accessibilityLabel="Add a grade"
-                    style={{
-                      flexGrow: 1,
-                      backgroundColor: Colors.$backgroundPrimaryMedium,
-                    }}
-                    onPress={() => {
-                      setShowModal(true)
-                      if (onboardingTargets) {
-                        useOnboardingStore
-                          .getState()
-                          .advanceIfCurrentStep(onboardingTargets.gradeButton)
-                      }
-                    }}
-                  />
-                </View>
-              )
-              return onboardingTargets ? (
-                <OnboardingTarget id={onboardingTargets.gradeButton} style={{ flexGrow: 1 }}>
-                  {gradeButton}
-                </OnboardingTarget>
-              ) : (
-                gradeButton
-              )
-            })()}
-            {canManagePhotos && (
-              <CornerTabButton
-                icon={EllipsisVertical}
-                label="Options"
-                disabled={isLoadingOuter}
-                hitSlop={{ top: 8, bottom: 8, right: 8 }}
-                accessibilityLabel="Item options"
-                onPress={() => setMenuOpen(true)}
-              />
-            )}
-          </View>
-        </CornerTab>
-      </View>
+          <EntryActionBar {...actions} />
+        </View>
+      )}
       {collection && (
         <AddVariantModal
           entries={sortedEntries}
@@ -458,30 +430,167 @@ export const CollectionCardItemEntries = ({
   )
 }
 
-/**
- * The art's bottom-right corner, rounded off and handed to "+ Grade": a quarter-round of the
- * button's fill reaching left from its bottom-left corner over the art (the accessories render
- * after the art, so on top of it). The art reads as rounding away from the button, and the
- * button's left edge curves out into the row's bottom edge. Rows whose art stops short of the
- * bottom get the same curve over the empty glass. Same radius as the tabs' corners and shoulders.
- */
-const GRADE_ART_CUTOUT = CORNER_TAB_RADIUS
+// ─── Grade / Options bar ─────────────────────────────────────────────────────
 
-function GradeArtCutout() {
-  const r = GRADE_ART_CUTOUT
+type EntryActions = {
+  onGrade: () => void
+  /** Only for the owner's saved rows (photos, listing, editing a manual card). */
+  onOptions?: () => void
+  disabled: boolean
+  gradeOnboardingTarget?: OnboardingStepId
+}
+
+// Two contexts so registering the actions doesn't re-render the entries that register them.
+const EntryActionsSetterContext = createContext<((actions: EntryActions | null) => void) | null>(
+  null
+)
+const EntryActionsContext = createContext<EntryActions | null>(null)
+
+/**
+ * Wraps a list row whose CollectionCardItemEntries should hand "+ Grade" / Options to the row's
+ * footer (ItemListView's renderFooter → <EntryActionsFooter />), so the bar can run the row's
+ * full width under the art. The entries keep the state; the footer only draws the bar.
+ */
+export function EntryActionsSlot({ children }: { children: React.ReactNode }) {
+  const [actions, setActions] = useState<EntryActions | null>(null)
   return (
-    <Svg
-      width={r}
-      height={r}
-      pointerEvents="none"
-      style={{ position: 'absolute', left: -r, bottom: 0 }}
-    >
-      {/* Everything in the r×r box outside the circle centred on its top-left corner. */}
-      <Path
-        d={`M${r} 0 L${r} ${r} L0 ${r} A${r} ${r} 0 0 0 ${r} 0 Z`}
-        fill={Colors.$backgroundPrimaryMedium}
+    <EntryActionsSetterContext.Provider value={setActions}>
+      <EntryActionsContext.Provider value={actions}>{children}</EntryActionsContext.Provider>
+    </EntryActionsSetterContext.Provider>
+  )
+}
+
+export function EntryActionsFooter() {
+  const actions = useContext(EntryActionsContext)
+  return actions ? <EntryActionBar {...actions} /> : null
+}
+
+/** Short bar; the hit slop makes up the height it gave up. */
+const ACTION_BAR_HEIGHT = 26
+const ACTION_ICON_SIZE = 13
+
+// Depth (picked from a few treatments on PR #86): the bar is lifted (a soft shadow up onto the
+// row), and each button's face is sunk in under a lit rim along its top edge, like an active
+// tab, with a little light along its floor.
+// The shading reads as light from above in either theme, like a shadow (CLAUDE.md's
+// shadowColor exception), so it's white / black at low alpha rather than theme tokens.
+const lit = (a: number) => Colors.rgba(Colors.white, a) as string
+const shade = (a: number) => Colors.rgba(Colors.black, a) as string
+const BAR_LIFT = { y: 2, radius: 4, opacity: 0.22 }
+const FACE_INSET = { height: 5, alpha: 0.24 }
+const RIM_ALPHA = 0.45
+const FLOOR_ALPHA = 0.15
+
+/** The sunk-in face: rim, shade falling in below it, and floor light, over the button's fill. */
+function InsetFace() {
+  return (
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      <LinearGradient
+        colors={[shade(FACE_INSET.alpha), shade(0)]}
+        style={{ position: 'absolute', top: 0, left: 0, right: 0, height: FACE_INSET.height }}
       />
-    </Svg>
+      <View
+        style={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          right: 0,
+          height: 1,
+          backgroundColor: lit(RIM_ALPHA),
+        }}
+      />
+      <View
+        style={{
+          position: 'absolute',
+          bottom: 0,
+          left: 0,
+          right: 0,
+          height: 1,
+          backgroundColor: lit(FLOOR_ALPHA),
+        }}
+      />
+    </View>
+  )
+}
+
+/**
+ * "+ Grade" (taking the width) and Options, edge to edge along the bottom of a collection row.
+ * Solid fills, darker than the tabs around them: Grade the primary colour, Options a mid grey.
+ */
+function EntryActionBar({ onGrade, onOptions, disabled, gradeOnboardingTarget }: EntryActions) {
+  const grade = (
+    <TouchableOpacity
+      onPress={onGrade}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityLabel="Add a grade"
+      hitSlop={{ top: 10, bottom: 8, left: 8 }}
+      style={{
+        flex: 1,
+        height: ACTION_BAR_HEIGHT,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 4,
+        backgroundColor: Colors.$backgroundPrimaryHeavy,
+      }}
+    >
+      <InsetFace />
+      <Plus size={ACTION_ICON_SIZE} color={Colors.$iconDefaultLight} strokeWidth={2.5} />
+      <Text
+        style={{ fontSize: 12, lineHeight: 15, fontWeight: '600', color: Colors.$textDefaultLight }}
+      >
+        Grade
+      </Text>
+    </TouchableOpacity>
+  )
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignSelf: 'stretch',
+        height: ACTION_BAR_HEIGHT,
+        opacity: disabled ? 0.5 : 1,
+        // A fill of its own: iOS draws the lift's shadow from the bar's shape.
+        backgroundColor: Colors.$backgroundPrimaryHeavy,
+        shadowColor: Colors.black,
+        shadowOffset: { width: 0, height: -BAR_LIFT.y },
+        shadowOpacity: BAR_LIFT.opacity,
+        shadowRadius: BAR_LIFT.radius,
+      }}
+    >
+      {gradeOnboardingTarget ? (
+        <OnboardingTarget id={gradeOnboardingTarget} style={{ flex: 1 }}>
+          {grade}
+        </OnboardingTarget>
+      ) : (
+        grade
+      )}
+      {onOptions && (
+        <TouchableOpacity
+          onPress={onOptions}
+          disabled={disabled}
+          accessibilityRole="button"
+          accessibilityLabel="Item options"
+          hitSlop={{ top: 10, bottom: 8, right: 8 }}
+          style={{
+            height: ACTION_BAR_HEIGHT,
+            paddingHorizontal: 12,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 3,
+            backgroundColor: Colors.$backgroundNeutralIdle,
+            // A shaded seam between the two.
+            borderLeftWidth: 1,
+            borderLeftColor: shade(0.18),
+          }}
+        >
+          <InsetFace />
+          <EllipsisVertical size={ACTION_ICON_SIZE} color={Colors.$iconDefault} />
+          <Text style={{ fontSize: 12, lineHeight: 15, fontWeight: '600' }}>Options</Text>
+        </TouchableOpacity>
+      )}
+    </View>
   )
 }
 

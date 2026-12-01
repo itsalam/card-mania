@@ -94,6 +94,9 @@ export type InfQueryOptions<T extends CollectionItemRow> = {
   pageSize?: number
   /** ITS-200: sort to use; omitted, the server uses the collection's own item_sort. */
   sort?: import('./order').CollectionItemSort
-  search?: string // e.g. filter by card title (requires a title column in cards)
+  /** Card name / set search (trigram match, server side). */
+  search?: string
+  /** ITS-138: filters, applied server side (client/collections/filters.ts). */
+  filters?: import('./filters').CollectionFilters | null
   kind?: ItemKinds
 } & Partial<InifiniteQueryParams<T>>

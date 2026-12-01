@@ -1,4 +1,5 @@
 // store.ts
+import { CollectionFilters } from '@/client/collections/filters'
 import { CollectionLike } from '@/client/collections/types'
 import { PinnedCollectionItemRow, SavedCollectionRow } from '@/lib/store/functions/types'
 import { createContext, ReactNode, useContext, useEffect, useRef } from 'react'
@@ -74,6 +75,13 @@ type CollectionsState = {
   setReorderingId: (id: string | null) => void
   newCollectionInfo?: CollectionLike
   setNewCollectionInfo: (ci: CollectionLike) => void
+  /**
+   * ITS-139: filters to apply once `page` is showing (e.g. Home's PC row opens the Vault
+   * filtered to cards not listed). The page clears it when it applies them.
+   */
+  pendingFilters: { page: string; filters: CollectionFilters } | null
+  openPage: (page: string, filters?: CollectionFilters) => void
+  clearPendingFilters: () => void
 }
 
 export const createCollectionPageStore = (preferenceState: PreferenceState) =>
@@ -95,6 +103,15 @@ export const createCollectionPageStore = (preferenceState: PreferenceState) =>
     searchQuery: undefined,
     newCollectionInfo: undefined,
     setNewCollectionInfo: (ci) => set({ newCollectionInfo: ci }),
+    pendingFilters: null,
+    openPage: (page, filters) =>
+      set({
+        currentPage: page,
+        showEditView: page === 'new',
+        reorderingId: null,
+        pendingFilters: filters ? { page, filters } : null,
+      }),
+    clearPendingFilters: () => set({ pendingFilters: null }),
     setSearchQuery: (searchQuery) => set({ searchQuery }),
     resetSearchQuery: () => set({ searchQuery: undefined }),
   }))

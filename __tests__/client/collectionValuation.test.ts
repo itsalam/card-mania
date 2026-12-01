@@ -1,4 +1,11 @@
-import { cardPricesAsOf, formatPriceDate, splitOwnedValue } from '@/client/collections/valuation'
+import {
+  bucketChange,
+  bucketHistory,
+  cardPricesAsOf,
+  formatPriceDate,
+  rangeStartMs,
+  splitOwnedValue,
+} from '@/client/collections/valuation'
 
 describe('splitOwnedValue (ITS-133)', () => {
   it('splits the Vault into PC and For Sale', () => {
@@ -40,5 +47,73 @@ describe('formatPriceDate (ITS-133)', () => {
   it('is null for missing or bad dates', () => {
     expect(formatPriceDate(null, now)).toBeNull()
     expect(formatPriceDate('not a date', now)).toBeNull()
+  })
+})
+
+describe('bucketHistory (ITS-139)', () => {
+  const at = (day: number, hour = 12) => new Date(2026, 10, day, hour).toISOString()
+  const midnight = (day: number) => new Date(2026, 10, day).getTime()
+
+  it('splits each day into PC and For sale, carrying values over days without a snapshot', () => {
+    const rows = bucketHistory(
+      [
+        { snapshotted_at: at(1), total_cents: 1_000 },
+        { snapshotted_at: at(3), total_cents: 1_500 },
+      ],
+      [{ snapshotted_at: at(2), total_cents: 400 }],
+      [{ snapshotted_at: at(3), total_cents: 900 }]
+    )
+    expect(rows).toEqual([
+      { day: midnight(1), pc: 1_000, for_sale: 0 },
+      { day: midnight(2), pc: 600, for_sale: 400 },
+      { day: midnight(3), pc: 1_100, for_sale: 400, wishlist: 900 },
+    ])
+  })
+
+  it("keeps a day's last snapshot", () => {
+    const rows = bucketHistory(
+      [
+        { snapshotted_at: at(1, 9), total_cents: 1_000 },
+        { snapshotted_at: at(1, 18), total_cents: 1_200 },
+      ],
+      [],
+      undefined
+    )
+    expect(rows).toEqual([{ day: midnight(1), pc: 1_200, for_sale: 0 }])
+  })
+})
+
+describe('bucketChange (ITS-139)', () => {
+  const day = (d: number) => new Date(2026, 10, d).getTime()
+  const rows = [
+    { day: day(1), pc: 1_000, for_sale: 0 },
+    { day: day(10), pc: 1_200, for_sale: 300, wishlist: 500 },
+    { day: day(20), pc: 1_500, for_sale: 300, wishlist: 400 },
+  ]
+
+  it('compares today with the last day on or before the range start', () => {
+    expect(bucketChange(rows, ['pc'], 1_650, day(12))).toEqual({ cents: 450, ratio: 450 / 1_200 })
+    expect(bucketChange(rows, ['pc', 'for_sale'], 2_000, day(10))).toEqual({
+      cents: 500,
+      ratio: 500 / 1_500,
+    })
+  })
+
+  it('uses the first day when the history starts inside the range, or for all time', () => {
+    expect(bucketChange(rows, ['wishlist'], 450, day(2))).toEqual({ cents: -50, ratio: -0.1 })
+    expect(bucketChange(rows, ['pc'], 1_500, null)).toEqual({ cents: 500, ratio: 0.5 })
+  })
+
+  it('has no ratio from zero and no change without history', () => {
+    expect(bucketChange(rows, ['for_sale'], 300, day(1))).toEqual({ cents: 300, ratio: null })
+    expect(bucketChange([], ['pc'], 100, null)).toBeNull()
+  })
+})
+
+describe('rangeStartMs (ITS-139)', () => {
+  it('is local midnight a range before now, or null for all time', () => {
+    const now = new Date(2026, 10, 30, 15).getTime()
+    expect(rangeStartMs('1W', { '1W': 7 * 86_400_000 }, now)).toBe(new Date(2026, 10, 23).getTime())
+    expect(rangeStartMs('all', { '1W': 7 * 86_400_000 }, now)).toBeNull()
   })
 })

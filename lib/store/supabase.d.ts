@@ -3039,7 +3039,23 @@ export type Database = {
         }
         Returns: string
       }
+      _card_search_match: {
+        Args: { p_name: string; p_search: string; p_set_name: string }
+        Returns: boolean
+      }
       _clamp_nonnegative: { Args: { val: number }; Returns: number }
+      _collection_all_listed: { Args: { p_collection_id: string }; Returns: boolean }
+      _collection_item_filter_match: {
+        Args: {
+          p_company: string
+          p_filters: Json
+          p_genre: string
+          p_is_raw: boolean
+          p_listed: boolean
+          p_value: number
+        }
+        Returns: boolean
+      }
       _collection_item_value_cents: {
         Args: {
           p_grade_condition_id: string
@@ -3345,9 +3361,14 @@ export type Database = {
           tickets: Json
         }[]
       }
+      collection_item_facets: {
+        Args: { p_collection_id: string; p_filters?: Json; p_search?: string }
+        Returns: Json
+      }
       collection_item_query: {
         Args: {
           p_collection_id: string
+          p_filters?: Json
           p_group?: boolean
           p_page_offset?: number
           p_page_param?: string
@@ -3359,6 +3380,9 @@ export type Database = {
         Returns: {
           asking_price_cents: number
           back_id: string
+          card_quantity: number
+          card_single_grade: boolean
+          card_value: number
           collection_id: string
           collection_item_id: string
           collection_item_value: number

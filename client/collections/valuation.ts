@@ -76,3 +76,111 @@ export function useCollectionValuation(args: {
     },
   })
 }
+
+/**
+ * "Prices as of <date> · N cards have no price" for what you own (the Vault): the oldest price
+ * behind the total, plus copies with no price for their grade. Empty while loading.
+ */
+export function useVaultFreshnessLine() {
+  const { data: valuation } = useCollectionValuation({ collectionType: 'vault' })
+  const pricesAsOf = formatPriceDate(valuation?.pricesAsOf)
+  const unpriced = valuation?.unpricedQuantity ?? 0
+  return [
+    pricesAsOf ? `Prices as of ${pricesAsOf}` : null,
+    unpriced > 0 ? `${unpriced} ${unpriced === 1 ? 'card has' : 'cards have'} no price` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ')
+}
+
+// ─── ITS-139: value by bucket over time ──────────────────────────────────────
+
+/** The buckets the Home breakdown shows: PC and For sale (owned) and the Wishlist (not owned). */
+export type ValueBucket = 'pc' | 'for_sale' | 'wishlist'
+
+/** One day of bucket values in cents (midnight-snapped `day`, local time). */
+export type BucketDay = { day: number } & Partial<Record<ValueBucket, number>>
+
+type Snapshot = { snapshotted_at: string; total_cents: number }
+
+/** Last snapshot per day (midnight-snapped), keyed by the day's timestamp. */
+function lastPerDay(history: Snapshot[] | undefined) {
+  const days = new Map<number, number>()
+  history?.forEach(({ snapshotted_at, total_cents }) => {
+    const d = new Date(snapshotted_at)
+    d.setHours(0, 0, 0, 0)
+    // History is oldest first, so a later snapshot the same day overwrites an earlier one.
+    days.set(d.getTime(), Number(total_cents))
+  })
+  return days
+}
+
+/**
+ * One row per day with PC (Vault minus Selling), For sale (Selling, capped at the Vault) and
+ * Wishlist. Each collection's value carries forward over days with no snapshot, so PC is always
+ * taken from the same day's Vault and Selling values. Oldest first.
+ */
+export function bucketHistory(
+  vault: Snapshot[] | undefined,
+  selling: Snapshot[] | undefined,
+  wishlist: Snapshot[] | undefined
+): BucketDay[] {
+  const v = lastPerDay(vault)
+  const s = lastPerDay(selling)
+  const w = lastPerDay(wishlist)
+  const days = [...new Set([...v.keys(), ...s.keys(), ...w.keys()])].sort((a, b) => a - b)
+
+  let vc: number | undefined
+  let sc: number | undefined
+  let wc: number | undefined
+  return days.map((day) => {
+    vc = v.get(day) ?? vc
+    sc = s.get(day) ?? sc
+    wc = w.get(day) ?? wc
+    const row: BucketDay = { day }
+    if (vc != null) {
+      const { pc, forSale } = splitOwnedValue(vc, sc ?? 0)
+      row.pc = pc
+      row.for_sale = forSale
+    }
+    if (wc != null) row.wishlist = wc
+    return row
+  })
+}
+
+/** Start of a chart range ('1W', '1M', …) as local midnight, or null for 'all'. */
+export function rangeStartMs(
+  period: string,
+  durations: Record<string, number>,
+  now = Date.now()
+): number | null {
+  const duration = durations[period]
+  if (!duration) return null
+  return new Date(now - duration).setHours(0, 0, 0, 0)
+}
+
+/**
+ * How much the given buckets moved over a range: today's value (`nowCents`, the live total)
+ * against their value when the range started. That is the last day on or before the start,
+ * or, when the history starts later, its first day. Null without any history for them.
+ */
+export function bucketChange(
+  rows: BucketDay[],
+  buckets: readonly ValueBucket[],
+  nowCents: number,
+  startMs: number | null
+): { cents: number; ratio: number | null } | null {
+  const has = (r: BucketDay) => buckets.some((b) => r[b] != null)
+  const withData = rows.filter(has)
+  if (!withData.length) return null
+  let from = withData[0]
+  if (startMs != null) {
+    for (const r of withData) {
+      if (r.day > startMs) break
+      from = r
+    }
+  }
+  const then = buckets.reduce((sum, b) => sum + (from[b] ?? 0), 0)
+  const cents = nowCents - then
+  return { cents, ratio: then > 0 ? cents / then : null }
+}
