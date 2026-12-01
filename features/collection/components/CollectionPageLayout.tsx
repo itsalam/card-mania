@@ -36,7 +36,7 @@ import {
 import { CardListView } from '@/features/tcg-card-views/ListCard'
 import { useRefresh } from '@/lib/hooks/useRefresh'
 import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs'
-import { ChevronDown, X } from 'lucide-react-native'
+import { ChevronDown, FolderPlus, X } from 'lucide-react-native'
 import { router, useLocalSearchParams } from 'expo-router'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Pressable, RefreshControl, View } from 'react-native'
@@ -242,6 +242,48 @@ const HOME_CARD_STYLE = {
   borderWidth: 1,
   borderColor: Colors.rgba(Colors.$outlineNeutral, 0.4),
   backgroundColor: Colors.rgba(Colors.$backgroundElevated, 0.6),
+}
+
+/**
+ * In place of My Collections while you have none of your own, so the space under the dashboard
+ * isn't blank. Design refs (Mobbin): Expedia "No saves yet", an icon in a tinted circle over a
+ * title, a line of copy and one filled button, all in a card
+ * (https://mobbin.com/screens/33bf9027-9cf1-4b67-a3a0-7af0918b2dfc); IKEA "No designs yet",
+ * the empty state as its section's card with "Create new"
+ * (https://mobbin.com/screens/3f778413-2535-41f8-a70e-c9ccc4af7a47).
+ */
+function NoCollectionsCard({ onCreate }: { onCreate: () => void }) {
+  return (
+    <View style={[HOME_CARD_STYLE, { gap: 12 }]}>
+      <CollectionGroupLabel style={{ paddingHorizontal: 4 }}>My Collections</CollectionGroupLabel>
+      <View style={{ alignItems: 'center', gap: 4, paddingBottom: 4 }}>
+        <View
+          style={{
+            width: 44,
+            height: 44,
+            borderRadius: 22,
+            marginBottom: 4,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: Colors.rgba(Colors.$backgroundPrimaryHeavy, 0.12),
+          }}
+        >
+          <FolderPlus size={20} color={Colors.$iconPrimary} />
+        </View>
+        <Text style={{ fontWeight: '600' }}>No collections yet</Text>
+        <Text
+          variant="small"
+          style={{ color: Colors.$textNeutral, textAlign: 'center', maxWidth: 280 }}
+        >
+          {"Group cards your own way, like a set you're chasing or a player you collect."}
+        </Text>
+        <Button size="sm" variant="primary" onPress={onCreate} style={{ marginTop: 8 }}>
+          {/* The Button's primary variant leaves text at $textDefault (dark on blue). */}
+          <Text style={{ color: Colors.$textDefaultLight, fontWeight: '600' }}>New collection</Text>
+        </Button>
+      </View>
+    </View>
+  )
 }
 
 // ─── Collapseable section card ───────────────────────────────────────────────
@@ -462,6 +504,9 @@ const DefaultCollectionView = ({ direction }: { direction: 'forward' | 'backward
           }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         >
+          {!isLoadingCollections && customCollections.length === 0 ? (
+            <NoCollectionsCard onCreate={() => setCurrentPage('new')} />
+          ) : null}
           <CollectionSection
             title="My Collections"
             defaultExpanded
