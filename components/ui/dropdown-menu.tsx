@@ -15,6 +15,40 @@ import {
   View,
   type ViewStyle,
 } from 'react-native'
+import Animated, { FadeOut, withSpring, withTiming } from 'react-native-reanimated'
+
+// The CLAUDE.md "panel-entry" spring preset: the menu drops in a few points from its anchor
+// while it fades in, and fades out on close. Web keeps its CSS animate-in/out classes below.
+const PANEL_ENTRY_SPRING = { damping: 20, stiffness: 260, mass: 0.9 }
+
+function menuEntering() {
+  'worklet'
+  return {
+    initialValues: { opacity: 0, transform: [{ translateY: -6 }] },
+    animations: {
+      opacity: withTiming(1, { duration: 140 }),
+      transform: [{ translateY: withSpring(0, PANEL_ENTRY_SPRING) }],
+    },
+  }
+}
+const menuExiting = FadeOut.duration(120)
+
+/** Native only: fills the overlay (so Content's absolute position is unchanged) and lets taps on
+ *  the empty area fall through to the overlay, which closes the menu. Only opacity and a small
+ *  translate are animated: a scale would pivot around the middle of the screen. */
+function NativeMenuAnimation({ children }: { children: React.ReactNode }) {
+  if (Platform.OS === 'web') return <>{children}</>
+  return (
+    <Animated.View
+      pointerEvents="box-none"
+      style={StyleSheet.absoluteFill}
+      entering={menuEntering}
+      exiting={menuExiting}
+    >
+      {children}
+    </Animated.View>
+  )
+}
 
 const DropdownMenu = DropdownMenuPrimitive.Root
 
@@ -113,16 +147,18 @@ function DropdownMenuContent({
         }
         className={overlayClassName}
       >
-        <DropdownMenuPrimitive.Content
-          className={cn(
-            'z-dropdownMenu min-w-[8rem] overflow-hidden rounded-md border border-border bg-popover p-1 shadow-md shadow-foreground/5 web:data-[side=bottom]:slide-in-from-top-2 web:data-[side=left]:slide-in-from-right-2 web:data-[side=right]:slide-in-from-left-2 web:data-[side=top]:slide-in-from-bottom-2',
-            open
-              ? 'web:animate-in web:fade-in-0 web:zoom-in-95'
-              : 'web:animate-out web:fade-out-0 web:zoom-out-95',
-            className
-          )}
-          {...props}
-        />
+        <NativeMenuAnimation>
+          <DropdownMenuPrimitive.Content
+            className={cn(
+              'z-dropdownMenu min-w-[8rem] overflow-hidden rounded-md border border-border bg-popover p-1 shadow-md shadow-foreground/5 web:data-[side=bottom]:slide-in-from-top-2 web:data-[side=left]:slide-in-from-right-2 web:data-[side=right]:slide-in-from-left-2 web:data-[side=top]:slide-in-from-bottom-2',
+              open
+                ? 'web:animate-in web:fade-in-0 web:zoom-in-95'
+                : 'web:animate-out web:fade-out-0 web:zoom-out-95',
+              className
+            )}
+            {...props}
+          />
+        </NativeMenuAnimation>
       </DropdownMenuPrimitive.Overlay>
     </DropdownMenuPrimitive.Portal>
   )

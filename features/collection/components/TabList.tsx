@@ -23,6 +23,7 @@ import { TOURS } from '@/features/onboarding/steps'
 import { Coins, Layers, LucideIcon, Pin, Plus, Vault, X } from 'lucide-react-native'
 import React, { useEffect, useRef } from 'react'
 import { LayoutChangeEvent, ScrollView, TouchableOpacity, View } from 'react-native'
+import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated'
 import { BorderRadiuses, Colors } from 'react-native-ui-lib'
 import { getCollectionName, isDefaultCollection } from '../helpers'
 import { useDefaultCollectionIds, useGetCollection } from '../hooks'
@@ -72,6 +73,10 @@ export const AddCollectionButtonIcon = ({ label }: { label?: string } = {}) => (
         icon-only, matching its existing compact row. */}
   </View>
 )
+
+// The CLAUDE.md "panel-entry" spring: the bar moving up or down as the "Pinned" label leaves or
+// comes back.
+const BAR_LAYOUT = LinearTransition.springify().damping(20).stiffness(260).mass(0.9)
 
 export const CollectionTabList = () => {
   const { currentPage, pinnedCollectionsState, setCurrentPage, newCollectionInfo } =
@@ -132,77 +137,85 @@ export const CollectionTabList = () => {
   return (
     <OnboardingTarget id="collection-pinned-header">
       <View className="mx-3 overflow-hidden mr-5" style={{ gap: 6 }}>
-        <Text
-          variant="stats"
-          style={{
-            paddingLeft: 12,
-            color: Colors.$textNeutral,
-            textTransform: 'uppercase',
-            letterSpacing: 0.8,
-          }}
-        >
-          Pinned
-        </Text>
-        {currentPage === 'new' ? (
-          // TabsScrollList's middle scroll area claims half the row's width via its own
-          // flex: 1 wrapper even with nothing inside it (no tab items render while creating a
-          // collection) — splitting space with a label that should instead have the whole row.
-          // Rendering the "New Collection" label directly here, replicating TabsScrollList's own
-          // chrome (bg/border/radius/minHeight) rather than going through it, gives the label the
-          // full width instead of half of it.
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              minHeight: 44,
-              paddingHorizontal: 12,
-              backgroundColor: Colors.rgba(Colors.$backgroundDefault, 0.92),
-              borderWidth: 1,
-              borderColor: Colors.rgba(Colors.$outlineNeutral, 0.4),
-              borderRadius: 999,
-            }}
-          >
-            <TabsLabel
-              label={collectionTitleLabel}
-              value="new"
+        {/* The bar is a "New Collection" title while one is being created, not the pinned
+            list, so its label fades out and the bar slides up into its place. */}
+        {currentPage !== 'new' ? (
+          <Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(120)}>
+            <Text
+              variant="stats"
               style={{
-                // Still just a stand-in for the real title — styled as secondary text (dimmer
-                // color, regular weight, not TabsLabel's own default bold h4) until the user
-                // actually types a name, at which point it should read like a real title.
-                color: hasCollectionName ? Colors.$textDefault : Colors.$textNeutral,
-                fontWeight: hasCollectionName ? '600' : '400',
-                flex: 1,
-                alignItems: 'center',
-                justifyContent: 'center',
-                textAlign: 'center',
-                textAlignVertical: 'center',
+                paddingLeft: 12,
+                color: Colors.$textNeutral,
+                textTransform: 'uppercase',
+                letterSpacing: 0.8,
               }}
-              containerStyle={{
-                flex: 1,
+            >
+              Pinned
+            </Text>
+          </Animated.View>
+        ) : null}
+        <Animated.View layout={BAR_LAYOUT}>
+          {currentPage === 'new' ? (
+            // TabsScrollList's middle scroll area claims half the row's width via its own
+            // flex: 1 wrapper even with nothing inside it (no tab items render while creating a
+            // collection) — splitting space with a label that should instead have the whole row.
+            // Rendering the "New Collection" label directly here, replicating TabsScrollList's own
+            // chrome (bg/border/radius/minHeight) rather than going through it, gives the label the
+            // full width instead of half of it.
+            <View
+              style={{
+                flexDirection: 'row',
                 alignItems: 'center',
-                justifyContent: 'center',
+                minHeight: 44,
+                paddingHorizontal: 12,
+                backgroundColor: Colors.rgba(Colors.$backgroundDefault, 0.92),
+                borderWidth: 1,
+                borderColor: Colors.rgba(Colors.$outlineNeutral, 0.4),
+                borderRadius: 999,
               }}
-            />
-          </View>
-        ) : (
-          <TabsScrollList
-            masked
-            leftSlot={leftSlot}
-            rightSlot={rightSlot}
-            style={{
-              // Match the previous TabsList overrides
-              paddingVertical: 0,
-              minHeight: 44,
-            }}
-          >
-            {tabs.map((tab, index) => (
-              <CollectionTab
-                key={`${tab}-${index}`}
-                collectionKey={getCollectionIdArgs(tab as (typeof defaultPages)[number])}
+            >
+              <TabsLabel
+                label={collectionTitleLabel}
+                value="new"
+                style={{
+                  // Still just a stand-in for the real title — styled as secondary text (dimmer
+                  // color, regular weight, not TabsLabel's own default bold h4) until the user
+                  // actually types a name, at which point it should read like a real title.
+                  color: hasCollectionName ? Colors.$textDefault : Colors.$textNeutral,
+                  fontWeight: hasCollectionName ? '600' : '400',
+                  flex: 1,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  textAlign: 'center',
+                  textAlignVertical: 'center',
+                }}
+                containerStyle={{
+                  flex: 1,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
               />
-            ))}
-          </TabsScrollList>
-        )}
+            </View>
+          ) : (
+            <TabsScrollList
+              masked
+              leftSlot={leftSlot}
+              rightSlot={rightSlot}
+              style={{
+                // Match the previous TabsList overrides
+                paddingVertical: 0,
+                minHeight: 44,
+              }}
+            >
+              {tabs.map((tab, index) => (
+                <CollectionTab
+                  key={`${tab}-${index}`}
+                  collectionKey={getCollectionIdArgs(tab as (typeof defaultPages)[number])}
+                />
+              ))}
+            </TabsScrollList>
+          )}
+        </Animated.View>
       </View>
     </OnboardingTarget>
   )
