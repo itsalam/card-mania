@@ -213,7 +213,10 @@ export function PriceGraph<
         return typeof v === 'number' && v > 0 ? [v] : []
       })
     )
-    if (!values.length) return undefined
+    // Prices never go below $0. With nothing above it (e.g. an empty Wishlist), the default
+    // domain would centre the $0 line and leave the lower half for negatives, so anchor $0 at
+    // the bottom with a $1 ceiling instead.
+    if (!values.length) return [0, 100]
     const min = Math.min(...values)
     const max = Math.max(...values)
     const range = max - min
@@ -420,7 +423,9 @@ export function PriceGraph<
             domainPadding={{
               top: 40,
               left: 4,
-              bottom: 1,
+              // A $0 floor sits on the canvas edge: lift it clear of the x-axis notches so the
+              // line and its value card stay visible.
+              bottom: yDomain?.[0] === 0 ? 24 : 1,
               right: cardRightPad,
             }}
             yAxis={[
@@ -894,7 +899,9 @@ export function PriceGraph<
                       seriesActive={isActive}
                       x={crosshairX}
                       yKeys={state.y}
-                      bottom={chartBounds.bottom}
+                      // The inset x-axis labels push chartBounds.bottom past the canvas; keep
+                      // the value cards on the part that's drawn.
+                      bottom={Math.min(chartBounds.bottom, height)}
                       top={chartBounds.top}
                       left={chartBounds.left}
                       right={chartBounds.right}

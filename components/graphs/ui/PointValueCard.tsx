@@ -132,7 +132,10 @@ export function PointValueCard({
         : isActive && !inExtrapolated
           ? cy.value
           : (restPoint?.y ?? 0)
-    return withSpring(Math.max(canvasTop, Math.min(rawY, canvasBottom)), {
+    // Keep the whole card on the canvas, not just its centre: a line on the chart's floor
+    // (e.g. a $0 series) would otherwise leave the card's lower half cut off.
+    const half = cardH / 2
+    return withSpring(Math.max(canvasTop + half, Math.min(rawY, canvasBottom - half)), {
       mass: 0.6,
       damping: 18,
       stiffness: 180,
@@ -144,6 +147,7 @@ export function PointValueCard({
     restPoint,
     canvasBottom,
     canvasTop,
+    cardH,
     adjustedPositions,
     seriesIndex,
     lastDataX,
