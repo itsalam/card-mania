@@ -1,6 +1,6 @@
 # Payment provider decision (ITS-147)
 
-**Status:** Proposed. Needs founder sign-off on the [open decisions](#decisions-for-the-founder).
+**Status:** Accepted: Stripe Connect (Dec 2, 2026). The business terms in [Decisions for the founder](#decisions-for-the-founder) are still open.
 **Date:** Dec 1, 2026. Prices and docs were checked on this date; the sources are at the end.
 **Epic:** ITS-146 (Checkout, payments & payouts). This supersedes ITS-21.
 
