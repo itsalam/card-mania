@@ -13,7 +13,7 @@ Use **Stripe Connect**. The platform owns pricing, and the pieces are:
 - **Stripe-hosted onboarding (KYC)** through a web Account Link. Create new connected accounts with Accounts v2, not the legacy Express type.
 - **Payment Sheet** (`@stripe/stripe-react-native`) on iOS/Android and the **Payment Element** (Stripe.js) on web.
 
-Stripe is the only candidate that covers every requirement with documented Canadian support. It also has a first-class Expo SDK. PayPal is the only credible alternative, but its Canada marketplace support and hold periods aren't documented publicly, and it has no native React Native SDK.
+Stripe is the only candidate that covers every requirement with documented Canadian support. It also has a first-class Expo SDK. PayPal is the only credible alternative, but its Canada marketplace support and hold periods aren't documented publicly, and it has no native React Native SDK. The Canadian processors (Helcim, Moneris, ValPay) don't document split payments or platform-held payouts; see [below](#canadian-processors-helcim-moneris-valpay).
 
 ## Requirements vs. candidates
 
@@ -28,10 +28,29 @@ Stripe is the only candidate that covers every requirement with documented Canad
 | Native SDK (Expo)            | ✅ `@stripe/stripe-react-native` 0.63.0 for SDK 55: config plugin, needs a dev build for Apple/Google Pay   | ❌ No first-party RN SDK; WebView or redirect                                                        |
 | Web                          | ✅ Payment Element (Stripe.js) in `.web.tsx` routes. The RN package is iOS/Android only                     | ✅ JS SDK                                                                                            |
 
+### Canadian processors: Helcim, Moneris, ValPay
+
+All three can take card payments in Canada. None of them documents the marketplace pattern we need: one buyer charge split between a seller and the platform, with the platform holding the seller's share and releasing it later. Each could only work in one of two shapes, and both are worse than Stripe:
+
+- **Every seller becomes a merchant.** Each seller opens their own merchant account, and the buyer is charged on that account. The platform's 1.5% would have to be invoiced or debited separately, since none of these providers documents an application fee. Holds wouldn't work either: payouts are the seller's own settlement, which the platform can't control.
+- **The platform becomes the merchant.** The platform charges the buyer on its own account, then pays each seller by EFT. The platform would then hold other people's money. That likely makes Card Mania a payment service provider under the **Retail Payment Activities Act**, which means registering with the Bank of Canada and safeguarding funds. It would also carry all chargeback risk, with no KYC on the sellers it pays.
+
+| Requirement                  | Helcim                                                                                                                                             | Moneris                                                                                                                         | ValPay                                                                                                                                                               |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| What it is                   | Canadian processor with interchange-plus pricing, no monthly fees                                                                                  | Canada's largest acquirer; "not a PayFac"                                                                                       | PayFac-as-a-Service for SaaS platforms (Canada listed among locations)                                                                                               |
+| Split payment + platform fee | ❌ Each charge runs on one merchant's `api-token`. "Revenue share" is a monthly partner profit share on referred merchants, not a per-sale fee     | ❌ Not documented. Platforms use Merchant Lifecycle APIs "under a variety of partnership models," or become a registered PayFac | ❌ Not documented. A revenue-share model, with the split "modeled on a call"                                                                                         |
+| Seller onboarding + KYC      | ⚠️ Connected-account registration creates a **production Helcim merchant account** per seller (sole proprietorship listed; individuals not stated) | ⚠️ Onboarding APIs for merchants; the PayFac takes on underwriting and risk                                                     | ⚠️ Merchant onboarding with ownership and documents. "Individual" was **removed** as an entity type, so casual collectors would have to register as sole proprietors |
+| Platform-held payouts        | ❌ Not documented                                                                                                                                  | ⚠️ A Payouts API to "merchant or recipient bank accounts" (its reference page is a 404, so it's unverified)                     | ❌ Only delayed capture (an auth hold), not a payout hold                                                                                                            |
+| Saved cards                  | ✅ Customer API card vault                                                                                                                         | ✅ Hosted tokenization                                                                                                          | Not stated                                                                                                                                                           |
+| Native SDK (Expo)            | ❌ HelcimPay.js is a web modal only, so a WebView is needed                                                                                        | ❌ No SDKs named                                                                                                                | ❌ Web drop-in and hosted checkout only                                                                                                                              |
+| Online pricing               | Interchange+ 0.50% + 25¢ (<$50K/mo); $15 lost chargeback; no refund fee                                                                            | Not published for online                                                                                                        | "IC+", with no numbers published                                                                                                                                     |
+
+**Verdict:** these fit a single business selling its own goods, not a peer-to-peer marketplace. Helcim's interchange-plus pricing is cheaper per sale than Stripe's flat 2.9% + 30¢. Interchange on Canadian consumer cards is roughly 1.0–1.6%, so a $100 sale would cost about $1.75–2.35 rather than $3.20. That isn't enough to offset the per-seller merchant accounts, building our own fee and hold logic, the RPAA exposure, and having no mobile SDK. **Revisit Helcim, or Moneris as a PayFac partner, only if volume grows enough that interchange-plus savings would pay for a custom payouts stack.**
+
 **Ruled out without a deep dive:**
 
 - **Adyen for Platforms:** sales-led onboarding with volume minimums, which is too heavy for a beta.
-- **Square, Helcim, Moneris:** no documented marketplace split-pay or connected-account payouts for third-party sellers.
+- **Square:** no documented marketplace split-pay or payouts for third-party sellers in Canada.
 - **Merchant-of-record providers (Paddle, Lemon Squeezy):** built for digital goods sold by the platform itself, not peer-to-peer physical goods.
 
 **App Store:** physical goods aren't subject to in-app purchase rules, so Stripe/Apple Pay through Payment Sheet is allowed.
@@ -161,6 +180,23 @@ Once there's a Stripe account with a test key, run this through the Stripe CLI:
 - Merchant fees (Canada): https://www.paypal.com/ca/webapps/mpp/merchant-fees
 - Platforms overview: https://developer.paypal.com/docs/multiparty/
 - Seller onboarding: https://developer.paypal.com/docs/multiparty/seller-onboarding/
+
+**Helcim**
+
+- Programmatic revenue share: https://devdocs.helcim.com/docs/programmatic-revenue-share
+- Connected account registrations: https://devdocs.helcim.com/docs/connected-account-registrations
+- Pricing: https://www.helcim.com/pricing/
+
+**Moneris**
+
+- Merchant Lifecycle APIs: https://www.moneris.com/en/partners/partner-with-moneris/software-platforms/merchant-lifecycle-apis
+- API introduction: https://developer.moneris.com/moneris-api/docs/introduction
+
+**ValPay**
+
+- Home and FAQ: https://valpay.com/
+- Pricing: https://valpay.com/pricing
+- Developers and changelog: https://valpay.com/developers
 
 **CRA**
 
