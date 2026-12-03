@@ -4,6 +4,7 @@ import { useUserStore } from '@/lib/store/useUserStore'
 import { reportError } from '@/lib/utils/report-error'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useClearCart } from '@/features/cart/hooks'
+import { isPayoutsRequiredError, promptPayoutSetup } from '@/client/payments/payouts'
 import { Offer, OfferStatus, SubmitOfferPayload } from './types'
 
 const offersQk = (role: 'buyer' | 'seller') => ['offers', role] as const
@@ -111,6 +112,12 @@ export function useUpdateOfferStatus() {
     onError: (err, vars, ctx) => {
       if (ctx?.prevBuyer) qc.setQueryData(offersQk('buyer'), ctx.prevBuyer)
       if (ctx?.prevSeller) qc.setQueryData(offersQk('seller'), ctx.prevSeller)
+      // ITS-149 sale gate: expected, not a bug. Point the seller at payout setup.
+      if (isPayoutsRequiredError(err)) {
+        const isSeller = Boolean(ctx?.prevSeller?.some((o) => o.id === vars.offerId))
+        promptPayoutSetup(isSeller ? 'seller' : 'buyer')
+        return
+      }
       reportError({ context: 'useUpdateOfferStatus', error: err, metadata: { vars } })
     },
     onSettled: () => {

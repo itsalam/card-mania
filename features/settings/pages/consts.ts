@@ -15,6 +15,7 @@ import {
   Sun,
   SunMoon,
   UserPen,
+  Wallet,
 } from 'lucide-react-native'
 
 export const SETTINGS_SECTIONS: Record<string, SettingsLayoutSection> = {
@@ -65,6 +66,22 @@ export const SETTINGS_SECTIONS: Record<string, SettingsLayoutSection> = {
         route: '/(tabs)/profile/edit',
         page: {
           label: 'Profile Settings',
+          items: {},
+        },
+      },
+    },
+  },
+  selling: {
+    label: 'Selling',
+    items: {
+      payouts: {
+        key: 'payout-settings',
+        label: 'Payouts',
+        type: 'page',
+        Icon: Wallet,
+        route: '/(tabs)/profile/payouts',
+        page: {
+          label: 'Payouts',
           items: {},
         },
       },

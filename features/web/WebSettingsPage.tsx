@@ -5,7 +5,7 @@ import LocationPicker from '@/features/settings/components/location-picker'
 import { useUserStore } from '@/lib/store/useUserStore'
 import { useRouter } from 'expo-router'
 import type { LucideIcon } from 'lucide-react-native'
-import { LogOut, Monitor, Moon, Settings, Sun } from 'lucide-react-native'
+import { ChevronRight, LogOut, Monitor, Moon, Settings, Sun, Wallet } from 'lucide-react-native'
 import React, { ReactNode, useEffect, useState } from 'react'
 import { Pressable, ScrollView, View } from 'react-native'
 import { Colors } from 'react-native-ui-lib'
@@ -318,6 +318,24 @@ export default function WebSettingsPage() {
             <SettingsRow label="Currency" last>
               <CurrencyToggle />
             </SettingsRow>
+          </SectionCard>
+
+          {/* ── Selling (ITS-149) ── */}
+          <SectionCard label="Selling">
+            <Pressable
+              onPress={() => router.push('/settings/payouts')}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 10,
+                paddingHorizontal: 16,
+                paddingVertical: 11,
+              }}
+            >
+              <Wallet size={16} color={Colors.$iconDefault} />
+              <Text style={{ flex: 1, fontSize: 15, color: Colors.$textDefault }}>Payouts</Text>
+              <ChevronRight size={16} color={Colors.$iconNeutral} />
+            </Pressable>
           </SectionCard>
 
           {/* ── Account ── */}
