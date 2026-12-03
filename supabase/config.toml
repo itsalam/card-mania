@@ -518,3 +518,21 @@ entrypoint = "./functions/marketplace-feed-refresh/index.ts"
 enabled = true
 verify_jwt = false
 entrypoint = "./functions/ebay-deletion/index.ts"
+
+# ITS-149: seller payout onboarding (user-facing, JWT required).
+[functions.stripe-connect]
+enabled = true
+verify_jwt = true
+entrypoint = "./functions/stripe-connect/index.ts"
+
+# ITS-149: Stripe webhooks. Stripe signs requests (no JWT); verified with the signing secrets.
+[functions.stripe-webhook]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/stripe-webhook/index.ts"
+
+# ITS-149: service-only payout release (checked with isServiceRequest).
+[functions.stripe-payout-release]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/stripe-payout-release/index.ts"
