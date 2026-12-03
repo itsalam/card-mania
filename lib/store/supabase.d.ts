@@ -1743,6 +1743,28 @@ export type Database = {
         }
         Relationships: []
       }
+      platform_flags: {
+        Row: {
+          description: string | null
+          enabled: boolean
+          key: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          description?: string | null
+          enabled?: boolean
+          key: string
+          updated_at?: string
+        }
+        Update: {
+          description?: string | null
+          enabled?: boolean
+          key?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       price_cache: {
         Row: {
           data: NonNullable<Json>
@@ -2389,6 +2411,46 @@ export type Database = {
         }
         Relationships: []
       }
+      seller_payment_accounts: {
+        Row: {
+          created_at: string
+          details_submitted: boolean
+          disabled_reason: string | null
+          payouts_active: boolean
+          requirements_due: string[]
+          stripe_account_id: string
+          synced_at: string | null
+          transfers_active: boolean
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          details_submitted?: boolean
+          disabled_reason?: string | null
+          payouts_active?: boolean
+          requirements_due?: string[]
+          stripe_account_id: string
+          synced_at?: string | null
+          transfers_active?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          details_submitted?: boolean
+          disabled_reason?: string | null
+          payouts_active?: boolean
+          requirements_due?: string[]
+          stripe_account_id?: string
+          synced_at?: string | null
+          transfers_active?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       storefronts: {
         Row: {
           collection_ids: string[]
@@ -2429,6 +2491,34 @@ export type Database = {
           updated_at?: string
           user_id?: string
           whitelist_user_ids?: string[]
+        }
+        Relationships: []
+      }
+      stripe_events: {
+        Row: {
+          account: string | null
+          error: string | null
+          id: string
+          processed_at: string | null
+          received_at: string
+          type: string
+        }
+        ComputedFields: never
+        Insert: {
+          account?: string | null
+          error?: string | null
+          id: string
+          processed_at?: string | null
+          received_at?: string
+          type: string
+        }
+        Update: {
+          account?: string | null
+          error?: string | null
+          id?: string
+          processed_at?: string | null
+          received_at?: string
+          type?: string
         }
         Relationships: []
       }
@@ -2583,7 +2673,14 @@ export type Database = {
           holds_stock: boolean
           id: string
           offer_id: string
+          paid_at: string | null
+          payout_released_at: string | null
+          payout_status: string
+          seller_amount_cents: number | null
           status: string
+          stripe_payment_intent_id: string | null
+          stripe_payout_id: string | null
+          stripe_transfer_id: string | null
           transferred_at: string | null
           updated_at: string | null
         }
@@ -2594,7 +2691,14 @@ export type Database = {
           holds_stock?: boolean
           id?: string
           offer_id: string
+          paid_at?: string | null
+          payout_released_at?: string | null
+          payout_status?: string
+          seller_amount_cents?: number | null
           status?: string
+          stripe_payment_intent_id?: string | null
+          stripe_payout_id?: string | null
+          stripe_transfer_id?: string | null
           transferred_at?: string | null
           updated_at?: string | null
         }
@@ -2604,7 +2708,14 @@ export type Database = {
           holds_stock?: boolean
           id?: string
           offer_id?: string
+          paid_at?: string | null
+          payout_released_at?: string | null
+          payout_status?: string
+          seller_amount_cents?: number | null
           status?: string
+          stripe_payment_intent_id?: string | null
+          stripe_payout_id?: string | null
+          stripe_transfer_id?: string | null
           transferred_at?: string | null
           updated_at?: string | null
         }
@@ -3208,7 +3319,14 @@ export type Database = {
           holds_stock: boolean
           id: string
           offer_id: string
+          paid_at: string | null
+          payout_released_at: string | null
+          payout_status: string
+          seller_amount_cents: number | null
           status: string
+          stripe_payment_intent_id: string | null
+          stripe_payout_id: string | null
+          stripe_transfer_id: string | null
           transferred_at: string | null
           updated_at: string | null
         }
@@ -3330,7 +3448,14 @@ export type Database = {
           holds_stock: boolean
           id: string
           offer_id: string
+          paid_at: string | null
+          payout_released_at: string | null
+          payout_status: string
+          seller_amount_cents: number | null
           status: string
+          stripe_payment_intent_id: string | null
+          stripe_payout_id: string | null
+          stripe_transfer_id: string | null
           transferred_at: string | null
           updated_at: string | null
         }
@@ -3639,7 +3764,14 @@ export type Database = {
           holds_stock: boolean
           id: string
           offer_id: string
+          paid_at: string | null
+          payout_released_at: string | null
+          payout_status: string
+          seller_amount_cents: number | null
           status: string
+          stripe_payment_intent_id: string | null
+          stripe_payout_id: string | null
+          stripe_transfer_id: string | null
           transferred_at: string | null
           updated_at: string | null
         }
@@ -3759,7 +3891,14 @@ export type Database = {
           holds_stock: boolean
           id: string
           offer_id: string
+          paid_at: string | null
+          payout_released_at: string | null
+          payout_status: string
+          seller_amount_cents: number | null
           status: string
+          stripe_payment_intent_id: string | null
+          stripe_payout_id: string | null
+          stripe_transfer_id: string | null
           transferred_at: string | null
           updated_at: string | null
         }
@@ -4162,7 +4301,14 @@ export type Database = {
           holds_stock: boolean
           id: string
           offer_id: string
+          paid_at: string | null
+          payout_released_at: string | null
+          payout_status: string
+          seller_amount_cents: number | null
           status: string
+          stripe_payment_intent_id: string | null
+          stripe_payout_id: string | null
+          stripe_transfer_id: string | null
           transferred_at: string | null
           updated_at: string | null
         }
@@ -4200,6 +4346,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string
       }
+      platform_flag: { Args: { p_key: string }; Returns: boolean }
       portfolio_gain: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -4319,6 +4466,7 @@ export type Database = {
           snippet: string
         }[]
       }
+      seller_payouts_ready: { Args: { p_user_id: string }; Returns: boolean }
       set_asking_price: {
         Args: { p_asking_price_cents: number; p_item_id: string }
         Returns: {
@@ -4386,7 +4534,14 @@ export type Database = {
           holds_stock: boolean
           id: string
           offer_id: string
+          paid_at: string | null
+          payout_released_at: string | null
+          payout_status: string
+          seller_amount_cents: number | null
           status: string
+          stripe_payment_intent_id: string | null
+          stripe_payout_id: string | null
+          stripe_transfer_id: string | null
           transferred_at: string | null
           updated_at: string | null
         }
