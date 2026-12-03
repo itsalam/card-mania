@@ -3,6 +3,7 @@ import React from 'react'
 import { View } from 'react-native'
 import { useAvailableNowSection } from './cards/AvailableNow'
 import { useCollectionsPreviewSection } from './cards/CollectionsPreview'
+import { usePayoutSetupSection } from './cards/PayoutSetupCard'
 import { usePromosSection } from './cards/Promos'
 import { useSuggestedSellersSection } from './cards/SuggestedSellers'
 
@@ -27,6 +28,8 @@ export function useFeedSections() {
   const collections = useCollectionsPreviewSection(configByKey.get('collections'))
   const suggestedSellers = useSuggestedSellersSection(configByKey.get('suggested_sellers'))
   const promos = usePromosSection(configByKey.get('promos'))
+  // Not admin-configurable: an account task for sellers, always first when it shows (ITS-149).
+  const payoutSetup = usePayoutSetupSection()
 
   const sectionsByKey: Record<
     string,
@@ -40,6 +43,8 @@ export function useFeedSections() {
 
   const children: React.ReactNode[] = []
   const stickyHeaderIndices: number[] = []
+
+  if (payoutSetup.body) children.push(<View key="payout-setup-body">{payoutSetup.body}</View>)
 
   for (const key of keys) {
     const section = sectionsByKey[key]
