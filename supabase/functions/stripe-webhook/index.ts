@@ -5,8 +5,9 @@
 // events from the platform (ITS-208). Each endpoint has its own signing secret, so we accept
 // either: STRIPE_WEBHOOK_SECRET and STRIPE_CONNECT_WEBHOOK_SECRET.
 //
-// Events can arrive out of order and more than once, so every handler re-reads state or
-// writes idempotently, and processed event ids are recorded in public.stripe_events.
+// Events can arrive out of order and more than once, so handlers (handle.ts) read current
+// state from Stripe instead of trusting the payload, and processed event ids are recorded in
+// public.stripe_events.
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts'
 import {
   ACCOUNT_INCLUDES,
@@ -17,6 +18,7 @@ import {
 } from '@stripe'
 import { json } from '@utils'
 import { createClient } from 'npm:@supabase/supabase-js'
+import { Deps, handleEvent, StripeEvent } from './handle.ts'
 
 const admin = createClient(
   Deno.env.get('SUPABASE_URL')!,
@@ -28,60 +30,50 @@ const secrets = [
   Deno.env.get('STRIPE_CONNECT_WEBHOOK_SECRET'),
 ].filter((s): s is string => Boolean(s))
 
-type StripeEvent = {
-  id: string
-  type: string
-  account?: string | null
-  data?: { object?: Record<string, unknown> }
-  // v2 thin events
-  related_object?: { id?: string; type?: string } | null
-}
+const deps: Deps = {
+  async syncAccount(accountId) {
+    const { data: row } = await admin
+      .from('seller_payment_accounts')
+      .select('user_id')
+      .eq('stripe_account_id', accountId)
+      .maybeSingle()
+    if (!row) return // not one of ours (e.g. accounts created by hand in the Dashboard)
 
-async function syncAccount(accountId: string) {
-  const { data: row } = await admin
-    .from('seller_payment_accounts')
-    .select('user_id')
-    .eq('stripe_account_id', accountId)
-    .maybeSingle()
-  if (!row) return // not one of ours (e.g. accounts created by hand in the Dashboard)
-
-  const account = await stripeFromEnv().v2<V2Account>('GET', `core/accounts/${accountId}`, {
-    include: ACCOUNT_INCLUDES,
-  })
-  const { error } = await admin
-    .from('seller_payment_accounts')
-    .update({ ...accountStatus(account), synced_at: new Date().toISOString() })
-    .eq('stripe_account_id', accountId)
-  if (error) throw error
-}
-
-const PAYOUT_STATUS: Record<string, string> = {
-  'payout.paid': 'paid',
-  'payout.failed': 'failed',
-  'payout.canceled': 'canceled',
-}
-
-async function handle(event: StripeEvent) {
-  const obj = event.data?.object ?? {}
-
-  if (event.type === 'account.updated' || event.type.startsWith('v2.core.account')) {
-    const id =
-      (obj.id as string | undefined) ?? event.related_object?.id ?? event.account ?? undefined
-    if (id) await syncAccount(id)
-    return
-  }
-
-  if (event.type in PAYOUT_STATUS) {
-    const payoutId = obj.id as string
-    // Only payouts we released are tied to a transaction; others are ignored.
+    const account = await stripeFromEnv().v2<V2Account>('GET', `core/accounts/${accountId}`, {
+      include: ACCOUNT_INCLUDES,
+    })
     const { error } = await admin
+      .from('seller_payment_accounts')
+      .update({ ...accountStatus(account), synced_at: new Date().toISOString() })
+      .eq('stripe_account_id', accountId)
+    if (error) throw error
+  },
+
+  async isTrackedPayout(payoutId) {
+    const { count, error } = await admin
       .from('transactions')
-      .update({ payout_status: PAYOUT_STATUS[event.type] })
+      .select('id', { count: 'exact', head: true })
       .eq('stripe_payout_id', payoutId)
     if (error) throw error
-    return
-  }
-  // Other events are acknowledged and recorded; ITS-148/152 add their handlers.
+    return (count ?? 0) > 0
+  },
+
+  fetchPayout(payoutId, account) {
+    return stripeFromEnv().v1<{ id: string; status: string }>(
+      'GET',
+      `payouts/${payoutId}`,
+      {},
+      { stripeAccount: account }
+    )
+  },
+
+  async setPayoutStatus(payoutId, status) {
+    const { error } = await admin
+      .from('transactions')
+      .update({ payout_status: status })
+      .eq('stripe_payout_id', payoutId)
+    if (error) throw error
+  },
 }
 
 Deno.serve(async (req) => {
@@ -116,7 +108,7 @@ Deno.serve(async (req) => {
   }
 
   try {
-    await handle(event)
+    await handleEvent(event, deps)
     await admin
       .from('stripe_events')
       .update({ processed_at: new Date().toISOString(), error: null })

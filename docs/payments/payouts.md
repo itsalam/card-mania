@@ -11,7 +11,7 @@ Sellers get paid through **Stripe Connect**. Each seller has an Accounts v2 reci
 | `transactions.payout_*`, `paid_at`, `seller_amount_cents`, `stripe_*`                      | Payout state for each sale: `none → held → pending → paid / failed / canceled`. ITS-148 sets `held` when the buyer pays.                                                                                                                     |
 | `platform_flags.require_seller_payouts`                                                    | **The sale gate.** When it's on, a transaction can't be created (accepted offer / Buy Now) until the seller's payouts are active (`SELLER_PAYOUTS_REQUIRED`). It ships **off** because there's no payment step yet. Turn it on with ITS-148. |
 | `stripe-connect` (user, JWT)                                                               | `onboard` creates the account if needed and returns a hosted onboarding link. `status` re-reads Stripe and syncs the row. `dashboard` returns a login link to the seller's Express dashboard.                                                |
-| `stripe-webhook` (Stripe-signed)                                                           | Handles `account.updated`, which syncs the seller row, and `payout.paid/failed/canceled`, which update the transaction. Every event is recorded in `stripe_events`.                                                                          |
+| `stripe-webhook` (Stripe-signed)                                                           | Handles `account.updated`, which syncs the seller row, and `payout.*`, which sets the transaction to the payout's current status in Stripe. Event logic is in `handle.ts`. Every event is recorded in `stripe_events`.                       |
 | `stripe-payout-release` (service key only)                                                 | Pays out one transaction's `seller_amount_cents` once the funds are available. It's idempotent: one payout per transaction. Called by the order chain (ITS-152).                                                                             |
 | `admin.payouts_nearing_hold_limit()`                                                       | For Retool: held payouts more than 75 days old. Stripe pays out held funds itself at **90 days**.                                                                                                                                            |
 | App: Settings → Selling → **Payouts** (`/(tabs)/profile/payouts`, web `/settings/payouts`) | Shows the status and has a button to set up or continue onboarding, or to open the dashboard. Stripe returns sellers to `https://cardmania.info/settings/payouts?status=return`. `?status=refresh` creates a new link.                       |
@@ -22,7 +22,9 @@ Sellers get paid through **Stripe Connect**. Each seller has an Accounts v2 reci
 - **Terms of Service:** the seller has to accept Stripe's ToS themselves, so the platform can't attest on their behalf.
 - **Payout schedule:** sellers' payouts are set to `manual`, so funds wait in their Stripe balance until we release them.
 - **Fund availability:** sale funds become _available_ after Stripe's settlement delay. Until then, release returns `funds_not_available`, and the caller should retry later.
-- **Event order:** events arrive out of order. Handlers re-read state rather than trusting event order.
+- **Event order:** events arrive late, out of order and more than once. Handlers re-read the object from Stripe and write its current state, never the state the event names (ITS-220). A payout can go `paid` → `failed`, so a late `payout.paid` must not overwrite `failed`.
+- **Payouts we didn't release** (no transaction has that `stripe_payout_id`, e.g. Stripe's own 90-day payout) are acknowledged without calling Stripe.
+- **Account events are listed by name** (`ACCOUNT_EVENTS` in `handle.ts`); a prefix match would also catch `v2.core.account_link.returned`.
 - **API version:** v2 endpoints need a `Stripe-Version` header. It's pinned in `_shared/stripe.ts` (`STRIPE_API_VERSION`).
 
 ## Setup per environment
@@ -38,7 +40,7 @@ Edge function secrets (`supabase secrets set …` for staging, `supabase/functio
 
 Stripe Dashboard → Developers → Webhooks. Point both endpoints at `https://<project>.supabase.co/functions/v1/stripe-webhook`:
 
-- **Connect endpoint:** `account.updated`, `payout.paid`, `payout.failed`, `payout.canceled`
+- **Connect endpoint:** `account.updated`, `payout.paid`, `payout.failed`, `payout.canceled` (optionally `payout.updated`, which also moves `in_transit` payouts to `pending`). Snapshot payload; thin events are a post-beta follow-up (ITS-221).
 - **Platform endpoint:** none needed for ITS-149. ITS-148/152 add payment and dispute events.
 
 ### Local testing
@@ -47,7 +49,7 @@ Stripe Dashboard → Developers → Webhooks. Point both endpoints at `https://<
 supabase functions serve --env-file supabase/functions/.env.local
 stripe listen --forward-to http://127.0.0.1:54321/functions/v1/stripe-webhook \
   --forward-connect-to http://127.0.0.1:54321/functions/v1/stripe-webhook \
-  --events account.updated,payout.paid,payout.failed,payout.canceled
+  --events account.updated,payout.paid,payout.failed,payout.canceled,payout.updated
 # put the printed whsec_… in supabase/functions/.env.local as STRIPE_WEBHOOK_SECRET
 ```
 
