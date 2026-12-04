@@ -1,4 +1,5 @@
 // app/(tabs)/_layout.tsx (or wherever your TabLayout lives)
+import { sheetSafeAreaLayout } from '@/lib/navigation/sheet-safe-area'
 import { Stack } from 'expo-router'
 import React from 'react'
 import { Platform } from 'react-native'
@@ -12,7 +13,7 @@ import { Platform } from 'react-native'
 
 export default function TabLayout() {
   return (
-    <Stack initialRouteName="index">
+    <Stack initialRouteName="index" screenLayout={sheetSafeAreaLayout}>
       <Stack.Screen name="index" options={{ headerShown: false }} />
       <Stack.Screen
         name="settings"

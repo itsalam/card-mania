@@ -13,6 +13,7 @@ import * as Sentry from '@sentry/react-native'
 import { isRunningInExpoGo } from 'expo'
 import Constants from 'expo-constants'
 import { useNavigationContainerRef } from 'expo-router'
+import { sheetSafeAreaLayout } from '@/lib/navigation/sheet-safe-area'
 import React from 'react'
 import { Platform } from 'react-native'
 import 'react-native-get-random-values'
@@ -71,6 +72,7 @@ export default Sentry.wrap(function RootLayout() {
   return (
     <Providers>
       <Stack
+        screenLayout={sheetSafeAreaLayout}
         screenOptions={{
           headerShown: false,
           animation: 'fade',
