@@ -9,6 +9,7 @@ import {
   useSendTransactionMessage,
   useTransactionMessageRealtime,
 } from '@/client/transactions/messages'
+import { ShippingAddressSection } from '@/features/transactions/shipping-address'
 import { Button } from '@/components/ui/button'
 import { Text } from '@/components/ui/text/base-text'
 import { formatPrice } from '@/components/utils'
@@ -183,6 +184,18 @@ export default function WebTransactionDetailPage() {
                       {formatPrice(transaction.offer?.total_amount ?? 0)}
                     </Text>
                   </View>
+                </View>
+              </SectionCard>
+
+              {/* Shipping address (ITS-151): web buyers had no way to give one before */}
+              <SectionCard label="Shipping address">
+                <View style={{ marginHorizontal: -16 }}>
+                  <ShippingAddressSection
+                    offerId={transaction.offer_id}
+                    isBuyer={transaction.offer.buyer_id === userId}
+                    confirmedAddress={transaction.buyer_shipping_address}
+                    canEdit={transaction.status === 'pending'}
+                  />
                 </View>
               </SectionCard>
 

@@ -1,28 +1,14 @@
-import { ShippingAddress } from '@/client/transactions/types'
+import { useSavedAddresses } from '@/client/addresses'
 import { TextField } from '@/components/ui/input/base-input'
 import { Text } from '@/components/ui/text/base-text'
 import LocationPicker from '@/features/settings/components/location-picker'
 import { useUserStore } from '@/lib/store/useUserStore'
 import { useRouter } from 'expo-router'
-import { ChevronLeft, MapPin, Star, TrendingUp } from 'lucide-react-native'
+import { ChevronLeft, ChevronRight, MapPin, Star, Truck, TrendingUp } from 'lucide-react-native'
 import { useState } from 'react'
 import { ScrollView, TouchableOpacity, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Colors } from 'react-native-ui-lib'
-
-function parseAddress(raw: unknown): ShippingAddress | null {
-  if (!raw || typeof raw !== 'object') return null
-  const r = raw as Record<string, unknown>
-  if (typeof r.street !== 'string' || typeof r.city !== 'string') return null
-  return {
-    street: r.street,
-    apt: typeof r.apt === 'string' ? r.apt : undefined,
-    city: r.city,
-    state: typeof r.state === 'string' ? r.state : '',
-    postal_code: typeof r.postal_code === 'string' ? r.postal_code : '',
-    country: typeof r.country === 'string' ? r.country : '',
-  }
-}
 
 function SectionLabel({ children }: { children: string }) {
   return (
@@ -81,10 +67,8 @@ export function EditProfilePage() {
   const [bio, setBio] = useState(profile?.bio ?? '')
   const [isHobbyist, setIsHobbyist] = useState(profile?.is_hobbyiest ?? false)
   const [isTrader, setIsTrader] = useState(profile?.is_seller ?? false)
-  const empty: ShippingAddress = { street: '', city: '', state: '', postal_code: '', country: '' }
-  const [address, setAddress] = useState<ShippingAddress>(
-    parseAddress(profile?.shipping_address) ?? empty
-  )
+  const { data: addresses } = useSavedAddresses()
+  const defaultAddress = addresses?.find((a) => a.is_default)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -96,14 +80,12 @@ export function EditProfilePage() {
       return setError('Handle may only contain lowercase letters, numbers, and underscores.')
     setSaving(true)
     try {
-      const addrToSave = address.street.trim() ? (address as any) : null
       await updateProfile({
         display_name: displayName.trim(),
         username: username.trim().toLowerCase(),
         bio: bio.trim() || null,
         is_hobbyiest: isHobbyist,
         is_seller: isTrader,
-        shipping_address: addrToSave,
       })
       router.back()
     } catch (err: any) {
@@ -229,67 +211,34 @@ export function EditProfilePage() {
           </LocationPicker>
         </View>
 
-        {/* Shipping address */}
+        {/* Shipping addresses live on their own private screen (ITS-151) */}
         <SectionLabel>Shipping Address</SectionLabel>
-        <Text variant="small" style={{ color: Colors.$textNeutralLight, marginBottom: 4 }}>
-          Used to pre-fill your address when confirming trades.
-        </Text>
-        <TextField
-          placeholder="Street address"
-          value={address.street}
-          onChangeText={(v) => setAddress((a) => ({ ...a, street: v }))}
-          autoCapitalize="words"
-          floatingPlaceholder
-        />
-        <TextField
-          placeholder="Apt / Suite (optional)"
-          value={address.apt ?? ''}
-          onChangeText={(v) => setAddress((a) => ({ ...a, apt: v }))}
-          autoCapitalize="words"
-          floatingPlaceholder
-        />
-        <View style={{ flexDirection: 'row', gap: 12 }}>
-          <View style={{ flex: 2 }}>
-            <TextField
-              placeholder="City"
-              value={address.city}
-              onChangeText={(v) => setAddress((a) => ({ ...a, city: v }))}
-              autoCapitalize="words"
-              floatingPlaceholder
-            />
-          </View>
+        <TouchableOpacity
+          onPress={() => router.push('/(tabs)/profile/addresses')}
+          accessibilityRole="button"
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 10,
+            padding: 12,
+            borderRadius: 10,
+            borderWidth: 1,
+            borderColor: Colors.rgba(Colors.$outlineNeutral, 0.4),
+          }}
+        >
+          <Truck size={18} color={Colors.$iconNeutral} />
           <View style={{ flex: 1 }}>
-            <TextField
-              placeholder="State"
-              value={address.state}
-              onChangeText={(v) => setAddress((a) => ({ ...a, state: v }))}
-              autoCapitalize="characters"
-              autoCorrect={false}
-              floatingPlaceholder
-            />
+            <Text>
+              {defaultAddress
+                ? `${defaultAddress.line1}, ${defaultAddress.city}`
+                : 'Add a shipping address'}
+            </Text>
+            <Text variant="small" style={{ color: Colors.$textNeutralLight }}>
+              Private. Only shared with a seller for an order.
+            </Text>
           </View>
-        </View>
-        <View style={{ flexDirection: 'row', gap: 12 }}>
-          <View style={{ flex: 1 }}>
-            <TextField
-              placeholder="ZIP / Postal"
-              value={address.postal_code}
-              onChangeText={(v) => setAddress((a) => ({ ...a, postal_code: v }))}
-              autoCorrect={false}
-              keyboardType="numbers-and-punctuation"
-              floatingPlaceholder
-            />
-          </View>
-          <View style={{ flex: 2 }}>
-            <TextField
-              placeholder="Country"
-              value={address.country}
-              onChangeText={(v) => setAddress((a) => ({ ...a, country: v }))}
-              autoCapitalize="words"
-              floatingPlaceholder
-            />
-          </View>
-        </View>
+          <ChevronRight size={18} color={Colors.$iconNeutral} />
+        </TouchableOpacity>
 
         {error ? (
           <Text style={{ color: Colors.$textDanger, fontSize: 14, textAlign: 'center' }}>

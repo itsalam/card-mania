@@ -1,7 +1,14 @@
-import { ShippingAddress } from '@/client/transactions/types'
+import {
+  AddressDraft,
+  DraftErrors,
+  emptyDraft,
+  useSaveAddress,
+  validateDraft,
+} from '@/client/addresses'
 import { TextField } from '@/components/ui/input/base-input'
 import { Spinner } from '@/components/ui/spinner'
 import { Text } from '@/components/ui/text/base-text'
+import { AddressForm } from '@/features/addresses/AddressForm'
 import { useOnboardingStore } from '@/features/onboarding/OnboardingProvider'
 import LocationPicker from '@/features/settings/components/location-picker'
 import { PasswordStrengthGauge } from '@/features/splash/PasswordStrengthGauge'
@@ -111,13 +118,9 @@ export function ProfileSetupWizard() {
   const [bio, setBio] = useState(profile?.bio ?? '')
   const [isHobbyist, setIsHobbyist] = useState(profile?.is_hobbyiest ?? false)
   const [isTrader, setIsTrader] = useState(profile?.is_seller ?? false)
-  const [address, setAddress] = useState<ShippingAddress>({
-    street: '',
-    city: '',
-    state: '',
-    postal_code: '',
-    country: '',
-  })
+  const [address, setAddress] = useState<AddressDraft>(emptyDraft())
+  const [addrErrors, setAddrErrors] = useState<DraftErrors>({})
+  const saveAddress = useSaveAddress()
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -163,18 +166,31 @@ export function ProfileSetupWizard() {
     navigateTo(Math.max(step - 1, startStep))
   }
 
-  const handleFinish = async () => {
+  // The address step is optional: an untouched form is skipped, a started one must be valid.
+  // It's saved to the user's addresses (ITS-151), not the public profile.
+  const handleFinish = async (skipAddress = false) => {
+    const draft = {
+      ...address,
+      recipient_name: address.recipient_name.trim() || displayName.trim(),
+    }
+    const wantsAddress = !skipAddress && draft.line1.trim().length > 0
+    if (wantsAddress) {
+      const errs = validateDraft(draft)
+      setAddrErrors(errs)
+      if (Object.keys(errs).length) {
+        return setError('Check the shipping address, or clear the street to skip it.')
+      }
+    }
     setSaving(true)
     try {
-      const addrToSave = address.street.trim() ? (address as any) : null
       await updateProfile({
         display_name: displayName.trim(),
         username: username.trim().toLowerCase(),
         bio: bio.trim() || null,
         is_hobbyiest: isHobbyist,
         is_seller: isTrader,
-        shipping_address: addrToSave,
       })
+      if (wantsAddress) await saveAddress.mutateAsync({ draft })
       await setProfileSetupComplete(true)
       startTour()
     } catch (err: any) {
@@ -185,7 +201,7 @@ export function ProfileSetupWizard() {
 
   const handleSkip = () => {
     if (step === TOTAL_STEPS - 1) {
-      handleFinish()
+      handleFinish(true)
     } else {
       setError(null)
       navigateTo(step + 1)
@@ -435,68 +451,11 @@ export function ProfileSetupWizard() {
               <Text style={{ color: Colors.$textNeutral, lineHeight: 22 }}>
                 Pre-filled when you confirm a trade. You can update this before shipping.
               </Text>
-              <TextField
-                placeholder="Street address"
-                value={address.street}
-                onChangeText={(v) => setAddress((a) => ({ ...a, street: v }))}
-                autoCapitalize="words"
-                floatingPlaceholder
-                containerStyle={fieldStyle}
+              <AddressForm
+                value={{ ...address, recipient_name: address.recipient_name || displayName }}
+                onChange={setAddress}
+                errors={addrErrors}
               />
-              <TextField
-                placeholder="Apt / Suite (optional)"
-                value={address.apt ?? ''}
-                onChangeText={(v) => setAddress((a) => ({ ...a, apt: v }))}
-                autoCapitalize="words"
-                floatingPlaceholder
-                containerStyle={fieldStyle}
-              />
-              <View style={{ flexDirection: 'row', gap: 10 }}>
-                <View style={{ flex: 2 }}>
-                  <TextField
-                    placeholder="City"
-                    value={address.city}
-                    onChangeText={(v) => setAddress((a) => ({ ...a, city: v }))}
-                    autoCapitalize="words"
-                    floatingPlaceholder
-                    containerStyle={fieldStyle}
-                  />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <TextField
-                    placeholder="State"
-                    value={address.state}
-                    onChangeText={(v) => setAddress((a) => ({ ...a, state: v }))}
-                    autoCapitalize="characters"
-                    autoCorrect={false}
-                    floatingPlaceholder
-                    containerStyle={fieldStyle}
-                  />
-                </View>
-              </View>
-              <View style={{ flexDirection: 'row', gap: 10 }}>
-                <View style={{ flex: 1 }}>
-                  <TextField
-                    placeholder="ZIP / Postal"
-                    value={address.postal_code}
-                    onChangeText={(v) => setAddress((a) => ({ ...a, postal_code: v }))}
-                    autoCorrect={false}
-                    keyboardType="numbers-and-punctuation"
-                    floatingPlaceholder
-                    containerStyle={fieldStyle}
-                  />
-                </View>
-                <View style={{ flex: 2 }}>
-                  <TextField
-                    placeholder="Country"
-                    value={address.country}
-                    onChangeText={(v) => setAddress((a) => ({ ...a, country: v }))}
-                    autoCapitalize="words"
-                    floatingPlaceholder
-                    containerStyle={fieldStyle}
-                  />
-                </View>
-              </View>
             </>
           )}
 
@@ -541,7 +500,7 @@ export function ProfileSetupWizard() {
               </Pressable>
             )}
             <Pressable
-              onPress={step < TOTAL_STEPS - 1 ? handleNext : handleFinish}
+              onPress={step < TOTAL_STEPS - 1 ? handleNext : () => handleFinish()}
               disabled={saving}
               style={{
                 paddingHorizontal: 20,
