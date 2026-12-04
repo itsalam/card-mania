@@ -2451,6 +2451,59 @@ export type Database = {
         }
         Relationships: []
       }
+      shipping_addresses: {
+        Row: {
+          city: string
+          country: string
+          created_at: string
+          id: string
+          is_default: boolean
+          label: string | null
+          line1: string
+          line2: string | null
+          phone: string | null
+          postal_code: string
+          province: string
+          recipient_name: string
+          updated_at: string
+          user_id: string
+          shipping_address_snapshot: Json | null
+        }
+        ComputedFields: 'shipping_address_snapshot'
+        Insert: {
+          city: string
+          country?: string
+          created_at?: string
+          id?: string
+          is_default?: boolean
+          label?: string | null
+          line1: string
+          line2?: string | null
+          phone?: string | null
+          postal_code: string
+          province: string
+          recipient_name: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          city?: string
+          country?: string
+          created_at?: string
+          id?: string
+          is_default?: boolean
+          label?: string | null
+          line1?: string
+          line2?: string | null
+          phone?: string | null
+          postal_code?: string
+          province?: string
+          recipient_name?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       storefronts: {
         Row: {
           collection_ids: string[]
@@ -3267,6 +3320,10 @@ export type Database = {
         Returns: string
       }
       _drop_mirrors: { Args: { p_src_id: string }; Returns: undefined }
+      _import_legacy_shipping_address: {
+        Args: { p_address: Json; p_name: string; p_user_id: string }
+        Returns: boolean
+      }
       _insert_mirror: {
         Args: {
           p_src: Omit<
@@ -3499,6 +3556,7 @@ export type Database = {
           last_seen: string
         }[]
       }
+      ca_province_code: { Args: { p: string }; Returns: string }
       cancel_offer: {
         Args: { p_offer_id: string }
         Returns: {
@@ -4340,6 +4398,7 @@ export type Database = {
           variant_name: string
         }[]
       }
+      normalize_ca_postal_code: { Args: { p: string }; Returns: string }
       normalize_grade_key: { Args: { p_key: string }; Returns: string }
       normalize_grades_prices: { Args: { p: Json }; Returns: Json }
       offer_response_window: {
@@ -4551,6 +4610,41 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      set_transaction_shipping_address_from_saved: {
+        Args: { p_address_id: string; p_offer_id: string }
+        Returns: {
+          buyer_shipping_address: Json | null
+          created_at: string | null
+          holds_stock: boolean
+          id: string
+          offer_id: string
+          paid_at: string | null
+          payout_released_at: string | null
+          payout_status: string
+          seller_amount_cents: number | null
+          status: string
+          stripe_payment_intent_id: string | null
+          stripe_payout_id: string | null
+          stripe_transfer_id: string | null
+          transferred_at: string | null
+          updated_at: string | null
+        }
+        SetofOptions: {
+          from: '*'
+          to: 'transactions'
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      shipping_address_snapshot: {
+        Args: {
+          a: Omit<
+            Database['public']['Tables']['shipping_addresses']['Row'],
+            Database['public']['Tables']['shipping_addresses']['ComputedFields']
+          >
+        }
+        Returns: Json
       }
       show_limit: { Args: Record<PropertyKey, never>; Returns: number }
       show_trgm: { Args: { '': string }; Returns: string[] }
