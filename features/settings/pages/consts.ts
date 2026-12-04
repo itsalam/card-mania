@@ -15,6 +15,7 @@ import {
   Sun,
   SunMoon,
   UserPen,
+  Truck,
   Wallet,
 } from 'lucide-react-native'
 
@@ -66,6 +67,22 @@ export const SETTINGS_SECTIONS: Record<string, SettingsLayoutSection> = {
         route: '/(tabs)/profile/edit',
         page: {
           label: 'Profile Settings',
+          items: {},
+        },
+      },
+    },
+  },
+  buying: {
+    label: 'Buying',
+    items: {
+      addresses: {
+        key: 'shipping-addresses',
+        label: 'Shipping Addresses',
+        type: 'page',
+        Icon: Truck,
+        route: '/(tabs)/profile/addresses',
+        page: {
+          label: 'Shipping Addresses',
           items: {},
         },
       },
