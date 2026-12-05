@@ -1,0 +1,47 @@
+// Pure helpers for posts (ITS-157), kept free of React Native imports so jest can load them.
+
+export const POSTS_BUCKET = 'images'
+export const MAX_POST_PHOTOS = 10
+export const MAX_CAPTION_LENGTH = 2200
+
+/** Longest side of an uploaded post photo, in pixels. */
+export const POST_PHOTO_MAX_SIDE = 1440
+
+/** Instagram's limits: photos display between 4:5 (portrait) and 1.91:1 (landscape). */
+export const MIN_POST_ASPECT = 4 / 5
+export const MAX_POST_ASPECT = 1.91
+
+/** The aspect ratio (w/h) a post shows its photos at: the first photo's, kept within limits. */
+export function postAspectRatio(image?: { width?: number | null; height?: number | null }) {
+  if (!image?.width || !image?.height) return 1
+  return Math.min(MAX_POST_ASPECT, Math.max(MIN_POST_ASPECT, image.width / image.height))
+}
+
+/** Size to resize a photo to so its longest side is at most `maxSide`; null if it's already small. */
+export function fitWithin(width: number, height: number, maxSide = POST_PHOTO_MAX_SIDE) {
+  const longest = Math.max(width, height)
+  if (!longest || longest <= maxSide) return null
+  const scale = maxSide / longest
+  return { width: Math.round(width * scale), height: Math.round(height * scale) }
+}
+
+/** "now", "5m", "3h", "2d", "4w", then a short date: the compact age social feeds use. */
+export function postAge(iso: string, now = new Date()) {
+  const then = new Date(iso)
+  const seconds = Math.max(0, (now.getTime() - then.getTime()) / 1000)
+  if (seconds < 60) return 'now'
+  if (seconds < 3600) return `${Math.floor(seconds / 60)}m`
+  if (seconds < 86400) return `${Math.floor(seconds / 3600)}h`
+  if (seconds < 7 * 86400) return `${Math.floor(seconds / 86400)}d`
+  if (seconds < 5 * 7 * 86400) return `${Math.floor(seconds / (7 * 86400))}w`
+  return then.toLocaleDateString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    ...(then.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}),
+  })
+}
+
+/** "$12" or "$12.50" from cents. */
+export function formatCents(cents: number) {
+  return `$${(cents / 100).toFixed(cents % 100 === 0 ? 0 : 2)}`
+}
