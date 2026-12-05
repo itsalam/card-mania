@@ -14,6 +14,10 @@ describe('getTransactionActions', () => {
     ['pending', false, true, { markShipped: false, confirmReceipt: false, dispute: true }],
     ['shipped', true, true, { markShipped: false, confirmReceipt: false, dispute: true }],
     ['shipped', false, true, { markShipped: false, confirmReceipt: true, dispute: true }],
+    // ITS-227: the buyer can still confirm a delivered order; the seller has nothing to do.
+    ['delivered', true, false, null],
+    ['delivered', false, false, { markShipped: false, confirmReceipt: true, dispute: false }],
+    ['delivered', false, true, { markShipped: false, confirmReceipt: true, dispute: true }],
     ['completed', true, true, null],
     ['completed', false, true, null],
     ['disputed', true, true, null],

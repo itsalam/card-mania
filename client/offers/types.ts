@@ -11,7 +11,13 @@ export const OfferStatus = z.enum([
 ])
 export type OfferStatus = z.infer<typeof OfferStatus>
 
-export const TransactionStatus = z.enum(['pending', 'shipped', 'completed', 'disputed'])
+export const TransactionStatus = z.enum([
+  'pending',
+  'shipped',
+  'delivered',
+  'completed',
+  'disputed',
+])
 export type TransactionStatus = z.infer<typeof TransactionStatus>
 
 export const CardSnapshot = z.object({
@@ -65,6 +71,14 @@ export const Transaction = z.object({
   offer_id: z.string().uuid(),
   status: TransactionStatus,
   buyer_shipping_address: z.unknown().nullable().optional(),
+  // ITS-227: set by mark_transaction_shipped / _delivered / confirm_transaction_receipt.
+  carrier: z.string().nullable().optional(),
+  tracking_number: z.string().nullable().optional(),
+  tracking_url: z.string().nullable().optional(),
+  shipped_at: z.string().nullable().optional(),
+  delivered_at: z.string().nullable().optional(),
+  completed_at: z.string().nullable().optional(),
+  auto_confirm_at: z.string().nullable().optional(),
   created_at: z.string(),
   updated_at: z.string(),
 })

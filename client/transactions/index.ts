@@ -39,6 +39,7 @@ export function useUpdateTransactionStatus() {
       // completes the offer in the same transaction.
       const rpc = {
         shipped: 'mark_transaction_shipped',
+        delivered: 'mark_transaction_delivered',
         completed: 'confirm_transaction_receipt',
         disputed: 'dispute_transaction',
       } as const

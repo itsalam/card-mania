@@ -84,7 +84,7 @@ It's not recommended. Direct charges put refunds and chargebacks on the seller's
 
 ## How it maps onto our schema
 
-Today, `transactions` (`supabase/migrations/20260320000000_offers.sql`) is the order. It has `status ∈ pending, shipped, completed, disputed`, and status changes go through the RPCs in `20261123000000_its121_its122_offer_transaction_rpcs.sql`.
+Today, `transactions` (`supabase/migrations/20260320000000_offers.sql`) is the order. It has `status ∈ pending, shipped, delivered, completed, disputed`, and status changes go through RPCs (see `order-chain.md`).
 
 Sketch only. The migrations belong to ITS-148, ITS-149 and ITS-150.
 
