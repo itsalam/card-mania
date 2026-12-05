@@ -11,6 +11,9 @@ import { Colors } from 'react-native-ui-lib'
  * - `page`: the large left-aligned title of a top-level tab (Market, Offers, Notifications…).
  * - `screen`: the compact title between a back button and an optional action.
  *
+ * Centre the title only on modals and pushed stack screens (with a right-hand spacer the back
+ * button's width, so it sits in the true centre). Tab pages and views inline in a tab stay left.
+ *
  * iOS ignores `fontWeight` on custom fonts, so the weight comes from the font family's name.
  */
 export function HeaderTitle({
