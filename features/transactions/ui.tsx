@@ -25,6 +25,8 @@ const STEPS: { key: TransactionStatus; label: string }[] = [
 const STEP_INDEX: Record<string, number> = {
   pending: 0,
   shipped: 1,
+  // ITS-227: shown as Shipped until the timeline gets its Delivered step (ITS-225).
+  delivered: 1,
   completed: 2,
   disputed: -1,
 }
@@ -402,6 +404,7 @@ const tickStyles = StyleSheet.create({
 const STATUS_LABEL: Record<TransactionStatus, string> = {
   pending: 'Pending',
   shipped: 'Shipped',
+  delivered: 'Delivered',
   completed: 'Completed',
   disputed: 'Disputed',
 }
@@ -409,6 +412,7 @@ const STATUS_LABEL: Record<TransactionStatus, string> = {
 const STATUS_COLOR: Record<TransactionStatus, string> = {
   pending: Colors.$outlineWarning,
   shipped: Colors.$backgroundPrimaryHeavy,
+  delivered: Colors.$backgroundPrimaryHeavy,
   completed: Colors.$backgroundSuccessHeavy,
   disputed: '#EF4444',
 }

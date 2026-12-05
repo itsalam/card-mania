@@ -2668,8 +2668,12 @@ export type Database = {
       }
       transactions: {
         Row: {
+          auto_confirm_at: string | null
           buyer_shipping_address: Json | null
+          carrier: string | null
+          completed_at: string | null
           created_at: string | null
+          delivered_at: string | null
           holds_stock: boolean
           id: string
           offer_id: string
@@ -2677,17 +2681,24 @@ export type Database = {
           payout_released_at: string | null
           payout_status: string
           seller_amount_cents: number | null
+          shipped_at: string | null
           status: string
           stripe_payment_intent_id: string | null
           stripe_payout_id: string | null
           stripe_transfer_id: string | null
+          tracking_number: string | null
+          tracking_url: string | null
           transferred_at: string | null
           updated_at: string | null
         }
         ComputedFields: never
         Insert: {
+          auto_confirm_at?: string | null
           buyer_shipping_address?: Json | null
+          carrier?: string | null
+          completed_at?: string | null
           created_at?: string | null
+          delivered_at?: string | null
           holds_stock?: boolean
           id?: string
           offer_id: string
@@ -2695,16 +2706,23 @@ export type Database = {
           payout_released_at?: string | null
           payout_status?: string
           seller_amount_cents?: number | null
+          shipped_at?: string | null
           status?: string
           stripe_payment_intent_id?: string | null
           stripe_payout_id?: string | null
           stripe_transfer_id?: string | null
+          tracking_number?: string | null
+          tracking_url?: string | null
           transferred_at?: string | null
           updated_at?: string | null
         }
         Update: {
+          auto_confirm_at?: string | null
           buyer_shipping_address?: Json | null
+          carrier?: string | null
+          completed_at?: string | null
           created_at?: string | null
+          delivered_at?: string | null
           holds_stock?: boolean
           id?: string
           offer_id?: string
@@ -2712,10 +2730,13 @@ export type Database = {
           payout_released_at?: string | null
           payout_status?: string
           seller_amount_cents?: number | null
+          shipped_at?: string | null
           status?: string
           stripe_payment_intent_id?: string | null
           stripe_payout_id?: string | null
           stripe_transfer_id?: string | null
+          tracking_number?: string | null
+          tracking_url?: string | null
           transferred_at?: string | null
           updated_at?: string | null
         }
@@ -3314,8 +3335,12 @@ export type Database = {
           p_offer_id: string
         }
         Returns: {
+          auto_confirm_at: string | null
           buyer_shipping_address: Json | null
+          carrier: string | null
+          completed_at: string | null
           created_at: string | null
+          delivered_at: string | null
           holds_stock: boolean
           id: string
           offer_id: string
@@ -3323,10 +3348,13 @@ export type Database = {
           payout_released_at: string | null
           payout_status: string
           seller_amount_cents: number | null
+          shipped_at: string | null
           status: string
           stripe_payment_intent_id: string | null
           stripe_payout_id: string | null
           stripe_transfer_id: string | null
+          tracking_number: string | null
+          tracking_url: string | null
           transferred_at: string | null
           updated_at: string | null
         }
@@ -3443,8 +3471,12 @@ export type Database = {
       accept_offer: {
         Args: { p_offer_id: string }
         Returns: {
+          auto_confirm_at: string | null
           buyer_shipping_address: Json | null
+          carrier: string | null
+          completed_at: string | null
           created_at: string | null
+          delivered_at: string | null
           holds_stock: boolean
           id: string
           offer_id: string
@@ -3452,10 +3484,13 @@ export type Database = {
           payout_released_at: string | null
           payout_status: string
           seller_amount_cents: number | null
+          shipped_at: string | null
           status: string
           stripe_payment_intent_id: string | null
           stripe_payout_id: string | null
           stripe_transfer_id: string | null
+          tracking_number: string | null
+          tracking_url: string | null
           transferred_at: string | null
           updated_at: string | null
         }
@@ -3759,8 +3794,12 @@ export type Database = {
       confirm_transaction_receipt: {
         Args: { p_offer_id: string }
         Returns: {
+          auto_confirm_at: string | null
           buyer_shipping_address: Json | null
+          carrier: string | null
+          completed_at: string | null
           created_at: string | null
+          delivered_at: string | null
           holds_stock: boolean
           id: string
           offer_id: string
@@ -3768,10 +3807,13 @@ export type Database = {
           payout_released_at: string | null
           payout_status: string
           seller_amount_cents: number | null
+          shipped_at: string | null
           status: string
           stripe_payment_intent_id: string | null
           stripe_payout_id: string | null
           stripe_transfer_id: string | null
+          tracking_number: string | null
+          tracking_url: string | null
           transferred_at: string | null
           updated_at: string | null
         }
@@ -3886,8 +3928,12 @@ export type Database = {
       dispute_transaction: {
         Args: { p_offer_id: string }
         Returns: {
+          auto_confirm_at: string | null
           buyer_shipping_address: Json | null
+          carrier: string | null
+          completed_at: string | null
           created_at: string | null
+          delivered_at: string | null
           holds_stock: boolean
           id: string
           offer_id: string
@@ -3895,10 +3941,13 @@ export type Database = {
           payout_released_at: string | null
           payout_status: string
           seller_amount_cents: number | null
+          shipped_at: string | null
           status: string
           stripe_payment_intent_id: string | null
           stripe_payout_id: string | null
           stripe_transfer_id: string | null
+          tracking_number: string | null
+          tracking_url: string | null
           transferred_at: string | null
           updated_at: string | null
         }
@@ -4293,11 +4342,15 @@ export type Database = {
         Args: { p_card_id: string; p_status: string }
         Returns: undefined
       }
-      mark_transaction_shipped: {
+      mark_transaction_delivered: {
         Args: { p_offer_id: string }
         Returns: {
+          auto_confirm_at: string | null
           buyer_shipping_address: Json | null
+          carrier: string | null
+          completed_at: string | null
           created_at: string | null
+          delivered_at: string | null
           holds_stock: boolean
           id: string
           offer_id: string
@@ -4305,10 +4358,50 @@ export type Database = {
           payout_released_at: string | null
           payout_status: string
           seller_amount_cents: number | null
+          shipped_at: string | null
           status: string
           stripe_payment_intent_id: string | null
           stripe_payout_id: string | null
           stripe_transfer_id: string | null
+          tracking_number: string | null
+          tracking_url: string | null
+          transferred_at: string | null
+          updated_at: string | null
+        }
+        SetofOptions: {
+          from: '*'
+          to: 'transactions'
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      mark_transaction_shipped: {
+        Args: {
+          p_carrier?: string
+          p_offer_id: string
+          p_tracking_number?: string
+        }
+        Returns: {
+          auto_confirm_at: string | null
+          buyer_shipping_address: Json | null
+          carrier: string | null
+          completed_at: string | null
+          created_at: string | null
+          delivered_at: string | null
+          holds_stock: boolean
+          id: string
+          offer_id: string
+          paid_at: string | null
+          payout_released_at: string | null
+          payout_status: string
+          seller_amount_cents: number | null
+          shipped_at: string | null
+          status: string
+          stripe_payment_intent_id: string | null
+          stripe_payout_id: string | null
+          stripe_transfer_id: string | null
+          tracking_number: string | null
+          tracking_url: string | null
           transferred_at: string | null
           updated_at: string | null
         }
@@ -4529,8 +4622,12 @@ export type Database = {
       set_transaction_shipping_address: {
         Args: { p_address: Json; p_offer_id: string }
         Returns: {
+          auto_confirm_at: string | null
           buyer_shipping_address: Json | null
+          carrier: string | null
+          completed_at: string | null
           created_at: string | null
+          delivered_at: string | null
           holds_stock: boolean
           id: string
           offer_id: string
@@ -4538,10 +4635,13 @@ export type Database = {
           payout_released_at: string | null
           payout_status: string
           seller_amount_cents: number | null
+          shipped_at: string | null
           status: string
           stripe_payment_intent_id: string | null
           stripe_payout_id: string | null
           stripe_transfer_id: string | null
+          tracking_number: string | null
+          tracking_url: string | null
           transferred_at: string | null
           updated_at: string | null
         }
