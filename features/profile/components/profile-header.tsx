@@ -11,8 +11,8 @@ import React, { ReactNode, useMemo } from 'react'
 import { FlatList, Platform, Share as RNShare, TouchableOpacity, View } from 'react-native'
 import { BorderRadiuses, Colors } from 'react-native-ui-lib'
 import { useUserProfilePage } from '../providers'
+import { WEB_ORIGIN } from '@/lib/web-origin'
 
-const STOREFRONT_DOMAIN = 'cardmania.vercel.app'
 const FOLLOW_BUTTON_WIDTH = 128
 const FOLLOW_BUTTON_HEIGHT = 44
 
@@ -30,9 +30,7 @@ export function ProfileHeader() {
   const { showToast } = useToast()
 
   const isOwnProfile = !!authUser?.id && authUser.id === user?.user_id
-  const storefrontUrl = user?.username
-    ? `https://${STOREFRONT_DOMAIN}/storefront/${user.username}`
-    : null
+  const storefrontUrl = user?.username ? `${WEB_ORIGIN}/storefront/${user.username}` : null
 
   const handleShareStorefront = async () => {
     if (!storefrontUrl) return
@@ -104,9 +102,7 @@ export function SubHeader() {
   const { showToast } = useToast()
 
   const isOwnProfile = !!authUser?.id && authUser.id === user?.user_id
-  const storefrontUrl = user?.username
-    ? `https://${STOREFRONT_DOMAIN}/storefront/${user.username}`
-    : null
+  const storefrontUrl = user?.username ? `${WEB_ORIGIN}/storefront/${user.username}` : null
 
   const handleShareStorefront = async () => {
     if (!storefrontUrl) return

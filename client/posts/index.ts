@@ -9,6 +9,7 @@ import { requireUser } from '@/lib/store/functions/helpers'
 import { reportError } from '@/lib/utils/report-error'
 import {
   InfiniteData,
+  QueryClient,
   useInfiniteQuery,
   useMutation,
   useQuery,
@@ -44,6 +45,19 @@ export type Post = {
   author: { username: string | null; display_name: string | null; avatar_url: string | null }
   images: PostImage[]
   card: PostCard | null
+  like_count: number
+  comment_count: number
+  liked_by_me: boolean
+}
+
+export type PostAuthor = Post['author']
+
+export type PostComment = {
+  id: string
+  user_id: string
+  body: string
+  created_at: string
+  author: PostAuthor
 }
 
 export type PostableItem = {
@@ -65,6 +79,7 @@ export const postKeys = {
   user: (userId?: string) => ['posts', 'user', userId] as const,
   one: (postId?: string) => ['posts', 'one', postId] as const,
   postable: (search: string) => ['posts', 'postable', search] as const,
+  comments: (postId?: string) => ['posts', 'comments', postId] as const,
 }
 
 // The new RPCs aren't in the generated types until CI regenerates them after deploy.
@@ -229,5 +244,102 @@ export function useDeletePost() {
       qc.invalidateQueries({ queryKey: ['posts', 'user'] })
     },
     onError: (error) => reportError({ context: 'useDeletePost', error }),
+  })
+}
+
+// ── Likes, comments, sharing (ITS-158) ──────────────────────────────────────────────────────
+
+/** Applies `fn` to a post wherever it's cached: its own page and any profile grid. */
+function patchPost(qc: QueryClient, postId: string, fn: (p: Post) => Post) {
+  qc.setQueryData<Post | null>(postKeys.one(postId), (p) => (p ? fn(p) : p))
+  qc.setQueriesData<InfiniteData<Post[]>>({ queryKey: ['posts', 'user'] }, (data) =>
+    data
+      ? { ...data, pages: data.pages.map((page) => page.map((p) => (p.id === postId ? fn(p) : p))) }
+      : data
+  )
+}
+
+/** A toggle (CLAUDE.md): the heart and count flip on tap, and roll back if the server refuses. */
+export function useTogglePostLike() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (postId: string) => {
+      const { data, error } = await rpc('toggle_post_like', { p_post_id: postId })
+      if (error) throw error
+      const row = (data as { liked: boolean; like_count: number }[])[0]
+      return { postId, liked: row.liked, likeCount: Number(row.like_count) }
+    },
+    onMutate: async (postId) => {
+      await qc.cancelQueries({ queryKey: postKeys.one(postId) })
+      const before = qc.getQueryData<Post | null>(postKeys.one(postId))
+      patchPost(qc, postId, (p) => ({
+        ...p,
+        liked_by_me: !p.liked_by_me,
+        like_count: Math.max(0, p.like_count + (p.liked_by_me ? -1 : 1)),
+      }))
+      return { before }
+    },
+    onError: (error, postId, ctx) => {
+      if (ctx?.before) {
+        const { liked_by_me, like_count } = ctx.before
+        patchPost(qc, postId, (p) => ({ ...p, liked_by_me, like_count }))
+      }
+      reportError({ context: 'useTogglePostLike', error, metadata: { postId } })
+    },
+    onSuccess: ({ postId, liked, likeCount }) =>
+      patchPost(qc, postId, (p) => ({ ...p, liked_by_me: liked, like_count: likeCount })),
+  })
+}
+
+/** A post's comments, oldest first. */
+export function usePostComments(postId?: string) {
+  return useQuery({
+    queryKey: postKeys.comments(postId),
+    enabled: Boolean(postId),
+    queryFn: async () => {
+      const { data, error } = await rpc('get_post_comments', { p_post_id: postId, p_limit: 200 })
+      if (error) throw error
+      return (data ?? []) as PostComment[]
+    },
+  })
+}
+
+/** A one-time commit: the input shows a spinner until the server has the comment. */
+export function useAddPostComment(postId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (body: string) => {
+      const { error } = await rpc('add_post_comment', { p_post_id: postId, p_body: body })
+      if (error) throw error
+    },
+    onSuccess: () => {
+      patchPost(qc, postId, (p) => ({ ...p, comment_count: p.comment_count + 1 }))
+      return qc.invalidateQueries({ queryKey: postKeys.comments(postId) })
+    },
+    onError: (error) => reportError({ context: 'useAddPostComment', error, metadata: { postId } }),
+  })
+}
+
+/** Deletes a comment (your own, or any on your post). */
+export function useDeletePostComment(postId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (commentId: string) => {
+      const { error, count } = await getSupabase()
+        .from('post_comments' as never)
+        .delete({ count: 'exact' })
+        .eq('id', commentId)
+      if (error) throw error
+      if (!count) throw new Error("This comment couldn't be deleted.")
+      return commentId
+    },
+    onSuccess: (commentId) => {
+      qc.setQueryData<PostComment[]>(postKeys.comments(postId), (list) =>
+        list?.filter((c) => c.id !== commentId)
+      )
+      patchPost(qc, postId, (p) => ({ ...p, comment_count: Math.max(0, p.comment_count - 1) }))
+    },
+    onError: (error) =>
+      reportError({ context: 'useDeletePostComment', error, metadata: { postId } }),
   })
 }
