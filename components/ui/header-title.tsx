@@ -41,6 +41,8 @@ export function HeaderTitle({
       style={[
         styles.caption,
         size === 'page' && styles.pageCaption,
+        // Read at render, not in StyleSheet.create, so it follows the active theme.
+        { color: Colors.$textNeutral },
         captionBelow ? styles.captionBelow : styles.captionAbove,
         { textAlign: align },
       ]}
@@ -53,7 +55,11 @@ export function HeaderTitle({
       {captionBelow ? null : captionEl}
       <Text
         numberOfLines={1}
-        style={[size === 'page' ? PAGE_HEADER_TITLE_STYLE : styles.screenTitle, titleStyle]}
+        style={[
+          size === 'page' ? PAGE_HEADER_TITLE_STYLE : styles.screenTitle,
+          { color: Colors.$textDefault },
+          titleStyle,
+        ]}
       >
         {title}
       </Text>
@@ -69,7 +75,6 @@ const styles = StyleSheet.create({
     lineHeight: 14,
     letterSpacing: 1,
     textTransform: 'uppercase',
-    color: Colors.$textNeutral,
   },
   pageCaption: {
     fontSize: 12,

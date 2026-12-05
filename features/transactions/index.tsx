@@ -36,19 +36,12 @@ import { AutoConfirmNotice, ShipmentDetails, ShipSheet } from './shipment'
 import { ShippingAddressSection } from './shipping-address'
 import {
   CollectionTransferStatus,
+  ORDER_STATUS_CAPTION,
   TransactionActionButtons,
   TransactionParties,
   TransactionSkeletonCard,
   TransactionStatusTimeline,
 } from './ui'
-
-const STATUS_LABEL: Record<TransactionStatus, string> = {
-  pending: 'To ship',
-  shipped: 'Shipped',
-  delivered: 'Delivered',
-  completed: 'Completed',
-  disputed: 'Disputed',
-}
 
 export function TransactionScreen({ offerId }: { offerId: string }) {
   const router = useRouter()
@@ -104,7 +97,7 @@ export function TransactionScreen({ offerId }: { offerId: string }) {
             <ChevronLeft size={24} color={Colors.$iconDefault} />
           </TouchableOpacity>
           <HeaderTitle
-            caption={data ? STATUS_LABEL[data.status] : undefined}
+            caption={data ? ORDER_STATUS_CAPTION[data.status] : undefined}
             title={data ? `Order #${data.id.slice(0, 8).toUpperCase()}` : 'Order'}
           />
           <View style={styles.backButton} />

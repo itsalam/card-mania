@@ -94,14 +94,16 @@ function ToastOverlayContent({ visible, toastProps, hideToast }: ToastOverlayPro
             <Icon as={X} size={22} className="text-muted-foreground" color={textColor} />
           </Pressable>
 
-          {title && (
+          {/* Ternaries, not &&: an empty message ('') would render a bare text node in a View,
+              which react-native-web rejects. */}
+          {title ? (
             <AlertTitle style={textColor ? { color: textColor } : undefined}>{title}</AlertTitle>
-          )}
-          {message && (
+          ) : null}
+          {message ? (
             <AlertDescription style={textColor ? { color: textColor } : undefined}>
               {message}
             </AlertDescription>
-          )}
+          ) : null}
         </Alert>
       </Animated.View>
     </View>
