@@ -2780,6 +2780,7 @@ export type Database = {
       transactions: {
         Row: {
           auto_confirm_at: string | null
+          auto_confirm_reminded_for: string | null
           buyer_shipping_address: Json | null
           carrier: string | null
           completed_at: string | null
@@ -2807,6 +2808,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           auto_confirm_at?: string | null
+          auto_confirm_reminded_for?: string | null
           buyer_shipping_address?: Json | null
           carrier?: string | null
           completed_at?: string | null
@@ -2833,6 +2835,7 @@ export type Database = {
         }
         Update: {
           auto_confirm_at?: string | null
+          auto_confirm_reminded_for?: string | null
           buyer_shipping_address?: Json | null
           carrier?: string | null
           completed_at?: string | null
@@ -3408,6 +3411,7 @@ export type Database = {
         Args: { p_by: string; p_tx_id: string }
         Returns: {
           auto_confirm_at: string | null
+          auto_confirm_reminded_for: string | null
           buyer_shipping_address: Json | null
           carrier: string | null
           completed_at: string | null
@@ -3492,6 +3496,7 @@ export type Database = {
         }
         Returns: {
           auto_confirm_at: string | null
+          auto_confirm_reminded_for: string | null
           buyer_shipping_address: Json | null
           carrier: string | null
           completed_at: string | null
@@ -3571,6 +3576,21 @@ export type Database = {
         Args: { p_collection_id: string }
         Returns: string
       }
+      _notify_transaction: {
+        Args: {
+          p_body: string
+          p_extra?: Json
+          p_priority: string
+          p_title: string
+          p_tx: Omit<
+            Database['public']['Tables']['transactions']['Row'],
+            Database['public']['Tables']['transactions']['ComputedFields']
+          >
+          p_type: string
+          p_user_id: string
+        }
+        Returns: undefined
+      }
       _offer_responder: { Args: { p_status: string }; Returns: string }
       _push_preferences: { Args: { p_user_id: string }; Returns: Json }
       _push_suppression_reason: {
@@ -3589,6 +3609,10 @@ export type Database = {
       _transfer_transaction_items: {
         Args: { p_tx_id: string }
         Returns: undefined
+      }
+      _user_short_date: {
+        Args: { p_ts: string; p_user_id: string }
+        Returns: string
       }
       _wishlist_hits: {
         Args: { p_user_id?: string }
@@ -3634,6 +3658,7 @@ export type Database = {
         Args: { p_offer_id: string }
         Returns: {
           auto_confirm_at: string | null
+          auto_confirm_reminded_for: string | null
           buyer_shipping_address: Json | null
           carrier: string | null
           completed_at: string | null
@@ -3968,6 +3993,7 @@ export type Database = {
         Args: { p_offer_id: string }
         Returns: {
           auto_confirm_at: string | null
+          auto_confirm_reminded_for: string | null
           buyer_shipping_address: Json | null
           carrier: string | null
           completed_at: string | null
@@ -4104,6 +4130,7 @@ export type Database = {
         Args: { p_offer_id: string }
         Returns: {
           auto_confirm_at: string | null
+          auto_confirm_reminded_for: string | null
           buyer_shipping_address: Json | null
           carrier: string | null
           completed_at: string | null
@@ -4523,6 +4550,7 @@ export type Database = {
         Args: { p_offer_id: string }
         Returns: {
           auto_confirm_at: string | null
+          auto_confirm_reminded_for: string | null
           buyer_shipping_address: Json | null
           carrier: string | null
           completed_at: string | null
@@ -4562,6 +4590,7 @@ export type Database = {
         }
         Returns: {
           auto_confirm_at: string | null
+          auto_confirm_reminded_for: string | null
           buyer_shipping_address: Json | null
           carrier: string | null
           completed_at: string | null
@@ -4755,6 +4784,10 @@ export type Database = {
         }[]
       }
       seller_payouts_ready: { Args: { p_user_id: string }; Returns: boolean }
+      send_auto_confirm_reminders: {
+        Args: { p_limit?: number }
+        Returns: number
+      }
       set_asking_price: {
         Args: { p_asking_price_cents: number; p_item_id: string }
         Returns: {
@@ -4818,6 +4851,7 @@ export type Database = {
         Args: { p_address: Json; p_offer_id: string }
         Returns: {
           auto_confirm_at: string | null
+          auto_confirm_reminded_for: string | null
           buyer_shipping_address: Json | null
           carrier: string | null
           completed_at: string | null
@@ -4853,6 +4887,7 @@ export type Database = {
         Args: { p_address_id: string; p_offer_id: string }
         Returns: {
           auto_confirm_at: string | null
+          auto_confirm_reminded_for: string | null
           buyer_shipping_address: Json | null
           carrier: string | null
           completed_at: string | null
