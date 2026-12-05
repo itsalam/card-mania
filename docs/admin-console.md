@@ -195,6 +195,17 @@ The **Client errors** tab groups `public.client_errors` by `context` over 24 hou
 | `client_error_groups(hours)`                | ops  | One row per context: errors, users, first/last seen, latest message |
 | `list_client_errors(context, hours, limit)` | ops  | The errors themselves, newest first, with the user's email          |
 
+## Payouts (ITS-149, ITS-223)
+
+Read-only views for any admin member. How release works: `docs/payments/order-chain.md`.
+
+| RPC                                    | Does                                                                                                      |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `payouts_nearing_hold_limit(min_days)` | Held payouts older than `min_days` (default 75). Stripe pays out held funds itself at 90 days.            |
+| `payout_releases_pending()`            | Completed orders whose funds are still held after a release attempt: attempts, last outcome and next try. |
+
+The `order-auto-confirm` and `payout-release` jobs show in **Scheduled jobs** like any other.
+
 ## Setup
 
 ### 1. Expose the `admin` schema to the API

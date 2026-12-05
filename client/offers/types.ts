@@ -79,6 +79,8 @@ export const Transaction = z.object({
   delivered_at: z.string().nullable().optional(),
   completed_at: z.string().nullable().optional(),
   auto_confirm_at: z.string().nullable().optional(),
+  // ITS-223: 'buyer' (confirmed receipt) or 'auto' (resolution window ended).
+  completed_by: z.enum(['buyer', 'auto']).nullable().optional(),
   created_at: z.string(),
   updated_at: z.string(),
 })
