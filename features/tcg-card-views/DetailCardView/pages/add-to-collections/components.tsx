@@ -25,6 +25,7 @@ import {
   NotebookPen,
   PencilLine,
   Plus,
+  Send,
   Store,
   Tag,
   TriangleAlert,
@@ -307,6 +308,31 @@ export const CollectionCardItemEntries = ({
               <ImageIcon size={18} color={Colors.$iconGeneral} style={{ marginRight: 8 }} />
               <Text variant="default">Upload Photos</Text>
             </TouchableOpacity>
+            {/* ITS-157: post this card to your profile (a listing posts as for sale). */}
+            {primaryEntry &&
+              (primaryEntry as CollectionItem).quantity > 0 &&
+              !collection?.is_wishlist && (
+                <TouchableOpacity
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    paddingVertical: 14,
+                    paddingHorizontal: 16,
+                  }}
+                  onPress={() => {
+                    setMenuOpen(false)
+                    const entry = primaryEntry as CollectionItem
+                    router.push({
+                      pathname: '/post/new',
+                      params: { itemId: String(entry.id) },
+                    } as never)
+                  }}
+                  accessibilityRole="button"
+                >
+                  <Send size={18} color={Colors.$iconGeneral} style={{ marginRight: 8 }} />
+                  <Text variant="default">Share as a post</Text>
+                </TouchableOpacity>
+              )}
             {canEditManualCard && (
               <TouchableOpacity
                 style={{
