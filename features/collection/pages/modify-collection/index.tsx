@@ -1,3 +1,4 @@
+import { HeaderTitle } from '@/components/ui/header-title'
 import { CollectionLike, EditCollectionResult } from '@/client/collections/types'
 import { Separator } from '@/components/ui/separator'
 import { Text } from '@/components/ui/text/base-text'
@@ -65,9 +66,7 @@ export function ModifyCollectionHeader({
       >
         <ChevronLeft size={18} color={Colors.$textDefault} />
       </TouchableOpacity>
-      <Text variant="h3" style={{ flex: 1, fontSize: 18, fontWeight: '600' }}>
-        {title}
-      </Text>
+      <HeaderTitle align="left" style={{ flex: 1 }} caption="Collection" title={title} />
     </View>
   )
 }

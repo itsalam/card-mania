@@ -1,3 +1,4 @@
+import { HeaderTitle } from '@/components/ui/header-title'
 import {
   useDismissNotification,
   useMarkAllRead,
@@ -252,9 +253,12 @@ export function NotificationsPage() {
     <View style={[styles.container, { paddingTop: insets.top }]}>
       {/* Header */}
       <View style={styles.header}>
-        <Text variant="h1" style={styles.headerTitle}>
-          Notifications
-        </Text>
+        <HeaderTitle
+          size="page"
+          style={{ paddingTop: 12 }}
+          caption={unreadCount > 0 ? `${unreadCount} unread` : 'All caught up'}
+          title="Notifications"
+        />
       </View>
       <TabRow
         options={[
@@ -376,10 +380,6 @@ const styles = StyleSheet.create({
   },
   chip: {
     gap: 0,
-  },
-  headerTitle: {
-    paddingTop: 12,
-    fontWeight: '700',
   },
   listContent: {},
   separator: {

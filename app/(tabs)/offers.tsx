@@ -1,3 +1,4 @@
+import { HeaderTitle } from '@/components/ui/header-title'
 import { GradientBackground } from '@/components/Background'
 import { useMyOffers } from '@/client/offers'
 import {
@@ -6,11 +7,7 @@ import {
   matchesStatusFilters,
 } from '@/client/offers/state'
 import { Offer } from '@/client/offers/types'
-import {
-  PAGE_HEADER_CONTAINER_STYLE,
-  PAGE_HEADER_TITLE_STYLE,
-  TAB_CONTENT_BOTTOM_SPACING,
-} from '@/components/consts'
+import { PAGE_HEADER_CONTAINER_STYLE, TAB_CONTENT_BOTTOM_SPACING } from '@/components/consts'
 import { TabRow } from '@/components/tabs/TabRow'
 import { ChipRowContainer, ToggleBadge } from '@/components/ui/badge'
 import { SearchBar } from '@/components/ui/search'
@@ -138,7 +135,11 @@ export default function OffersRoute() {
       <View style={[styles.container, { paddingTop: insets.top }]}>
         {/* Header row */}
         <View style={styles.header}>
-          <Text style={styles.headerTitle}>Offers</Text>
+          <HeaderTitle
+            size="page"
+            caption={`${inboxOffers?.length ?? 0} received · ${myOffers?.length ?? 0} sent`}
+            title="Offers"
+          />
         </View>
 
         {/* View filter tabs */}
@@ -317,7 +318,6 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   header: PAGE_HEADER_CONTAINER_STYLE,
-  headerTitle: PAGE_HEADER_TITLE_STYLE,
   sortButton: {
     flexDirection: 'row',
     alignItems: 'center',

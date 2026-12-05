@@ -2,7 +2,8 @@ import { Colors } from 'react-native-ui-lib'
 
 export const CARD_ASPECT_RATIO = 5 / 7
 
-/** Shared title styling for top-level tab page headers (Market, Home, Collections) —
+/** Shared title styling for top-level tab page headers (Market, Offers, Notifications…), used
+ *  through `HeaderTitle` (components/ui/header-title.tsx) with a caption above —
  *  keep these in sync so every tab's header reads as one system. Source of truth:
  *  Marketplace's original header (`features/marketplace/index.tsx`). */
 export const PAGE_HEADER_CONTAINER_STYLE = {
@@ -19,7 +20,8 @@ export const PAGE_HEADER_TITLE_STYLE = {
   // (fontSize 16 / lineHeight 24) as its className base; without an explicit
   // lineHeight here that 24px line box clips the 34px glyphs top and bottom.
   lineHeight: 40,
-  fontWeight: '800' as const,
+  // iOS ignores fontWeight on custom fonts: the weight comes from the family name.
+  fontFamily: 'Montserrat_700Bold',
   letterSpacing: -0.5,
   textAlign: 'left' as const,
   color: Colors.$textDefault,

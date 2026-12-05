@@ -1,3 +1,4 @@
+import { HeaderTitle } from '@/components/ui/header-title'
 // Settings → Buying → Shipping addresses (ITS-151).
 //
 // Design refs (Mobbin):
@@ -64,9 +65,7 @@ export function AddressesPage() {
         <TouchableOpacity onPress={back} style={{ padding: 4 }} accessibilityLabel="Back">
           <ChevronLeft size={24} color={Colors.$iconDefault} />
         </TouchableOpacity>
-        <Text variant="large" style={{ fontSize: 18, fontWeight: '600' }}>
-          {title}
-        </Text>
+        <HeaderTitle align="left" caption="Settings" title={title} />
       </View>
 
       {mode.kind === 'list' ? (
