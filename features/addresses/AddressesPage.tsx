@@ -65,7 +65,8 @@ export function AddressesPage() {
         <TouchableOpacity onPress={back} style={{ padding: 4 }} accessibilityLabel="Back">
           <ChevronLeft size={24} color={Colors.$iconDefault} />
         </TouchableOpacity>
-        <HeaderTitle align="left" caption="Settings" title={title} />
+        <HeaderTitle style={{ flex: 1 }} caption="Settings" title={title} />
+        <View style={{ width: 32 }} />
       </View>
 
       {mode.kind === 'list' ? (

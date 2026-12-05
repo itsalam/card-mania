@@ -138,7 +138,8 @@ export function NotificationSettingsPage() {
         <TouchableOpacity onPress={() => router.back()} style={{ padding: 4 }}>
           <ChevronLeft size={24} color={Colors.$iconDefault} />
         </TouchableOpacity>
-        <HeaderTitle align="left" caption="Settings" title="Notifications" />
+        <HeaderTitle style={{ flex: 1 }} caption="Settings" title="Notifications" />
+        <View style={{ width: 32 }} />
       </View>
 
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 40, gap: 20 }}>

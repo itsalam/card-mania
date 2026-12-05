@@ -125,8 +125,11 @@ export function PayoutSettingsPage() {
         >
           <ChevronLeft size={24} color={Colors.$iconDefault} />
         </TouchableOpacity>
-        <HeaderTitle align="left" caption="Settings" title="Payouts" />
-        {isRefetching && <ActivityIndicator size="small" style={{ marginLeft: 'auto' }} />}
+        <HeaderTitle style={{ flex: 1 }} caption="Settings" title="Payouts" />
+        {/* Same width as the back button, so the title sits in the true centre. */}
+        <View style={{ width: 32, alignItems: 'center' }}>
+          {isRefetching && <ActivityIndicator size="small" />}
+        </View>
       </View>
 
       {isLoading ? (
