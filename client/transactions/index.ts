@@ -122,8 +122,10 @@ export function useTransactionStatusRealtime(offerId: string | undefined) {
     if (!offerId) return
 
     const supabase = getSupabase()
+    // Unique per mount: channel(name) returns an already-subscribed channel when two screens
+    // (or a fast remount) share a topic, and adding .on() to it throws.
     const channel = supabase
-      .channel(`transaction-status-${offerId}`)
+      .channel(`transaction-status-${offerId}-${Math.random().toString(36).slice(2)}`)
       .on(
         'postgres_changes',
         {

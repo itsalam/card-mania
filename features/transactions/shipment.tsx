@@ -62,9 +62,17 @@ export function ShipSheet({
   return (
     <Modal visible={visible} onDismiss={onDismiss}>
       <View style={sheetStyles.body}>
-        <Text variant="h3" style={sheetStyles.title}>
-          Mark as shipped
-        </Text>
+        <View style={sheetStyles.titleRow}>
+          <View style={sheetStyles.titleIcon}>
+            <Truck size={20} color={Colors.$iconPrimary} />
+          </View>
+          <View style={{ flexShrink: 1 }}>
+            <Text style={sheetStyles.title}>Mark as shipped</Text>
+            <Text variant="small" style={sheetStyles.subtitle}>
+              {"Tell the buyer how it's coming."}
+            </Text>
+          </View>
+        </View>
 
         <Text variant="small" style={sheetStyles.label}>
           Carrier
@@ -123,11 +131,22 @@ export function ShipSheet({
 
 const sheetStyles = StyleSheet.create({
   body: { paddingHorizontal: 20, paddingTop: 4, paddingBottom: 12 },
-  title: { fontSize: 24, lineHeight: 28, paddingBottom: 16 },
+  // Weighted family by name: iOS ignores fontWeight on custom fonts.
+  title: { fontFamily: 'Montserrat_600SemiBold', fontSize: 20, lineHeight: 26 },
+  subtitle: { color: Colors.$textNeutral, marginTop: 6, lineHeight: 18 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingBottom: 20 },
+  titleIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Colors.rgba(Colors.$backgroundPrimaryHeavy, 0.15),
+  },
   label: { color: Colors.$textNeutral, marginBottom: 8 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  hint: { color: Colors.$textNeutralLight, marginTop: 6 },
-  error: { color: Colors.$textDanger, marginTop: 6 },
+  hint: { color: Colors.$textNeutralLight, marginTop: 6, lineHeight: 18 },
+  error: { color: Colors.$textDanger, marginTop: 6, lineHeight: 18 },
   footer: {
     paddingHorizontal: 20,
     paddingTop: 12,
