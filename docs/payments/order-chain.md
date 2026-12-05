@@ -58,8 +58,24 @@ Migration: `20261206000000_its223_auto_confirm_payout_release.sql`. Tests: `supa
 - **Where to look when payouts stall:** `payout_release_attempts`, or `admin.payout_releases_pending()` in Retool. `cron.job_run_details` reports `succeeded` even when the HTTP call fails.
 - **Before ITS-148:** every order has `payout_status = 'none'`, so nothing is released yet.
 
+## Notifications (ITS-224)
+
+Migration: `20261207000000_its224_order_notifications.sql`. Tests: `supabase/tests/order_notifications.sql`.
+
+The `transactions_notify` trigger (`notify_transaction_parties()`) writes an in-app notification on each status change. Every notification is also queued for push by `push-dispatch`, subject to the user's push preferences. All of them open the order (`/transactions/<offer_id>`).
+
+| Event                  | Type                                | To                           | Notes                                                                                                                          |
+| ---------------------- | ----------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Shipped                | `transaction_shipped`               | buyer                        | Carrier and tracking number in the body; `carrier`, `tracking_number`, `tracking_url` in the payload. Untracked orders say so. |
+| Delivered              | `transaction_delivered`             | the party who didn't mark it | Gives the auto-confirm date in the recipient's time zone (`user_profile.timezone`, else UTC).                                  |
+| Buyer confirms receipt | `transaction_completed`             | seller                       | Unchanged.                                                                                                                     |
+| Auto-confirmed         | `transaction_auto_confirmed`        | both                         | Uses `completed_by = 'auto'`.                                                                                                  |
+| Disputed               | `transaction_disputed`              | both                         | Unchanged.                                                                                                                     |
+| Deadline approaching   | `transaction_auto_confirm_reminder` | buyer                        | Sent by cron, see below.                                                                                                       |
+
+**Reminder.** The `order-auto-confirm-reminder` pg_cron job runs every 15 minutes and calls `send_auto_confirm_reminders()`. It reminds the buyer when an open order's `auto_confirm_at` is within `auto_confirm_reminder_hours` (platform setting, default 48). `transactions.auto_confirm_reminded_for` stores the deadline that was reminded about, so each deadline gets one reminder. When the deadline moves (marking an order delivered shortens it), the new deadline gets its own reminder.
+
 ## Still to come
 
-- **ITS-224:** notifications for delivered and auto-confirm, and tracking details in the shipped notification.
-- **ITS-225 / ITS-226:** native and web UI (ship sheet, tracking link, Delivered step in the timeline).
+- **ITS-226:** web UI (ship sheet, tracking link, Delivered step in the timeline).
 - **ITS-148:** `paid` status, once there is a payment step.
