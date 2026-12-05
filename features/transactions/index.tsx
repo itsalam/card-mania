@@ -29,6 +29,7 @@ import {
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { BorderRadiuses, Colors, TouchableOpacity } from 'react-native-ui-lib'
+import { TransactionStatus } from '@/client/offers/types'
 import { ChatInputBar, TransactionChatSection } from './chat'
 import { AutoConfirmNotice, ShipmentDetails, ShipSheet } from './shipment'
 import { ShippingAddressSection } from './shipping-address'
@@ -39,6 +40,14 @@ import {
   TransactionSkeletonCard,
   TransactionStatusTimeline,
 } from './ui'
+
+const STATUS_LABEL: Record<TransactionStatus, string> = {
+  pending: 'To ship',
+  shipped: 'Shipped',
+  delivered: 'Delivered',
+  completed: 'Completed',
+  disputed: 'Disputed',
+}
 
 export function TransactionScreen({ offerId }: { offerId: string }) {
   const router = useRouter()
@@ -88,14 +97,20 @@ export function TransactionScreen({ offerId }: { offerId: string }) {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <View style={[styles.container, { paddingTop: insets.top }]}>
-        {/* Header */}
+        {/* Header: status caption (mono) over the order number (sans), as in Shopify's order header:
+            https://mobbin.com/screens/5e469993-7f0b-4e71-91d5-8df0742ec031 */}
         <View style={styles.header}>
           <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
             <ChevronLeft size={24} color={Colors.$iconDefault} />
           </TouchableOpacity>
-          <Text variant="h3" style={styles.title}>
-            Transaction
-          </Text>
+          {data ? (
+            <View style={{ alignItems: 'center' }}>
+              <Text style={styles.titleCaption}>{STATUS_LABEL[data.status]}</Text>
+              <Text style={styles.title}>Order #{data.id.slice(0, 8).toUpperCase()}</Text>
+            </View>
+          ) : (
+            <Text style={styles.title}>Order</Text>
+          )}
           <View style={styles.backButton} />
         </View>
 
@@ -250,8 +265,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  // iOS can't synthesise weight for a custom font: name the weighted family, not fontWeight.
   title: {
-    fontWeight: '700',
+    fontFamily: 'Montserrat_600SemiBold',
+    fontSize: 17,
+    lineHeight: 22,
+  },
+  titleCaption: {
+    fontFamily: 'SpaceMono',
+    fontSize: 11,
+    lineHeight: 14,
+    letterSpacing: 1,
+    textTransform: 'uppercase',
+    color: Colors.$textNeutral,
   },
   content: {
     paddingBottom: 16,
