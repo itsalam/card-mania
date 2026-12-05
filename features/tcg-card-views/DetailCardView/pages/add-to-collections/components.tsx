@@ -536,10 +536,8 @@ function EntryActionBar({ onGrade, onOptions, disabled, gradeOnboardingTarget }:
       }}
     >
       <InsetFace />
-      <Plus size={ACTION_ICON_SIZE} color={Colors.$iconDefaultLight} strokeWidth={2.5} />
-      <Text
-        style={{ fontSize: 12, lineHeight: 15, fontWeight: '600', color: Colors.$textDefaultLight }}
-      >
+      <Plus size={ACTION_ICON_SIZE} color={Colors.$iconOnFill} strokeWidth={2.5} />
+      <Text style={{ fontSize: 12, lineHeight: 15, fontWeight: '600', color: Colors.$textOnFill }}>
         Grade
       </Text>
     </TouchableOpacity>
@@ -896,7 +894,7 @@ const AddVariantModal = ({
             }}
           >
             {saving ? (
-              <Spinner color={Colors.$textDefaultLight} />
+              <Spinner color={Colors.$iconOnFill} />
             ) : (
               <Plus size={24} color={Colors.$iconDefault} />
             )}

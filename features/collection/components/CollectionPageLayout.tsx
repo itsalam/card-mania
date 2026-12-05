@@ -278,8 +278,7 @@ function NoCollectionsCard({ onCreate }: { onCreate: () => void }) {
           {"Group cards your own way, like a set you're chasing or a player you collect."}
         </Text>
         <Button size="sm" variant="primary" onPress={onCreate} style={{ marginTop: 8 }}>
-          {/* The Button's primary variant leaves text at $textDefault (dark on blue). */}
-          <Text style={{ color: Colors.$textDefaultLight, fontWeight: '600' }}>New collection</Text>
+          <Text style={{ color: Colors.$textOnFill, fontWeight: '600' }}>New collection</Text>
         </Button>
       </View>
     </View>

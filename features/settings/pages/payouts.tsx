@@ -163,7 +163,7 @@ export function PayoutSettingsPage() {
                 style={{
                   fontSize: 14,
                   fontWeight: '600',
-                  color: state === 'ready' ? Colors.$textDefault : Colors.$textDefaultLight,
+                  color: state === 'ready' ? Colors.$textDefault : Colors.$textOnFill,
                 }}
               >
                 {busy ? 'Opening Stripe…' : copy.action}

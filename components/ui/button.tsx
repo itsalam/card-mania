@@ -126,8 +126,10 @@ const getButtonTextColorStyles = ({ variant = 'default' }: ButtonVariantArgs = {
 
   switch (variant) {
     case 'primary':
-      textStyle.color = Colors.$textDefault
     case 'destructive':
+      // Filled surfaces: light in both themes (see $textOnFill in components/ui/theme).
+      textStyle.color = Colors.$textOnFill
+      break
     case 'default':
       textStyle.color = Colors.$textDefault
       break
@@ -149,7 +151,11 @@ const getButtonTextColorStyles = ({ variant = 'default' }: ButtonVariantArgs = {
 
 function Button({ className, variant, size, shape, style, children, ...props }: ButtonProps) {
   const wrappedChildren = React.Children.map(children, (child) =>
-    typeof child === 'string' || typeof child === 'number' ? <Text>{child}</Text> : child
+    typeof child === 'string' || typeof child === 'number' ? (
+      <Text style={getButtonTextColorStyles({ variant }).textStyle}>{child}</Text>
+    ) : (
+      child
+    )
   )
 
   return (

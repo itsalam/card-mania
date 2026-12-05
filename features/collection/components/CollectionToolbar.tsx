@@ -56,7 +56,7 @@ function FilterButton({ count, onPress }: { count: number; onPress: () => void }
             backgroundColor: Colors.$backgroundPrimaryHeavy,
           }}
         >
-          <Text style={{ fontSize: 11, fontWeight: '700', color: Colors.$textDefaultLight }}>
+          <Text style={{ fontSize: 11, fontWeight: '700', color: Colors.$textOnFill }}>
             {count}
           </Text>
         </View>

@@ -107,7 +107,7 @@ export default function WebTransactionDetailPage() {
               backgroundColor: Colors.$backgroundPrimaryHeavy,
             }}
           >
-            <Text style={{ color: Colors.$textDefaultLight, fontWeight: '600' }}>Sign in</Text>
+            <Text style={{ color: Colors.$textOnFill, fontWeight: '600' }}>Sign in</Text>
           </Pressable>
         </View>
       </GradientBackground>
@@ -282,7 +282,7 @@ export default function WebTransactionDetailPage() {
                           >
                             <Text
                               style={{
-                                color: isMe ? Colors.$textDefaultLight : Colors.$textDefault,
+                                color: isMe ? Colors.$textOnFill : Colors.$textDefault,
                                 fontSize: 14,
                               }}
                             >

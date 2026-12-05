@@ -35,6 +35,10 @@ Colors.loadSchemes({
     $iconPrimary: Colors.blue30,
     $iconPrimaryLight: Colors.blue30,
     $outlinePrimary: Colors.blue30,
+    // Text and icons on a filled primary, danger or success surface: light in both themes.
+    // ui-lib's $textDefaultLight is the inverse of $textDefault, so it turns dark in dark mode.
+    $textOnFill: Colors.white,
+    $iconOnFill: Colors.white,
     // Promo box accents (admin.promos.accent → `$accent<Hue>`, see features/promos/accent.ts).
     $accentViolet: Colors.violet30,
     $accentPurple: Colors.purple30,
@@ -54,6 +58,8 @@ Colors.loadSchemes({
     $iconPrimary: Colors.blue50,
     $iconPrimaryLight: Colors.blue30,
     $outlinePrimary: Colors.blue50,
+    $textOnFill: Colors.white,
+    $iconOnFill: Colors.white,
     $accentViolet: Colors.violet50,
     $accentPurple: Colors.purple50,
     $accentBlue: Colors.blue50,

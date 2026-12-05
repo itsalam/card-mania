@@ -57,9 +57,9 @@ export function TransactionStatusTimeline({ transaction }: { transaction: Transa
               ]}
             >
               {isDone ? (
-                <Check size={12} color={Colors.$iconDefaultLight} strokeWidth={3} />
+                <Check size={12} color={Colors.$iconOnFill} strokeWidth={3} />
               ) : isActive ? (
-                <Package size={12} color={Colors.$iconDefaultLight} />
+                <Package size={12} color={Colors.$iconOnFill} />
               ) : null}
             </View>
             <Text
@@ -326,7 +326,7 @@ const actionStyles = StyleSheet.create({
   },
   // Light label on the primary fill, as in SheetButton.
   primaryLabel: {
-    color: Colors.$textDefaultLight,
+    color: Colors.$textOnFill,
     fontFamily: 'Montserrat_600SemiBold',
   },
 })

@@ -254,7 +254,7 @@ function AddressPicker({
             (!selected || shipTo.isPending) && { opacity: 0.45 },
           ]}
         >
-          <Text style={{ color: Colors.$textDefaultLight, fontWeight: '600' }}>
+          <Text style={{ color: Colors.$textOnFill, fontWeight: '600' }}>
             {shipTo.isPending ? 'Saving…' : 'Ship to this address'}
           </Text>
         </TouchableOpacity>

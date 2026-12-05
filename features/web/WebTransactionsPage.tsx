@@ -46,7 +46,7 @@ export default function WebTransactionsPage() {
               backgroundColor: Colors.$backgroundPrimaryHeavy,
             }}
           >
-            <Text style={{ color: Colors.$textDefaultLight, fontWeight: '600' }}>Sign in</Text>
+            <Text style={{ color: Colors.$textOnFill, fontWeight: '600' }}>Sign in</Text>
           </Pressable>
         </View>
       </GradientBackground>
