@@ -1743,6 +1743,42 @@ export type Database = {
         }
         Relationships: []
       }
+      payout_release_attempts: {
+        Row: {
+          attempted_at: string
+          detail: Json | null
+          id: number
+          outcome: string
+          retry_after: string | null
+          transaction_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempted_at?: string
+          detail?: Json | null
+          id?: never
+          outcome: string
+          retry_after?: string | null
+          transaction_id: string
+        }
+        Update: {
+          attempted_at?: string
+          detail?: Json | null
+          id?: never
+          outcome?: string
+          retry_after?: string | null
+          transaction_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'payout_release_attempts_transaction_id_fkey'
+            columns: ['transaction_id']
+            isOneToOne: false
+            referencedRelation: 'transactions'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       platform_flags: {
         Row: {
           description: string | null
@@ -1762,6 +1798,28 @@ export type Database = {
           enabled?: boolean
           key?: string
           updated_at?: string
+        }
+        Relationships: []
+      }
+      platform_settings: {
+        Row: {
+          description: string | null
+          key: string
+          updated_at: string
+          value: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          description?: string | null
+          key: string
+          updated_at?: string
+          value: NonNullable<Json>
+        }
+        Update: {
+          description?: string | null
+          key?: string
+          updated_at?: string
+          value?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -3346,6 +3404,41 @@ export type Database = {
         Args: { p_collection_id: string }
         Returns: string
       }
+      _complete_transaction: {
+        Args: { p_by: string; p_tx_id: string }
+        Returns: {
+          auto_confirm_at: string | null
+          buyer_shipping_address: Json | null
+          carrier: string | null
+          completed_at: string | null
+          completed_by: string | null
+          created_at: string | null
+          delivered_at: string | null
+          holds_stock: boolean
+          id: string
+          offer_id: string
+          paid_at: string | null
+          payout_release_after: string | null
+          payout_released_at: string | null
+          payout_status: string
+          seller_amount_cents: number | null
+          shipped_at: string | null
+          status: string
+          stripe_payment_intent_id: string | null
+          stripe_payout_id: string | null
+          stripe_transfer_id: string | null
+          tracking_number: string | null
+          tracking_url: string | null
+          transferred_at: string | null
+          updated_at: string | null
+        }
+        SetofOptions: {
+          from: '*'
+          to: 'transactions'
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       _drop_mirrors: { Args: { p_src_id: string }; Returns: undefined }
       _import_legacy_shipping_address: {
         Args: { p_address: Json; p_name: string; p_user_id: string }
@@ -3489,6 +3582,10 @@ export type Database = {
         }
         Returns: string
       }
+      _tracking_url: {
+        Args: { p_carrier: string; p_tracking_number: string }
+        Returns: string
+      }
       _transfer_transaction_items: {
         Args: { p_tx_id: string }
         Returns: undefined
@@ -3588,6 +3685,10 @@ export type Database = {
         }
         Returns: Json
       }
+      auto_confirm_due_transactions: {
+        Args: { p_limit?: number }
+        Returns: number
+      }
       bump_search_query: {
         Args: {
           p_query_hash: string
@@ -3657,6 +3758,10 @@ export type Database = {
           name: string
           set_name: string
         }[]
+      }
+      claim_due_payout_releases: {
+        Args: { p_limit?: number }
+        Returns: string[]
       }
       claim_push_outbox: {
         Args: { p_limit?: number }
@@ -4517,6 +4622,10 @@ export type Database = {
         Returns: string
       }
       platform_flag: { Args: { p_key: string }; Returns: boolean }
+      platform_setting_int: {
+        Args: { p_default: number; p_key: string }
+        Returns: number
+      }
       portfolio_gain: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -4538,6 +4647,15 @@ export type Database = {
           p_title: string
         }
         Returns: string
+      }
+      record_payout_release_attempt: {
+        Args: {
+          p_detail?: Json
+          p_outcome: string
+          p_retry_after?: string
+          p_transaction_id: string
+        }
+        Returns: undefined
       }
       record_promo_event: {
         Args: {
@@ -4734,19 +4852,28 @@ export type Database = {
       set_transaction_shipping_address_from_saved: {
         Args: { p_address_id: string; p_offer_id: string }
         Returns: {
+          auto_confirm_at: string | null
           buyer_shipping_address: Json | null
+          carrier: string | null
+          completed_at: string | null
+          completed_by: string | null
           created_at: string | null
+          delivered_at: string | null
           holds_stock: boolean
           id: string
           offer_id: string
           paid_at: string | null
+          payout_release_after: string | null
           payout_released_at: string | null
           payout_status: string
           seller_amount_cents: number | null
+          shipped_at: string | null
           status: string
           stripe_payment_intent_id: string | null
           stripe_payout_id: string | null
           stripe_transfer_id: string | null
+          tracking_number: string | null
+          tracking_url: string | null
           transferred_at: string | null
           updated_at: string | null
         }
