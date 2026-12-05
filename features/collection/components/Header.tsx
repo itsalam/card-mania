@@ -18,7 +18,7 @@ const MView = motify(View)()
 // Explicit row height so the title (absolutely positioned, can't contribute to auto-sizing) and
 // the search button (normal flow, alignItems: 'center') both center against the same definite
 // frame — PAGE_HEADER_CONTAINER_STYLE's paddingTop(20) + paddingBottom(12) + HeaderTitle's page
-// caption (16 + 2) + PAGE_HEADER_TITLE_STYLE's lineHeight(40).
+// caption (16 + 2, under the title) + PAGE_HEADER_TITLE_STYLE's lineHeight(40).
 const HEADER_ROW_HEIGHT = 90
 
 export const CollectionsSearchBar = (props: SearchBarProps & { expanded: boolean }) => {
