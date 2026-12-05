@@ -1,6 +1,7 @@
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
 import { Text } from '@/components/ui/text/base-text'
+import { useFollowCounts } from '@/features/users/client/follow'
 import { UserAvatar } from '@/features/users/components/UserAvatars'
 import { useUserStore } from '@/lib/store/useUserStore'
 import { useRouter } from 'expo-router'
@@ -18,9 +19,10 @@ export function ProfileHeader() {
   const displayName = profile?.display_name ?? profile?.username ?? 'CardMania User'
   const handle = profile?.username ?? user?.email?.split('@')[0] ?? 'username'
 
+  const { data: counts } = useFollowCounts(user?.id)
   const stats = [
-    { label: 'Followers', value: 0 },
-    { label: 'Following', value: 0 },
+    { label: 'Followers', value: counts?.followers ?? '–' },
+    { label: 'Following', value: counts?.following ?? '–' },
   ]
 
   const handleSignOut = () => {
