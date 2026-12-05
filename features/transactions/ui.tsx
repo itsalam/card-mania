@@ -273,7 +273,7 @@ export function TransactionActionButtons({
           onPress={onMarkShipped}
           style={actionStyles.button}
         >
-          <Text>Mark as Shipped</Text>
+          <Text style={actionStyles.primaryLabel}>Mark as Shipped</Text>
         </Button>
       )}
       {actions.confirmReceipt && (
@@ -284,7 +284,7 @@ export function TransactionActionButtons({
           onPress={onConfirmReceipt}
           style={actionStyles.button}
         >
-          <Text>Confirm Receipt</Text>
+          <Text style={actionStyles.primaryLabel}>Confirm Receipt</Text>
         </Button>
       )}
       {markDelivered && (
@@ -315,11 +315,19 @@ export function TransactionActionButtons({
 
 const actionStyles = StyleSheet.create({
   container: {
-    gap: 8,
-    padding: 16,
+    gap: 10,
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    paddingBottom: 20,
   },
   button: {
     width: '100%',
+    minHeight: 52,
+  },
+  // Light label on the primary fill, as in SheetButton.
+  primaryLabel: {
+    color: Colors.$textDefaultLight,
+    fontFamily: 'Montserrat_600SemiBold',
   },
 })
 
