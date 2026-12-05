@@ -184,7 +184,7 @@ function SpotlightPanel({
             onPress={onNext}
             style={[styles.btnPrimary, { backgroundColor: Colors.$backgroundPrimaryHeavy }]}
           >
-            <Text style={[styles.btnPrimaryText, { color: Colors.$textDefaultLight }]}>
+            <Text style={[styles.btnPrimaryText, { color: Colors.$textOnFill }]}>
               {isLast ? 'Done' : 'Next'}
             </Text>
           </Pressable>

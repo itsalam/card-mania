@@ -156,8 +156,8 @@ function AddressList({ onAdd, onEdit }: { onAdd: () => void; onEdit: (a: SavedAd
           opacity: atLimit ? 0.45 : 1,
         }}
       >
-        <Plus size={18} color={Colors.$textDefaultLight} />
-        <Text style={{ color: Colors.$textDefaultLight, fontWeight: '600' }}>Add an address</Text>
+        <Plus size={18} color={Colors.$iconOnFill} />
+        <Text style={{ color: Colors.$textOnFill, fontWeight: '600' }}>Add an address</Text>
       </TouchableOpacity>
       {atLimit && (
         <Text variant="small" style={{ color: Colors.$textNeutral, textAlign: 'center' }}>
@@ -356,7 +356,7 @@ export function AddressEditor({
           opacity: busy ? 0.6 : 1,
         }}
       >
-        <Text style={{ color: Colors.$textDefaultLight, fontWeight: '600' }}>
+        <Text style={{ color: Colors.$textOnFill, fontWeight: '600' }}>
           {save.isPending ? 'Saving…' : (submitLabel ?? 'Save address')}
         </Text>
       </TouchableOpacity>

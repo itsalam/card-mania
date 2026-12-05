@@ -55,8 +55,8 @@ export const DeleteModal = ({
                 gap: 8,
               }}
             >
-              <Delete size={32} color={Colors.$iconDefaultLight} />
-              <Text variant={'large'} style={{ color: Colors.$textDefaultLight, fontSize: 20 }}>
+              <Delete size={32} color={Colors.$iconOnFill} />
+              <Text variant={'large'} style={{ color: Colors.$textOnFill, fontSize: 20 }}>
                 Delete
               </Text>
             </View>

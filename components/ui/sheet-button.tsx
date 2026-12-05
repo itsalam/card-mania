@@ -31,7 +31,7 @@ export function SheetButton({
       <View pointerEvents="none">
         <Button size="lg" variant={variant}>
           {/* Light text on the primary fill, as in the onboarding overlay's primary button. */}
-          <Text style={variant === 'primary' ? { color: Colors.$textDefaultLight } : undefined}>
+          <Text style={variant === 'primary' ? { color: Colors.$textOnFill } : undefined}>
             {label}
           </Text>
         </Button>

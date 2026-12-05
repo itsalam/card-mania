@@ -28,9 +28,7 @@ export function SheetButton({
       accessibilityState={{ disabled: Boolean(disabled) }}
     >
       {/* Light text on the primary fill, as in sheet-button.tsx. */}
-      <Text style={variant === 'primary' ? { color: Colors.$textDefaultLight } : undefined}>
-        {label}
-      </Text>
+      <Text style={variant === 'primary' ? { color: Colors.$textOnFill } : undefined}>{label}</Text>
     </Button>
   )
 }

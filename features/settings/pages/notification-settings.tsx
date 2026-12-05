@@ -303,7 +303,7 @@ function Banner({
               backgroundColor: Colors.$backgroundPrimaryHeavy,
             }}
           >
-            <Text style={{ fontSize: 13, fontWeight: '600', color: Colors.$textDefaultLight }}>
+            <Text style={{ fontSize: 13, fontWeight: '600', color: Colors.$textOnFill }}>
               {action}
             </Text>
           </TouchableOpacity>

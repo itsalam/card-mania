@@ -91,7 +91,7 @@ function PayoutSetupCard({
             backgroundColor: Colors.$backgroundPrimaryHeavy,
           }}
         >
-          <Text style={{ fontSize: 13, fontWeight: '600', color: Colors.$textDefaultLight }}>
+          <Text style={{ fontSize: 13, fontWeight: '600', color: Colors.$textOnFill }}>
             {copy.action}
           </Text>
         </TouchableOpacity>

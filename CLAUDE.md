@@ -78,6 +78,7 @@ All colors must come from `Colors` (`react-native-ui-lib`, imported as `import {
 
 - Never hardcode a hex/named color value or a static Tailwind color class for anything that should track the theme (text, icon, background, border colors). If a `Colors.$xxx` token isn't defined for what you need, use `Colors.rgba(Colors.$someToken, alpha)` rather than inventing a literal.
 - The shared `Text` component (`components/ui/text/base-text.tsx`) already defaults to `color: Colors.$textDefault` — if you just want default text color, don't add a `text-white`/`text-black` class or inline `color` override at all; only override when you need a different token (e.g. `Colors.$textDanger` for errors, `Colors.$textNeutral` for secondary text).
+- Text and icons on a filled primary/danger/success surface (primary buttons, badges, own chat bubbles) use `Colors.$textOnFill` / `Colors.$iconOnFill` (defined in `components/ui/theme/index.tsx`, light in both themes). Don't use ui-lib's `$textDefaultLight` / `$iconDefaultLight` for this: they're the inverse of the default text colour, so they turn dark in dark mode.
 - Fixed brand colors (e.g. the Google/Facebook logo SVG fills) are the one legitimate exception — they represent a third party's brand mark, not this app's theme, so they stay hardcoded.
 - `shadowColor` is also an accepted exception — shadows read as black in both light and dark mode by convention.
 
