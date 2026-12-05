@@ -2725,12 +2725,14 @@ export type Database = {
           buyer_shipping_address: Json | null
           carrier: string | null
           completed_at: string | null
+          completed_by: string | null
           created_at: string | null
           delivered_at: string | null
           holds_stock: boolean
           id: string
           offer_id: string
           paid_at: string | null
+          payout_release_after: string | null
           payout_released_at: string | null
           payout_status: string
           seller_amount_cents: number | null
@@ -2750,12 +2752,14 @@ export type Database = {
           buyer_shipping_address?: Json | null
           carrier?: string | null
           completed_at?: string | null
+          completed_by?: string | null
           created_at?: string | null
           delivered_at?: string | null
           holds_stock?: boolean
           id?: string
           offer_id: string
           paid_at?: string | null
+          payout_release_after?: string | null
           payout_released_at?: string | null
           payout_status?: string
           seller_amount_cents?: number | null
@@ -2774,12 +2778,14 @@ export type Database = {
           buyer_shipping_address?: Json | null
           carrier?: string | null
           completed_at?: string | null
+          completed_by?: string | null
           created_at?: string | null
           delivered_at?: string | null
           holds_stock?: boolean
           id?: string
           offer_id?: string
           paid_at?: string | null
+          payout_release_after?: string | null
           payout_released_at?: string | null
           payout_status?: string
           seller_amount_cents?: number | null
@@ -3396,12 +3402,14 @@ export type Database = {
           buyer_shipping_address: Json | null
           carrier: string | null
           completed_at: string | null
+          completed_by: string | null
           created_at: string | null
           delivered_at: string | null
           holds_stock: boolean
           id: string
           offer_id: string
           paid_at: string | null
+          payout_release_after: string | null
           payout_released_at: string | null
           payout_status: string
           seller_amount_cents: number | null
@@ -3532,12 +3540,14 @@ export type Database = {
           buyer_shipping_address: Json | null
           carrier: string | null
           completed_at: string | null
+          completed_by: string | null
           created_at: string | null
           delivered_at: string | null
           holds_stock: boolean
           id: string
           offer_id: string
           paid_at: string | null
+          payout_release_after: string | null
           payout_released_at: string | null
           payout_status: string
           seller_amount_cents: number | null
@@ -3856,12 +3866,14 @@ export type Database = {
           buyer_shipping_address: Json | null
           carrier: string | null
           completed_at: string | null
+          completed_by: string | null
           created_at: string | null
           delivered_at: string | null
           holds_stock: boolean
           id: string
           offer_id: string
           paid_at: string | null
+          payout_release_after: string | null
           payout_released_at: string | null
           payout_status: string
           seller_amount_cents: number | null
@@ -3990,12 +4002,14 @@ export type Database = {
           buyer_shipping_address: Json | null
           carrier: string | null
           completed_at: string | null
+          completed_by: string | null
           created_at: string | null
           delivered_at: string | null
           holds_stock: boolean
           id: string
           offer_id: string
           paid_at: string | null
+          payout_release_after: string | null
           payout_released_at: string | null
           payout_status: string
           seller_amount_cents: number | null
@@ -4407,12 +4421,14 @@ export type Database = {
           buyer_shipping_address: Json | null
           carrier: string | null
           completed_at: string | null
+          completed_by: string | null
           created_at: string | null
           delivered_at: string | null
           holds_stock: boolean
           id: string
           offer_id: string
           paid_at: string | null
+          payout_release_after: string | null
           payout_released_at: string | null
           payout_status: string
           seller_amount_cents: number | null
@@ -4444,12 +4460,14 @@ export type Database = {
           buyer_shipping_address: Json | null
           carrier: string | null
           completed_at: string | null
+          completed_by: string | null
           created_at: string | null
           delivered_at: string | null
           holds_stock: boolean
           id: string
           offer_id: string
           paid_at: string | null
+          payout_release_after: string | null
           payout_released_at: string | null
           payout_status: string
           seller_amount_cents: number | null
@@ -4685,12 +4703,14 @@ export type Database = {
           buyer_shipping_address: Json | null
           carrier: string | null
           completed_at: string | null
+          completed_by: string | null
           created_at: string | null
           delivered_at: string | null
           holds_stock: boolean
           id: string
           offer_id: string
           paid_at: string | null
+          payout_release_after: string | null
           payout_released_at: string | null
           payout_status: string
           seller_amount_cents: number | null

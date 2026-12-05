@@ -25,7 +25,7 @@ Migration: `supabase/migrations/20261205000000_its227_order_tracking.sql`. Tests
 
 ## Auto-confirm deadline
 
-`auto_confirm_at` is when an open order completes without anyone confirming it. The job that acts on it is ITS-223.
+`auto_confirm_at` is when an open order completes without anyone confirming it.
 
 - On ship: `shipped_at + delivery_allowance_days + resolution_window_days`. An order nobody marks delivered still completes.
 - On deliver: `delivered_at + resolution_window_days`.
@@ -40,9 +40,26 @@ Both lengths are stored in `public.platform_settings` (read with `platform_setti
 
 The whole chain has to fit inside Stripe's 90-day manual-payout limit (see `payouts.md`).
 
+## Completion and payout release (ITS-223)
+
+Migration: `20261206000000_its223_auto_confirm_payout_release.sql`. Tests: `supabase/tests/auto_confirm_payout_release.sql` and `supabase/functions/stripe-payout-release/release.test.ts`.
+
+- **Auto-confirm:** the `order-auto-confirm` pg_cron job runs every 15 minutes and calls `auto_confirm_due_transactions()`. That completes every `shipped` or `delivered` order past `auto_confirm_at`, the same way a buyer's confirmation does: offer completed and cards moved to the buyer. Disputed orders have no deadline, so they are never picked. Rows that a buyer is confirming or disputing at that moment are skipped and picked up on the next run.
+- **`completed_by`:** records who completed the order, `buyer` or `auto`.
+- **Payout release:** once an order is `completed` and its funds are `held`, the `payout-release` pg_cron job (every 15 minutes, only when something is due) calls `stripe-payout-release` in batch mode. The function claims due orders and tries each. It records every try in `payout_release_attempts` and sets `transactions.payout_release_after` for the next one:
+
+  | Outcome                                       | Next try                                      |
+  | --------------------------------------------- | --------------------------------------------- |
+  | `released`, `already_released`, `not_held`    | none                                          |
+  | `funds_not_available` (charge still settling) | 12 hours                                      |
+  | `seller_not_ready` (payouts not active)       | 24 hours                                      |
+  | `error` (Stripe or database)                  | 15 minutes, doubling each try, up to 24 hours |
+
+- **Where to look when payouts stall:** `payout_release_attempts`, or `admin.payout_releases_pending()` in Retool. `cron.job_run_details` reports `succeeded` even when the HTTP call fails.
+- **Before ITS-148:** every order has `payout_status = 'none'`, so nothing is released yet.
+
 ## Still to come
 
-- **ITS-223:** auto-confirm job, plus payout release when an order completes.
 - **ITS-224:** notifications for delivered and auto-confirm, and tracking details in the shipped notification.
 - **ITS-225 / ITS-226:** native and web UI (ship sheet, tracking link, Delivered step in the timeline).
 - **ITS-148:** `paid` status, once there is a payment step.
