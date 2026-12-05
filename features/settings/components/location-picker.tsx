@@ -1,3 +1,5 @@
+import { useQueryClient } from '@tanstack/react-query'
+import { syncProfileLocation } from '@/client/profile/location'
 import { useToast } from '@/components/Toast'
 import { Modal } from '@/components/ui/modal'
 import { SearchBar } from '@/components/ui/search'
@@ -36,6 +38,7 @@ function haversineDistance(lat1: number, lon1: number, lat2: number, lon2: numbe
 
 const LocationPicker = ({ children }: { children?: ReactNode }) => {
   const setting = useSetting('location')
+  const queryClient = useQueryClient()
   const mapRef = useRef<MapView>(null)
   const prevText = useRef('')
   const [showModal, setShowModal] = useState(false)
@@ -98,6 +101,7 @@ const LocationPicker = ({ children }: { children?: ReactNode }) => {
     if (!confirmed) return
     setWritingConfirmed(true)
     setting.set(confirmed).then(({ prevVal, curr }) => {
+      syncProfileLocation(curr, queryClient)
       setWritingConfirmed(false)
       setShowModal(false)
       setConfirmed(null)

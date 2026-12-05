@@ -1,6 +1,6 @@
 import { cn } from '@/lib/utils/index'
 import * as SwitchPrimitives from '@rn-primitives/switch'
-import { Platform } from 'react-native'
+import { Platform, StyleSheet } from 'react-native'
 import { Colors } from 'react-native-ui-lib'
 
 function Switch({
@@ -33,14 +33,15 @@ function Switch({
             web: 'pointer-events-none block ring-0',
           })
         )}
-        style={[
+        // Flattened: on web the thumb is a plain <div>, which can't take a style array.
+        style={StyleSheet.flatten([
           {
             width: 20,
             height: 20,
             backgroundColor: '#fff',
           },
           props.checked ? { transform: [{ translateX: 23 }] } : { transform: [{ translateX: 2 }] },
-        ]}
+        ])}
       />
     </SwitchPrimitives.Root>
   )

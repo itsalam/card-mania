@@ -1,3 +1,5 @@
+import { useQueryClient } from '@tanstack/react-query'
+import { syncProfileLocation } from '@/client/profile/location'
 import { useToast } from '@/components/Toast'
 import { Spinner } from '@/components/ui/spinner'
 import { Text } from '@/components/ui/text/base-text'
@@ -47,6 +49,7 @@ function MapEmbed({ selected }: { selected: CitySuggestion }) {
 
 const LocationPicker = ({ children }: { children?: ReactNode }) => {
   const setting = useSetting('location')
+  const queryClient = useQueryClient()
   const toast = useToast()
   const inputRef = useRef<TextInput>(null)
 
@@ -96,6 +99,7 @@ const LocationPicker = ({ children }: { children?: ReactNode }) => {
     setSaving(true)
     try {
       const { prevVal, curr } = await setting.set(selected)
+      syncProfileLocation(curr, queryClient)
       toast.showToast({
         title: 'Location Updated',
         message: `Location updated${prevVal?.city ? ` from ${prevVal.city}` : ''} to ${curr?.city}`,

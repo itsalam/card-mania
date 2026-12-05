@@ -6,7 +6,7 @@ import { ExpandableText, Text } from '@/components/ui/text'
 import { useFollowCounts, useToggleSellerFollow } from '@/features/users/client/follow'
 import { UserContact } from '@/features/users/components/UserAvatars'
 import { useUserStore } from '@/lib/store/useUserStore'
-import { Copy, Ellipsis, LucideIcon, Star, TrendingUp } from 'lucide-react-native'
+import { Copy, Ellipsis, LucideIcon, MapPin, Star, TrendingUp } from 'lucide-react-native'
 import React, { ReactNode, useMemo } from 'react'
 import { FlatList, Platform, Share as RNShare, TouchableOpacity, View } from 'react-native'
 import { BorderRadiuses, Colors } from 'react-native-ui-lib'
@@ -259,6 +259,15 @@ export function SubHeader() {
           )
         }}
       />
+      {/* City-level only, and only when the user chose to show it (ITS-156). */}
+      {user?.location ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 }}>
+          <MapPin size={14} color={Colors.$iconNeutral} />
+          <Text variant="small" style={{ color: Colors.$textNeutral, lineHeight: 18 }}>
+            {user.location}
+          </Text>
+        </View>
+      ) : null}
       {user?.bio ? (
         <ExpandableText
           minNumLines={2}
