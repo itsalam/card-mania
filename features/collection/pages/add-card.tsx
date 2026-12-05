@@ -433,9 +433,10 @@ export default function AddCardToCollection({ collectionId }: { collectionId: st
           <Pressable onPress={() => router.back()} hitSlop={12}>
             <ChevronLeft size={24} color={Colors.$iconDefault} />
           </Pressable>
-          <Pressable onPress={handleTitlePress}>
-            <HeaderTitle align="left" caption="Search cards" title="Add to collection" />
+          <Pressable onPress={handleTitlePress} style={{ flex: 1 }}>
+            <HeaderTitle caption="Search cards" title="Add to collection" />
           </Pressable>
+          <View style={{ width: 24 }} />
         </View>
       </AppStandaloneHeader>
     </View>

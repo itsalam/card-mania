@@ -81,6 +81,14 @@ All colors must come from `Colors` (`react-native-ui-lib`, imported as `import {
 - Fixed brand colors (e.g. the Google/Facebook logo SVG fills) are the one legitimate exception — they represent a third party's brand mark, not this app's theme, so they stay hardcoded.
 - `shadowColor` is also an accepted exception — shadows read as black in both light and dark mode by convention.
 
+### Screen headers
+
+Titles use `HeaderTitle` (`components/ui/header-title.tsx`): a Montserrat title with a small uppercase SpaceMono caption for context or status (e.g. "7 unread", "Settings").
+
+- **Centred** only on modals and pushed stack screens (order detail, Edit Profile, Payouts, settings sheets, Add to collection). The caption sits **above** the title. Mirror the back button with a same-width spacer on the right so the title is truly centred.
+- **Left-aligned** everywhere else: tab pages (`size="page"`) and views inline in a tab (e.g. New/Edit collection). The caption sits **under** the title.
+- Name the weighted font family (`Montserrat_600SemiBold`, `Montserrat_700Bold`); iOS ignores `fontWeight` on custom fonts.
+
 ### Toggle / segmented-control styling
 
 All toggle bars and tab strips (period selectors, Chart/Sales tabs, Vault/Wishlist/Selling tabs, etc.) must share one visual convention — a bordered pill container with a tinted active segment, never a solid-fill rectangle:
