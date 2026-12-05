@@ -75,7 +75,10 @@ The `transactions_notify` trigger (`notify_transaction_parties()`) writes an in-
 
 **Reminder.** The `order-auto-confirm-reminder` pg_cron job runs every 15 minutes and calls `send_auto_confirm_reminders()`. It reminds the buyer when an open order's `auto_confirm_at` is within `auto_confirm_reminder_hours` (platform setting, default 48). `transactions.auto_confirm_reminded_for` stores the deadline that was reminded about, so each deadline gets one reminder. When the deadline moves (marking an order delivered shortens it), the new deadline gets its own reminder.
 
+## App UI (ITS-225, ITS-226)
+
+Native (`features/transactions/`) and web (`features/web/WebTransactionDetailPage.tsx`) show the same chain: a four-step timeline (Accepted, Shipped, Delivered, Completed), the tracking row with a Track package link, the auto-confirm notice, and the actions from `getTransactionActions` (`features/transactions/actions.ts`). The ship form (`ShipForm` in `shipment.tsx`) is a bottom sheet on native (`ShipSheet`) and a centred dialog on web (`ShipDialog`). Open orders in the transaction list show the date they complete on their own.
+
 ## Still to come
 
-- **ITS-226:** web UI (ship sheet, tracking link, Delivered step in the timeline).
 - **ITS-148:** `paid` status, once there is a payment step.

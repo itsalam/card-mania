@@ -9,11 +9,15 @@ import {
   useSendTransactionMessage,
   useTransactionMessageRealtime,
 } from '@/client/transactions/messages'
+import { useToast } from '@/components/Toast'
+import { HeaderTitle } from '@/components/ui/header-title'
+import { FEATURES } from '@/constants/features'
+import { AutoConfirmNotice, ShipDialog, ShipmentDetails } from '@/features/transactions/shipment'
 import { ShippingAddressSection } from '@/features/transactions/shipping-address'
-import { Button } from '@/components/ui/button'
 import { Text } from '@/components/ui/text/base-text'
 import { formatPrice } from '@/components/utils'
 import {
+  ORDER_STATUS_CAPTION,
   TransactionActionButtons,
   TransactionParties,
   TransactionStatusTimeline,
@@ -37,6 +41,15 @@ import { useWebUser } from './hooks/useWebUser'
 import { NAV_CLEARANCE, NAV_TOP } from './layout-constants'
 import { WebNav } from './WebNav'
 
+// Web order page (ITS-226): the same order chain as native (ITS-225): ship dialog with carrier and
+// tracking, tracking row, Delivered step, auto-confirm notice, and Mark as Delivered.
+// Design refs (Mobbin):
+// - Dollar Shave Club order details: back link, then status and order number as the header:
+//   https://mobbin.com/screens/1acfd77f-e05a-4582-9593-e9d11f2d5a73
+// - ZARA order: order number over a step timeline:
+//   https://mobbin.com/screens/63466732-a1d1-44ce-ae1a-e8e073cfbc43
+// - GetYourGuide: a centred dialog over the page for a short form (the ship dialog):
+//   https://mobbin.com/screens/243c4ac4-d0f2-44b5-8d7c-33a2eb8bce38
 export default function WebTransactionDetailPage() {
   const { offerId } = useLocalSearchParams<{ offerId: string }>()
   const { width } = useWindowDimensions()
@@ -48,6 +61,9 @@ export default function WebTransactionDetailPage() {
   const [scrolled, setScrolled] = useState(false)
   const [message, setMessage] = useState('')
   const chatScrollRef = useRef<ScrollView>(null)
+  const { showToast } = useToast()
+  const [shipDialogOpen, setShipDialogOpen] = useState(false)
+  const [shipError, setShipError] = useState<string | null>(null)
 
   const { data: transaction, isLoading } = useTransaction(offerId)
   useTransactionStatusRealtime(offerId)
@@ -58,6 +74,18 @@ export default function WebTransactionDetailPage() {
   const updateStatus = useUpdateTransactionStatus()
   const sendMessage = useSendTransactionMessage()
   const confirmShipping = useConfirmShippingAddress()
+
+  const handleUpdate = (status: 'delivered' | 'completed' | 'disputed', label: string) => {
+    if (!transaction) return
+    updateStatus.mutate(
+      { offerId: transaction.offer_id, status },
+      {
+        onSuccess: () => showToast({ title: label, message: '' }),
+        onError: () =>
+          showToast({ title: 'Error', message: 'Failed to update. Please try again.' }),
+      }
+    )
+  }
 
   if (!currentUser) {
     return (
@@ -79,7 +107,7 @@ export default function WebTransactionDetailPage() {
               backgroundColor: Colors.$backgroundPrimaryHeavy,
             }}
           >
-            <Text style={{ color: '#fff', fontWeight: '600' }}>Sign in</Text>
+            <Text style={{ color: Colors.$textDefaultLight, fontWeight: '600' }}>Sign in</Text>
           </Pressable>
         </View>
       </GradientBackground>
@@ -127,13 +155,23 @@ export default function WebTransactionDetailPage() {
             </View>
           ) : (
             <>
-              <Text variant="h1" style={{ fontSize: 24, fontWeight: '700' }}>
-                Transaction
-              </Text>
+              {/* A page, not a modal: left-aligned, caption under the title (CLAUDE.md). */}
+              <HeaderTitle
+                size="page"
+                title={`Order #${transaction.id.slice(0, 8).toUpperCase()}`}
+                caption={ORDER_STATUS_CAPTION[transaction.status]}
+              />
 
-              {/* Status timeline */}
+              {/* Status timeline, tracking and the auto-confirm date */}
               <SectionCard label="Status">
                 <TransactionStatusTimeline transaction={transaction} />
+                <View style={{ marginHorizontal: -16, marginBottom: -12 }}>
+                  <ShipmentDetails transaction={transaction} />
+                  <AutoConfirmNotice
+                    transaction={transaction}
+                    isBuyer={transaction.offer.buyer_id === userId}
+                  />
+                </View>
               </SectionCard>
 
               {/* Parties */}
@@ -204,16 +242,15 @@ export default function WebTransactionDetailPage() {
                 isSeller={transaction.offer.seller_id === userId}
                 status={transaction.status}
                 isPending={updateStatus.isPending || confirmShipping.isPending}
-                showDispute
-                onMarkShipped={() =>
-                  updateStatus.mutate({ offerId: transaction.offer_id, status: 'shipped' })
-                }
-                onConfirmReceipt={() =>
-                  updateStatus.mutate({ offerId: transaction.offer_id, status: 'completed' })
-                }
-                onDispute={() =>
-                  updateStatus.mutate({ offerId: transaction.offer_id, status: 'disputed' })
-                }
+                showDispute={FEATURES.disputes}
+                hasTracking={Boolean(transaction.tracking_number)}
+                onMarkShipped={() => {
+                  setShipError(null)
+                  setShipDialogOpen(true)
+                }}
+                onMarkDelivered={() => handleUpdate('delivered', 'Marked as Delivered')}
+                onConfirmReceipt={() => handleUpdate('completed', 'Deal Complete!')}
+                onDispute={() => handleUpdate('disputed', 'Dispute Opened')}
               />
 
               {/* Chat */}
@@ -244,7 +281,10 @@ export default function WebTransactionDetailPage() {
                             }}
                           >
                             <Text
-                              style={{ color: isMe ? '#fff' : Colors.$textDefault, fontSize: 14 }}
+                              style={{
+                                color: isMe ? Colors.$textDefaultLight : Colors.$textDefault,
+                                fontSize: 14,
+                              }}
                             >
                               {msg.content}
                             </Text>
@@ -305,6 +345,33 @@ export default function WebTransactionDetailPage() {
           )}
         </View>
       </ScrollView>
+      <ShipDialog
+        visible={shipDialogOpen}
+        isPending={updateStatus.isPending}
+        serverError={shipError}
+        onDismiss={() => setShipDialogOpen(false)}
+        onSubmit={(shipment) => {
+          if (!transaction) return
+          setShipError(null)
+          updateStatus.mutate(
+            { offerId: transaction.offer_id, status: 'shipped', shipment },
+            {
+              onSuccess: () => {
+                setShipDialogOpen(false)
+                showToast({ title: 'Marked as Shipped', message: '' })
+              },
+              onError: (err) => {
+                // The RPC's own wording for a bad carrier or tracking number (PostgrestError
+                // isn't an Error instance, so read .message directly).
+                const msg = (err as { message?: string } | null)?.message ?? ''
+                setShipError(
+                  /tracking|carrier/i.test(msg) ? msg : 'Failed to update. Please try again.'
+                )
+              },
+            }
+          )
+        }}
+      />
     </GradientBackground>
   )
 }

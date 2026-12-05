@@ -24,7 +24,8 @@ export const PAGE_HEADER_TITLE_STYLE = {
   fontFamily: 'Montserrat_700Bold',
   letterSpacing: -0.5,
   textAlign: 'left' as const,
-  color: Colors.$textDefault,
+  // No color here: a Colors token read at import time is frozen to the theme active then (light),
+  // so the title vanished on dark web. Text applies Colors.$textDefault at render.
 }
 
 /** Extra breathing room added below the floating tab bar's own measured height

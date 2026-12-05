@@ -435,6 +435,15 @@ const tickStyles = StyleSheet.create({
 
 // ── Transaction list card ─────────────────────────────────────────────────────
 
+/** The order header's status caption (native and web order pages). */
+export const ORDER_STATUS_CAPTION: Record<TransactionStatus, string> = {
+  pending: 'To ship',
+  shipped: 'Shipped',
+  delivered: 'Delivered',
+  completed: 'Completed',
+  disputed: 'Disputed',
+}
+
 const STATUS_LABEL: Record<TransactionStatus, string> = {
   pending: 'Pending',
   shipped: 'Shipped',
@@ -448,7 +457,7 @@ const STATUS_COLOR: Record<TransactionStatus, string> = {
   shipped: Colors.$backgroundPrimaryHeavy,
   delivered: Colors.$backgroundPrimaryHeavy,
   completed: Colors.$backgroundSuccessHeavy,
-  disputed: '#EF4444',
+  disputed: Colors.$textDanger,
 }
 
 export function TransactionListCard({
@@ -467,6 +476,9 @@ export function TransactionListCard({
   const counterparty = profiles?.[counterpartyId]
 
   const itemCount = offer.offer_items?.length ?? 0
+  // Open orders complete on their own at auto_confirm_at (ITS-223).
+  const open = transaction.status === 'shipped' || transaction.status === 'delivered'
+  const completesOn = open ? shortDate(transaction.auto_confirm_at) : null
   const statusColor =
     STATUS_COLOR[transaction.status as TransactionStatus] ?? Colors.$backgroundNeutralMedium
 
@@ -487,6 +499,11 @@ export function TransactionListCard({
           <Text variant="muted" style={listCardStyles.detail}>
             {itemCount} {itemCount === 1 ? 'item' : 'items'} · {formatPrice(offer.total_amount)}
           </Text>
+          {completesOn ? (
+            <Text variant="muted" style={listCardStyles.detail}>
+              Completes {completesOn}
+            </Text>
+          ) : null}
         </View>
       </View>
     </TouchableOpacity>

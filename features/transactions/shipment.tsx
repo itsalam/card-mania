@@ -28,21 +28,26 @@ import { SheetButton } from '@/components/ui/sheet-button'
 import { Text } from '@/components/ui/text/base-text'
 import { Clock, ExternalLink, Truck } from 'lucide-react-native'
 import { useEffect, useState } from 'react'
-import { Linking, StyleSheet, View } from 'react-native'
+import { Linking, Pressable, Modal as RNModal, StyleSheet, View } from 'react-native'
 import { Colors, TouchableOpacity } from 'react-native-ui-lib'
 
 // ── Ship sheet ─────────────────────────────────────────────────────────────────
 
-export function ShipSheet({
+type Shipment = { carrier: Carrier | null; trackingNumber: string }
+
+/** Carrier chips, optional tracking number and the submit button: shared by the native bottom
+ *  sheet and the web dialog. Resets whenever it's shown again. */
+function ShipForm({
   visible,
   isPending,
-  onDismiss,
+  serverError,
   onSubmit,
 }: {
   visible: boolean
   isPending: boolean
-  onDismiss: () => void
-  onSubmit: (shipment: { carrier: Carrier | null; trackingNumber: string }) => void
+  /** The RPC's own wording when it rejects the shipment (web shows it inline). */
+  serverError?: string | null
+  onSubmit: (shipment: Shipment) => void
 }) {
   const [carrier, setCarrier] = useState<Carrier | null>(null)
   const [tracking, setTracking] = useState('')
@@ -56,11 +61,11 @@ export function ShipSheet({
     }
   }, [visible])
 
-  const error = shipmentError(carrier, tracking)
+  const error = (tried ? shipmentError(carrier, tracking) : null) ?? serverError ?? null
   const untracked = tracking.trim() === ''
 
   return (
-    <Modal visible={visible} onDismiss={onDismiss}>
+    <>
       <View style={sheetStyles.body}>
         <View style={sheetStyles.titleRow}>
           <View style={sheetStyles.titleIcon}>
@@ -100,7 +105,7 @@ export function ShipSheet({
             accessibilityLabel="Tracking number, optional"
           />
         </View>
-        {tried && error ? (
+        {error ? (
           <Text variant="small" style={sheetStyles.error}>
             {error}
           </Text>
@@ -120,14 +125,86 @@ export function ShipSheet({
           disabled={isPending}
           onPress={() => {
             setTried(true)
-            if (error) return
+            if (shipmentError(carrier, tracking)) return
             onSubmit({ carrier, trackingNumber: tracking })
           }}
         />
       </View>
+    </>
+  )
+}
+
+/** Native: the ship form in a bottom sheet. */
+export function ShipSheet({
+  visible,
+  isPending,
+  onDismiss,
+  onSubmit,
+}: {
+  visible: boolean
+  isPending: boolean
+  onDismiss: () => void
+  onSubmit: (shipment: Shipment) => void
+}) {
+  return (
+    <Modal visible={visible} onDismiss={onDismiss}>
+      <ShipForm visible={visible} isPending={isPending} onSubmit={onSubmit} />
     </Modal>
   )
 }
+
+/** Web: the ship form in a centred dialog, like the web app's other dialogs (AuthModal). A
+ *  backdrop click or Escape closes it. */
+export function ShipDialog({
+  visible,
+  isPending,
+  serverError,
+  onDismiss,
+  onSubmit,
+}: {
+  visible: boolean
+  isPending: boolean
+  serverError?: string | null
+  onDismiss: () => void
+  onSubmit: (shipment: Shipment) => void
+}) {
+  return (
+    <RNModal visible={visible} transparent animationType="fade" onRequestClose={onDismiss}>
+      <View style={dialogStyles.container}>
+        {/* The backdrop is a sibling behind the card, not its parent: on web a pressable renders
+            as a button, and the card's own buttons can't nest inside one. */}
+        <Pressable
+          style={[StyleSheet.absoluteFill, dialogStyles.backdrop]}
+          onPress={onDismiss}
+          accessibilityLabel="Close"
+        />
+        <View style={dialogStyles.card}>
+          <ShipForm
+            visible={visible}
+            isPending={isPending}
+            serverError={serverError}
+            onSubmit={onSubmit}
+          />
+        </View>
+      </View>
+    </RNModal>
+  )
+}
+
+const dialogStyles = StyleSheet.create({
+  container: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 16 },
+  backdrop: { backgroundColor: Colors.rgba(Colors.$backgroundDefault, 0.6) },
+  card: {
+    width: '100%',
+    maxWidth: 440,
+    paddingTop: 20,
+    paddingBottom: 16,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: Colors.rgba(Colors.$outlineNeutral, 0.4),
+    backgroundColor: Colors.$backgroundDefault,
+  },
+})
 
 const sheetStyles = StyleSheet.create({
   body: { paddingHorizontal: 20, paddingTop: 4, paddingBottom: 12 },

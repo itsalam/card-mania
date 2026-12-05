@@ -1,3 +1,4 @@
+import { HeaderTitle } from '@/components/ui/header-title'
 import { useMyTransactions } from '@/client/transactions'
 import { Text } from '@/components/ui/text/base-text'
 import { TransactionListCard } from '@/features/transactions/ui'
@@ -45,7 +46,7 @@ export default function WebTransactionsPage() {
               backgroundColor: Colors.$backgroundPrimaryHeavy,
             }}
           >
-            <Text style={{ color: '#fff', fontWeight: '600' }}>Sign in</Text>
+            <Text style={{ color: Colors.$textDefaultLight, fontWeight: '600' }}>Sign in</Text>
           </Pressable>
         </View>
       </GradientBackground>
@@ -80,9 +81,13 @@ export default function WebTransactionsPage() {
             gap: 24,
           }}
         >
-          <Text variant="h1" style={{ fontSize: 28, fontWeight: '700', paddingTop: 8 }}>
-            Transactions
-          </Text>
+          {/* Same page header as the native Transactions tab: left-aligned, caption under. */}
+          <HeaderTitle
+            size="page"
+            style={{ paddingTop: 8 }}
+            title="Transactions"
+            caption={`${buying?.length ?? 0} buying · ${selling?.length ?? 0} selling`}
+          />
 
           <Section
             label="Buying"
