@@ -4280,6 +4280,14 @@ export type Database = {
           variants: string[]
         }[]
       }
+      get_follow_counts: {
+        Args: { p_user_id: string }
+        Returns: {
+          followers: number
+          following: number
+          is_following: boolean
+        }[]
+      }
       get_followed_sellers: {
         Args: Record<PropertyKey, never>
         Returns: {
