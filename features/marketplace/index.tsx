@@ -1,9 +1,6 @@
+import { HeaderTitle } from '@/components/ui/header-title'
 import { useMarketplaceSections, usePublicStorefronts } from '@/client/marketplace'
-import {
-  CARD_ASPECT_RATIO,
-  PAGE_HEADER_CONTAINER_STYLE,
-  PAGE_HEADER_TITLE_STYLE,
-} from '@/components/consts'
+import { CARD_ASPECT_RATIO, PAGE_HEADER_CONTAINER_STYLE } from '@/components/consts'
 import { FadeScrollView } from '@/components/ui/fade-scroll'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Text } from '@/components/ui/text/base-text'
@@ -528,14 +525,16 @@ export default function MarketplaceScreen() {
     <View style={[styles.root, { paddingTop: insets.top }]}>
       {/* ── Header ── */}
       <View style={styles.header}>
-        <View style={{ flex: 1, gap: 4 }}>
-          <Text style={styles.headerTitle}>Market</Text>
-          <Text style={styles.headerSubtitle}>
-            {isLoading
+        <HeaderTitle
+          size="page"
+          style={{ flex: 1 }}
+          caption={
+            isLoading
               ? 'Loading…'
-              : `${totalListings} listing${totalListings !== 1 ? 's' : ''} · ${storefronts.length} seller${storefronts.length !== 1 ? 's' : ''}`}
-          </Text>
-        </View>
+              : `${totalListings} listing${totalListings !== 1 ? 's' : ''} · ${storefronts.length} seller${storefronts.length !== 1 ? 's' : ''}`
+          }
+          title="Market"
+        />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <ViewToggle value={viewMode} onChange={setViewMode} />
           <TouchableOpacity
@@ -641,8 +640,6 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
 
   header: PAGE_HEADER_CONTAINER_STYLE,
-  headerTitle: PAGE_HEADER_TITLE_STYLE,
-  headerSubtitle: { color: Colors.$textNeutral, fontSize: 13 },
 
   filterButton: {
     padding: 8,

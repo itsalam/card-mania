@@ -1,3 +1,4 @@
+import { HeaderTitle } from '@/components/ui/header-title'
 import { CollectionItem, CollectionLike } from '@/client/collections/types'
 import { ShoulderCutoutDescriptor } from '@/components/Background'
 import { AppStandaloneHeader, HEADER_ROW_H, PILL_R } from '@/components/ui/headers'
@@ -433,9 +434,7 @@ export default function AddCardToCollection({ collectionId }: { collectionId: st
             <ChevronLeft size={24} color={Colors.$iconDefault} />
           </Pressable>
           <Pressable onPress={handleTitlePress}>
-            <Text variant="h3" style={{}}>
-              Add to collection
-            </Text>
+            <HeaderTitle align="left" caption="Search cards" title="Add to collection" />
           </Pressable>
         </View>
       </AppStandaloneHeader>

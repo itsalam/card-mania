@@ -1,3 +1,4 @@
+import { HeaderTitle } from '@/components/ui/header-title'
 // Push notification preferences (ITS-62).
 //
 // Design refs (Mobbin):
@@ -137,9 +138,7 @@ export function NotificationSettingsPage() {
         <TouchableOpacity onPress={() => router.back()} style={{ padding: 4 }}>
           <ChevronLeft size={24} color={Colors.$iconDefault} />
         </TouchableOpacity>
-        <Text variant="large" style={{ fontSize: 18, fontWeight: '600' }}>
-          Notifications
-        </Text>
+        <HeaderTitle align="left" caption="Settings" title="Notifications" />
       </View>
 
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 40, gap: 20 }}>

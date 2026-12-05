@@ -1,3 +1,4 @@
+import { HeaderTitle } from '@/components/ui/header-title'
 // Seller payouts (ITS-149): set up and check Stripe payout onboarding.
 //
 // Design refs (Mobbin):
@@ -124,9 +125,7 @@ export function PayoutSettingsPage() {
         >
           <ChevronLeft size={24} color={Colors.$iconDefault} />
         </TouchableOpacity>
-        <Text variant="large" style={{ fontSize: 18, fontWeight: '600' }}>
-          Payouts
-        </Text>
+        <HeaderTitle align="left" caption="Settings" title="Payouts" />
         {isRefetching && <ActivityIndicator size="small" style={{ marginLeft: 'auto' }} />}
       </View>
 

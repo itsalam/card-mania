@@ -1,6 +1,5 @@
-import { Text } from '@/components/ui/text/base-text'
-
-import { PAGE_HEADER_CONTAINER_STYLE, PAGE_HEADER_TITLE_STYLE } from '@/components/consts'
+import { PAGE_HEADER_CONTAINER_STYLE } from '@/components/consts'
+import { HeaderTitle } from '@/components/ui/header-title'
 import {
   collapsedSearchIconButtonStyle,
   ExpandableSearchBar,
@@ -18,9 +17,9 @@ const MView = motify(View)()
 
 // Explicit row height so the title (absolutely positioned, can't contribute to auto-sizing) and
 // the search button (normal flow, alignItems: 'center') both center against the same definite
-// frame — PAGE_HEADER_CONTAINER_STYLE's paddingTop(20) + paddingBottom(12) + PAGE_HEADER_TITLE_
-// STYLE's lineHeight(40).
-const HEADER_ROW_HEIGHT = 72
+// frame — PAGE_HEADER_CONTAINER_STYLE's paddingTop(20) + paddingBottom(12) + HeaderTitle's page
+// caption (16 + 2, under the title) + PAGE_HEADER_TITLE_STYLE's lineHeight(40).
+const HEADER_ROW_HEIGHT = 90
 
 export const CollectionsSearchBar = (props: SearchBarProps & { expanded: boolean }) => {
   const { searchQuery, setSearchQuery } = useCollectionsPageStore()
@@ -108,11 +107,15 @@ export const ScreenHeader = () => {
         }}
       >
         <Pressable onPress={handleTitlePress}>
-          <Text style={PAGE_HEADER_TITLE_STYLE}>
-            {!expanded
-              ? 'Collectionszz'
-              : (collection?.name ?? title[currentPage as DefaultPageTypes] ?? 'Collections')}
-          </Text>
+          <HeaderTitle
+            size="page"
+            caption={expanded ? 'Collection' : 'Your cards'}
+            title={
+              !expanded
+                ? 'Collections'
+                : (collection?.name ?? title[currentPage as DefaultPageTypes] ?? 'Collections')
+            }
+          />
         </Pressable>
       </MView>
 

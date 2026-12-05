@@ -1,3 +1,4 @@
+import { HeaderTitle } from '@/components/ui/header-title'
 import {
   useTransaction,
   useTransactionStatusRealtime,
@@ -97,20 +98,15 @@ export function TransactionScreen({ offerId }: { offerId: string }) {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <View style={[styles.container, { paddingTop: insets.top }]}>
-        {/* Header: status caption (mono) over the order number (sans), as in Shopify's order header:
-            https://mobbin.com/screens/5e469993-7f0b-4e71-91d5-8df0742ec031 */}
+        {/* Header: status caption over the order number */}
         <View style={styles.header}>
           <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
             <ChevronLeft size={24} color={Colors.$iconDefault} />
           </TouchableOpacity>
-          {data ? (
-            <View style={{ alignItems: 'center' }}>
-              <Text style={styles.titleCaption}>{STATUS_LABEL[data.status]}</Text>
-              <Text style={styles.title}>Order #{data.id.slice(0, 8).toUpperCase()}</Text>
-            </View>
-          ) : (
-            <Text style={styles.title}>Order</Text>
-          )}
+          <HeaderTitle
+            caption={data ? STATUS_LABEL[data.status] : undefined}
+            title={data ? `Order #${data.id.slice(0, 8).toUpperCase()}` : 'Order'}
+          />
           <View style={styles.backButton} />
         </View>
 
@@ -264,20 +260,6 @@ const styles = StyleSheet.create({
     height: 40,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  // iOS can't synthesise weight for a custom font: name the weighted family, not fontWeight.
-  title: {
-    fontFamily: 'Montserrat_600SemiBold',
-    fontSize: 17,
-    lineHeight: 22,
-  },
-  titleCaption: {
-    fontFamily: 'SpaceMono',
-    fontSize: 11,
-    lineHeight: 14,
-    letterSpacing: 1,
-    textTransform: 'uppercase',
-    color: Colors.$textNeutral,
   },
   content: {
     paddingBottom: 16,

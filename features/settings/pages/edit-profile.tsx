@@ -1,3 +1,4 @@
+import { HeaderTitle } from '@/components/ui/header-title'
 import { useSavedAddresses } from '@/client/addresses'
 import { TextField } from '@/components/ui/input/base-input'
 import { Text } from '@/components/ui/text/base-text'
@@ -114,12 +115,7 @@ export function EditProfilePage() {
         <TouchableOpacity onPress={() => router.back()} style={{ padding: 4 }}>
           <ChevronLeft size={24} color={Colors.$iconDefault} />
         </TouchableOpacity>
-        <Text
-          variant="h3"
-          style={{ flex: 1, textAlign: 'center', fontSize: 18, fontWeight: '600' }}
-        >
-          Edit Profile
-        </Text>
+        <HeaderTitle style={{ flex: 1 }} caption="Profile" title="Edit Profile" />
         <TouchableOpacity onPress={handleSave} disabled={saving} style={{ padding: 4 }}>
           <Text
             style={{
