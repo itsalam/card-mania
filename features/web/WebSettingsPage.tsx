@@ -1,6 +1,7 @@
 import { GradientBackground } from '@/components/Background'
 import { Text } from '@/components/ui/text/base-text'
 import { useSetting } from '@/features/settings'
+import { ShareLocationToggle } from '@/features/profile/components/ShareLocationToggle'
 import LocationPicker from '@/features/settings/components/location-picker'
 import { useUserStore } from '@/lib/store/useUserStore'
 import { useRouter } from 'expo-router'
@@ -319,6 +320,7 @@ export default function WebSettingsPage() {
               <LocationPicker>
                 <Text style={{ fontSize: 15, color: Colors.$textDefault }}>Location</Text>
               </LocationPicker>
+              <ShareLocationToggle />
             </View>
 
             {/* Static map of saved location */}

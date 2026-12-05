@@ -10,6 +10,8 @@ import { Spinner } from '@/components/ui/spinner'
 import { Text } from '@/components/ui/text/base-text'
 import { AddressForm } from '@/features/addresses/AddressForm'
 import { useOnboardingStore } from '@/features/onboarding/OnboardingProvider'
+import { AvatarPicker } from '@/features/profile/components/AvatarPicker'
+import { ShareLocationToggle } from '@/features/profile/components/ShareLocationToggle'
 import LocationPicker from '@/features/settings/components/location-picker'
 import { PasswordStrengthGauge } from '@/features/splash/PasswordStrengthGauge'
 import { DEFAULT_POLICY, policyError } from '@/features/splash/usePasswordPolicy'
@@ -326,6 +328,7 @@ export function ProfileSetupWizard() {
               <Text style={{ color: Colors.$textNeutral, lineHeight: 22 }}>
                 How should others know you on Card Mania?
               </Text>
+              <AvatarPicker fallbackName={displayName} />
               <TextField
                 placeholder="Display name"
                 value={displayName}
@@ -438,6 +441,15 @@ export function ProfileSetupWizard() {
                     <Text style={{ color: Colors.$textNeutral }}>Location</Text>
                   </View>
                 </LocationPicker>
+                <View
+                  style={{
+                    borderTopWidth: 1,
+                    borderColor: Colors.rgba(Colors.$outlineNeutral, 0.3),
+                    paddingHorizontal: 4,
+                  }}
+                >
+                  <ShareLocationToggle />
+                </View>
               </View>
             </>
           )}

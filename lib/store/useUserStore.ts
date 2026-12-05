@@ -159,9 +159,10 @@ export const useUserStore = create<State & Actions>()(
       updateProfile: async (patch) => {
         const userId = get().user?.id
         if (!userId) return
-        await getSupabase()
+        const { error } = await getSupabase()
           .from('user_profile')
           .upsert({ user_id: userId, ...patch }, { onConflict: 'user_id' })
+        if (error) throw error
         await get().loadProfile(userId)
       },
 

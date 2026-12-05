@@ -2,6 +2,8 @@ import { HeaderTitle } from '@/components/ui/header-title'
 import { useSavedAddresses } from '@/client/addresses'
 import { TextField } from '@/components/ui/input/base-input'
 import { Text } from '@/components/ui/text/base-text'
+import { AvatarPicker } from '@/features/profile/components/AvatarPicker'
+import { ShareLocationToggle } from '@/features/profile/components/ShareLocationToggle'
 import LocationPicker from '@/features/settings/components/location-picker'
 import { useUserStore } from '@/lib/store/useUserStore'
 import { useRouter } from 'expo-router'
@@ -133,6 +135,11 @@ export function EditProfilePage() {
         contentContainerStyle={{ padding: 20, gap: 12 }}
         keyboardShouldPersistTaps="handled"
       >
+        {/* Photo: saved as soon as it's picked, separately from Save (ITS-156) */}
+        <View style={{ paddingVertical: 8 }}>
+          <AvatarPicker fallbackName={displayName} />
+        </View>
+
         {/* Identity */}
         <SectionLabel>Identity</SectionLabel>
         <TextField
@@ -205,6 +212,15 @@ export function EditProfilePage() {
               </Text>
             </View>
           </LocationPicker>
+          <View
+            style={{
+              borderTopWidth: 1,
+              borderColor: Colors.rgba(Colors.$outlineNeutral, 0.4),
+              paddingHorizontal: 4,
+            }}
+          >
+            <ShareLocationToggle />
+          </View>
         </View>
 
         {/* Shipping addresses live on their own private screen (ITS-151) */}
