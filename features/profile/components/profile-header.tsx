@@ -13,6 +13,8 @@ import { BorderRadiuses, Colors } from 'react-native-ui-lib'
 import { useUserProfilePage } from '../providers'
 
 const STOREFRONT_DOMAIN = 'cardmania.vercel.app'
+const FOLLOW_BUTTON_WIDTH = 128
+const FOLLOW_BUTTON_HEIGHT = 44
 
 type Tag = {
   icon: LucideIcon
@@ -153,8 +155,8 @@ export function SubHeader() {
         style={{
           width: '100%',
           flexDirection: 'row',
-          justifyContent: 'space-between',
           alignItems: 'center',
+          gap: 12,
           borderColor: Colors.$outlineDefault,
           borderWidth: 1,
           padding: 12,
@@ -162,52 +164,68 @@ export function SubHeader() {
           borderRadius: BorderRadiuses.br30,
         }}
       >
-        {stats.map(({ label, value }) => (
-          <View
-            style={{
-              justifyContent: 'center',
-              alignItems: 'flex-start',
-              paddingVertical: 4,
-              gap: 4,
-            }}
-            key={label}
-          >
-            <Text
-              className="font-roboto"
-              variant={'default'}
-              style={{ color: Colors.$iconDefault }}
-            >
-              {label}
-            </Text>
-            <Text className="font-roboto" style={{ fontSize: 20, fontWeight: 700 }}>
-              {value ?? '–'}
-            </Text>
-          </View>
-        ))}
-        {canFollow ? (
-          <Button
-            size={'lg'}
-            variant={isFollowing ? 'outline' : 'primary'}
-            shape="rounded"
-            style={{ minWidth: 120 }}
-            onPress={() => toggleFollow.mutate(user!.user_id!)}
-            accessibilityRole="button"
-            accessibilityState={{ selected: isFollowing }}
-            accessibilityLabel={
-              isFollowing ? `Following ${user?.username ?? ''}. Tap to unfollow` : 'Follow'
-            }
-          >
-            <Text
-              variant={'large'}
+        <View style={{ flex: 1, flexDirection: 'row' }}>
+          {stats.map(({ label, value }) => (
+            <View
               style={{
-                fontFamily: 'Montserrat_600SemiBold',
-                color: isFollowing ? Colors.$textDefault : Colors.$textOnFill,
+                flex: 1,
+                justifyContent: 'center',
+                alignItems: 'flex-start',
+                paddingVertical: 4,
+                gap: 4,
               }}
+              key={label}
             >
-              {isFollowing ? 'Following' : 'Follow'}
-            </Text>
-          </Button>
-        ) : null}
+              <Text
+                className="font-roboto"
+                variant={'default'}
+                style={{ color: Colors.$iconDefault }}
+              >
+                {label}
+              </Text>
+              <Text className="font-roboto" style={{ fontSize: 20, fontWeight: 700 }}>
+                {value ?? '–'}
+              </Text>
+            </View>
+          ))}
+        </View>
+        {/* The button's slot is reserved even when it's hidden (own profile, signed out), so the
+            counts sit in the same place on every profile. */}
+        <View style={{ width: FOLLOW_BUTTON_WIDTH, height: FOLLOW_BUTTON_HEIGHT }}>
+          {canFollow ? (
+            <Button
+              variant={isFollowing ? 'outline' : 'primary'}
+              shape="rounded"
+              style={{
+                width: FOLLOW_BUTTON_WIDTH,
+                height: FOLLOW_BUTTON_HEIGHT,
+                paddingVertical: 0,
+                paddingHorizontal: 0,
+              }}
+              onPress={() => toggleFollow.mutate(user!.user_id!)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: isFollowing }}
+              accessibilityLabel={
+                isFollowing ? `Following ${user?.username ?? ''}. Tap to unfollow` : 'Follow'
+              }
+            >
+              {/* An explicit line height: the variant's leading-none (lineHeight = fontSize)
+                  pushes Montserrat's glyphs off centre. */}
+              <Text
+                style={{
+                  fontFamily: 'Montserrat_600SemiBold',
+                  fontSize: 16,
+                  lineHeight: 20,
+                  textAlign: 'center',
+                  includeFontPadding: false,
+                  color: isFollowing ? Colors.$textDefault : Colors.$textOnFill,
+                }}
+              >
+                {isFollowing ? 'Following' : 'Follow'}
+              </Text>
+            </Button>
+          ) : null}
+        </View>
       </View>
       <FlatList
         contentContainerStyle={{
