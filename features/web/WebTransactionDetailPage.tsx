@@ -133,7 +133,7 @@ export default function WebTransactionDetailPage() {
 
               {/* Status timeline */}
               <SectionCard label="Status">
-                <TransactionStatusTimeline status={transaction.status} />
+                <TransactionStatusTimeline transaction={transaction} />
               </SectionCard>
 
               {/* Parties */}

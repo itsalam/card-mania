@@ -1,4 +1,5 @@
 import { TransactionStatus, TransactionWithOffer } from '@/client/offers/types'
+import { Carrier, normalizeTracking } from '@/client/transactions/tracking'
 import { ShippingAddress } from '@/client/transactions/types'
 import { getSupabase } from '@/lib/store/client'
 import { qk, requireUser } from '@/lib/store/functions/helpers'
@@ -30,9 +31,12 @@ export function useUpdateTransactionStatus() {
     mutationFn: async ({
       offerId,
       status,
+      shipment,
     }: {
       offerId: string
       status: Exclude<TransactionStatus, 'pending'>
+      /** ITS-225: carrier and tracking when marking shipped. Both optional. */
+      shipment?: { carrier: Carrier | null; trackingNumber: string }
     }) => {
       // ITS-121: each transition is its own RPC that checks the caller (seller ships, buyer
       // confirms receipt, either disputes) and the current status. Confirming receipt also
@@ -43,7 +47,16 @@ export function useUpdateTransactionStatus() {
         completed: 'confirm_transaction_receipt',
         disputed: 'dispute_transaction',
       } as const
-      const { data, error } = await getSupabase().rpc(rpc[status], { p_offer_id: offerId })
+      const tracking = shipment ? normalizeTracking(shipment.trackingNumber) : ''
+      const args =
+        status === 'shipped' && shipment
+          ? {
+              p_offer_id: offerId,
+              p_carrier: shipment.carrier ?? undefined,
+              p_tracking_number: tracking || undefined,
+            }
+          : { p_offer_id: offerId }
+      const { data, error } = await getSupabase().rpc(rpc[status], args)
       if (error || !data) throw error ?? new Error('Failed to update transaction')
       return data
     },

@@ -1,4 +1,5 @@
-import { TransactionStatus, TransactionWithOffer } from '@/client/offers/types'
+import { Transaction, TransactionStatus, TransactionWithOffer } from '@/client/offers/types'
+import { shortDate, timelineSteps } from '@/client/transactions/tracking'
 import { collectionTransferLabel } from '@/client/transactions/transfer'
 import { formatPrice } from '@/components/utils'
 import { Badge } from '@/components/ui/badge'
@@ -15,26 +16,14 @@ import { StyleSheet, TouchableOpacity, View } from 'react-native'
 import { Colors } from 'react-native-ui-lib'
 
 // ── Status timeline ───────────────────────────────────────────────────────────
+//
+// ITS-225: Accepted → Shipped → Delivered → Completed, with the date under each step reached.
+// Design refs (Mobbin): eBay order details "Delivery info" stepper with dates under each step,
+// https://mobbin.com/screens/89829246-6804-4535-9160-e1a644a662d2 ; Depop purchase status
+// stepper, https://mobbin.com/screens/8daf3647-e09c-421f-9a8b-0695d61c243c
 
-const STEPS: { key: TransactionStatus; label: string }[] = [
-  { key: 'pending', label: 'Order Placed' },
-  { key: 'shipped', label: 'Shipped' },
-  { key: 'completed', label: 'Received' },
-]
-
-const STEP_INDEX: Record<string, number> = {
-  pending: 0,
-  shipped: 1,
-  // ITS-227: shown as Shipped until the timeline gets its Delivered step (ITS-225).
-  delivered: 1,
-  completed: 2,
-  disputed: -1,
-}
-
-export function TransactionStatusTimeline({ status }: { status: TransactionStatus }) {
-  const currentIdx = STEP_INDEX[status] ?? 0
-
-  if (status === 'disputed') {
+export function TransactionStatusTimeline({ transaction }: { transaction: Transaction }) {
+  if (transaction.status === 'disputed') {
     return (
       <View style={timelineStyles.disputedBanner}>
         <AlertTriangle size={16} color={Colors.$outlineWarning} />
@@ -45,13 +34,20 @@ export function TransactionStatusTimeline({ status }: { status: TransactionStatu
     )
   }
 
+  const steps = timelineSteps(transaction)
   return (
     <View style={[timelineStyles.container, { paddingTop: 24 }]}>
-      {STEPS.map((step, idx) => {
-        const isDone = idx < currentIdx
-        const isActive = idx === currentIdx
+      {steps.map((step, idx) => {
+        const isDone = step.state === 'done'
+        const isActive = step.state === 'current'
+        const date = isDone ? shortDate(step.at) : null
         return (
-          <View key={step.key} style={timelineStyles.step}>
+          <View
+            key={step.key}
+            style={timelineStyles.step}
+            accessible
+            accessibilityLabel={`${step.label}${isDone ? `, done${date ? ` ${date}` : ''}` : isActive ? ', in progress' : ''}`}
+          >
             <View
               style={[
                 timelineStyles.dot,
@@ -61,9 +57,9 @@ export function TransactionStatusTimeline({ status }: { status: TransactionStatu
               ]}
             >
               {isDone ? (
-                <Check size={12} color="#fff" strokeWidth={3} />
+                <Check size={12} color={Colors.$iconDefaultLight} strokeWidth={3} />
               ) : isActive ? (
-                <Package size={12} color="#fff" />
+                <Package size={12} color={Colors.$iconDefaultLight} />
               ) : null}
             </View>
             <Text
@@ -77,11 +73,14 @@ export function TransactionStatusTimeline({ status }: { status: TransactionStatu
             >
               {step.label}
             </Text>
-            {idx < STEPS.length - 1 && (
+            <Text variant="info" style={timelineStyles.stepDate}>
+              {date ?? ' '}
+            </Text>
+            {idx < steps.length - 1 && (
               <View
                 style={[
                   timelineStyles.connector,
-                  idx < currentIdx
+                  isDone && steps[idx + 1].state === 'done'
                     ? { backgroundColor: Colors.$backgroundSuccessHeavy }
                     : { backgroundColor: Colors.$backgroundNeutralMedium },
                 ]}
@@ -120,6 +119,12 @@ const timelineStyles = StyleSheet.create({
     marginTop: 6,
     textAlign: 'center',
     fontSize: 11,
+  },
+  stepDate: {
+    marginTop: 2,
+    textAlign: 'center',
+    fontSize: 10,
+    color: Colors.$textNeutralLight,
   },
   connector: {
     position: 'absolute',
@@ -233,7 +238,9 @@ export function TransactionActionButtons({
   status,
   isPending,
   showDispute = false,
+  hasTracking = false,
   onMarkShipped,
+  onMarkDelivered,
   onConfirmReceipt,
   onDispute,
 }: {
@@ -241,12 +248,20 @@ export function TransactionActionButtons({
   status: TransactionStatus
   isPending: boolean
   showDispute?: boolean
+  hasTracking?: boolean
   onMarkShipped: () => void
+  onMarkDelivered?: () => void
   onConfirmReceipt: () => void
   onDispute: () => void
 }) {
-  const actions = getTransactionActions({ isSeller, status, disputesEnabled: showDispute })
+  const actions = getTransactionActions({
+    isSeller,
+    status,
+    disputesEnabled: showDispute,
+    hasTracking,
+  })
   if (!actions) return null
+  const markDelivered = actions.markDelivered && onMarkDelivered
 
   return (
     <View style={actionStyles.container}>
@@ -270,6 +285,17 @@ export function TransactionActionButtons({
           style={actionStyles.button}
         >
           <Text>Confirm Receipt</Text>
+        </Button>
+      )}
+      {markDelivered && (
+        <Button
+          size={actions.confirmReceipt ? 'sm' : 'lg'}
+          variant="outline"
+          disabled={isPending}
+          onPress={markDelivered}
+          style={actionStyles.button}
+        >
+          <Text>{isSeller ? 'Mark as Delivered' : 'It arrived, still checking'}</Text>
         </Button>
       )}
       {actions.dispute && (
@@ -308,7 +334,7 @@ export function TransactionSkeletonCard() {
         <Skeleton style={skeletonStyles.avatar} />
       </View>
       <View style={skeletonStyles.timeline}>
-        {[0, 1, 2].map((i) => (
+        {[0, 1, 2, 3].map((i) => (
           <View key={i} style={skeletonStyles.timelineStep}>
             <Skeleton style={skeletonStyles.dot} />
             <Skeleton style={skeletonStyles.stepLabel} />

@@ -18,7 +18,7 @@ import { useRefresh } from '@/lib/hooks/useRefresh'
 import { useUserStore } from '@/lib/store/useUserStore'
 import { useRouter } from 'expo-router'
 import { ChevronLeft } from 'lucide-react-native'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   KeyboardAvoidingView,
   Platform,
@@ -30,6 +30,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { BorderRadiuses, Colors, TouchableOpacity } from 'react-native-ui-lib'
 import { ChatInputBar, TransactionChatSection } from './chat'
+import { AutoConfirmNotice, ShipmentDetails, ShipSheet } from './shipment'
 import { ShippingAddressSection } from './shipping-address'
 import {
   CollectionTransferStatus,
@@ -49,6 +50,7 @@ export function TransactionScreen({ offerId }: { offerId: string }) {
   const { data, isLoading, refetch: refetchTransaction } = useTransaction(offerId)
   const { refetch: refetchMessages } = useTransactionMessages(data?.id)
   const { mutate: updateStatus, isPending } = useUpdateTransactionStatus()
+  const [shipSheetOpen, setShipSheetOpen] = useState(false)
 
   // Realtime subscriptions
   useTransactionStatusRealtime(offerId)
@@ -124,7 +126,9 @@ export function TransactionScreen({ offerId }: { offerId: string }) {
 
               {/* Status timeline */}
               <CollapsibleSection title="Status">
-                <TransactionStatusTimeline status={data.status} />
+                <TransactionStatusTimeline transaction={data} />
+                <ShipmentDetails transaction={data} />
+                <AutoConfirmNotice transaction={data} isBuyer={!isSeller} />
               </CollapsibleSection>
 
               <Separator orientation="horizontal" />
@@ -181,7 +185,9 @@ export function TransactionScreen({ offerId }: { offerId: string }) {
                 status={data.status}
                 isPending={isPending}
                 showDispute={FEATURES.disputes}
-                onMarkShipped={() => handleUpdate('shipped', 'Marked as Shipped')}
+                hasTracking={Boolean(data.tracking_number)}
+                onMarkShipped={() => setShipSheetOpen(true)}
+                onMarkDelivered={() => handleUpdate('delivered', 'Marked as Delivered')}
                 onConfirmReceipt={() => handleUpdate('completed', 'Deal Complete!')}
                 onDispute={() => handleUpdate('disputed', 'Dispute Opened')}
               />
@@ -195,6 +201,33 @@ export function TransactionScreen({ offerId }: { offerId: string }) {
           </>
         )}
       </View>
+      <ShipSheet
+        visible={shipSheetOpen}
+        isPending={isPending}
+        onDismiss={() => setShipSheetOpen(false)}
+        onSubmit={(shipment) =>
+          updateStatus(
+            { offerId, status: 'shipped', shipment },
+            {
+              onSuccess: () => {
+                setShipSheetOpen(false)
+                showToast({ title: 'Marked as Shipped', message: '' })
+              },
+              onError: (err) => {
+                // The RPC's own wording for a bad carrier or tracking number (PostgrestError
+                // isn't an Error instance, so read .message directly).
+                const msg = (err as { message?: string } | null)?.message ?? ''
+                showToast({
+                  title: 'Error',
+                  message: /tracking|carrier/i.test(msg)
+                    ? msg
+                    : 'Failed to update. Please try again.',
+                })
+              },
+            }
+          )
+        }
+      />
     </KeyboardAvoidingView>
   )
 }

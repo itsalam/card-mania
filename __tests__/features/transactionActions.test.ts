@@ -1,30 +1,44 @@
 import { TransactionStatus } from '@/client/offers/types'
-import { getTransactionActions } from '@/features/transactions/actions'
+import { getTransactionActions, TransactionActions } from '@/features/transactions/actions'
+
+const a = (over: Partial<TransactionActions>): TransactionActions => ({
+  markShipped: false,
+  markDelivered: false,
+  confirmReceipt: false,
+  dispute: false,
+  ...over,
+})
 
 // ITS-120: the action bar's empty check skipped markShipped, so a seller on native (disputes off)
 // never saw "Mark as Shipped" and transactions stalled at pending.
 describe('getTransactionActions', () => {
-  const cases: [TransactionStatus, boolean, boolean, ReturnType<typeof getTransactionActions>][] = [
-    // status, isSeller, disputesEnabled, expected
-    ['pending', true, false, { markShipped: true, confirmReceipt: false, dispute: false }],
-    ['pending', false, false, null],
-    ['shipped', true, false, null],
-    ['shipped', false, false, { markShipped: false, confirmReceipt: true, dispute: false }],
-    ['pending', true, true, { markShipped: true, confirmReceipt: false, dispute: true }],
-    ['pending', false, true, { markShipped: false, confirmReceipt: false, dispute: true }],
-    ['shipped', true, true, { markShipped: false, confirmReceipt: false, dispute: true }],
-    ['shipped', false, true, { markShipped: false, confirmReceipt: true, dispute: true }],
-    // ITS-227: the buyer can still confirm a delivered order; the seller has nothing to do.
-    ['delivered', true, false, null],
-    ['delivered', false, false, { markShipped: false, confirmReceipt: true, dispute: false }],
-    ['delivered', false, true, { markShipped: false, confirmReceipt: true, dispute: true }],
-    ['completed', true, true, null],
-    ['completed', false, true, null],
-    ['disputed', true, true, null],
-    ['disputed', false, true, null],
+  const cases: [TransactionStatus, boolean, boolean, boolean, TransactionActions | null][] = [
+    // status, isSeller, disputesEnabled, hasTracking, expected
+    ['pending', true, false, false, a({ markShipped: true })],
+    ['pending', false, false, false, null],
+    ['pending', true, true, false, a({ markShipped: true, dispute: true })],
+    ['pending', false, true, false, a({ dispute: true })],
+    // ITS-227/225: either party can mark a shipped order delivered; the seller only with tracking.
+    ['shipped', true, false, false, null],
+    ['shipped', true, false, true, a({ markDelivered: true })],
+    ['shipped', false, false, false, a({ markDelivered: true, confirmReceipt: true })],
+    ['shipped', true, true, false, a({ dispute: true })],
+    ['shipped', false, true, true, a({ markDelivered: true, confirmReceipt: true, dispute: true })],
+    ['delivered', true, false, true, null],
+    ['delivered', false, false, true, a({ confirmReceipt: true })],
+    ['delivered', false, true, false, a({ confirmReceipt: true, dispute: true })],
+    ['completed', true, true, true, null],
+    ['completed', false, true, true, null],
+    ['disputed', true, true, true, null],
+    ['disputed', false, true, true, null],
   ]
 
-  it.each(cases)('%s, seller=%s, disputes=%s', (status, isSeller, disputesEnabled, expected) => {
-    expect(getTransactionActions({ isSeller, status, disputesEnabled })).toEqual(expected)
-  })
+  it.each(cases)(
+    '%s, seller=%s, disputes=%s, tracking=%s',
+    (status, isSeller, disputesEnabled, hasTracking, expected) => {
+      expect(getTransactionActions({ isSeller, status, disputesEnabled, hasTracking })).toEqual(
+        expected
+      )
+    }
+  )
 })
