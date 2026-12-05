@@ -3,6 +3,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { ExpandableText, Text } from '@/components/ui/text'
+import { useFollowCounts, useToggleSellerFollow } from '@/features/users/client/follow'
 import { UserContact } from '@/features/users/components/UserAvatars'
 import { useUserStore } from '@/lib/store/useUserStore'
 import { Copy, Ellipsis, LucideIcon, Star, TrendingUp } from 'lucide-react-native'
@@ -123,9 +124,20 @@ export function SubHeader() {
     return tags
   }, [user])
 
+  // Counts and the Follow toggle (ITS-155). Design refs (Mobbin): counts beside one Follow
+  // button in a bordered row, Vestiaire Collective
+  // https://mobbin.com/screens/3c8a7e36-fcdc-4013-a6bc-02c195ce1e84; a followed seller's
+  // button turns into an outlined "Following", Depop
+  // https://mobbin.com/screens/e55e259b-2727-45fb-b195-235e2f21890b and Grailed
+  // https://mobbin.com/screens/a248174c-a130-491c-9a1d-f48d7aa384c5.
+  const { data: counts } = useFollowCounts(user?.user_id)
+  const toggleFollow = useToggleSellerFollow()
+  const isFollowing = counts?.isFollowing ?? false
+  const canFollow = !!authUser?.id && !!user?.user_id && !isOwnProfile
+
   const stats = [
-    { label: 'Followers', value: 0 },
-    { label: 'Following', value: 0 },
+    { label: 'Followers', value: counts?.followers },
+    { label: 'Following', value: counts?.following },
   ]
 
   return (
@@ -168,13 +180,34 @@ export function SubHeader() {
               {label}
             </Text>
             <Text className="font-roboto" style={{ fontSize: 20, fontWeight: 700 }}>
-              {value}
+              {value ?? '–'}
             </Text>
           </View>
         ))}
-        <Button size={'lg'}>
-          <Text variant={'large'}>Follow</Text>
-        </Button>
+        {canFollow ? (
+          <Button
+            size={'lg'}
+            variant={isFollowing ? 'outline' : 'primary'}
+            shape="rounded"
+            style={{ minWidth: 120 }}
+            onPress={() => toggleFollow.mutate(user!.user_id!)}
+            accessibilityRole="button"
+            accessibilityState={{ selected: isFollowing }}
+            accessibilityLabel={
+              isFollowing ? `Following ${user?.username ?? ''}. Tap to unfollow` : 'Follow'
+            }
+          >
+            <Text
+              variant={'large'}
+              style={{
+                fontFamily: 'Montserrat_600SemiBold',
+                color: isFollowing ? Colors.$textDefault : Colors.$textOnFill,
+              }}
+            >
+              {isFollowing ? 'Following' : 'Follow'}
+            </Text>
+          </Button>
+        ) : null}
       </View>
       <FlatList
         contentContainerStyle={{

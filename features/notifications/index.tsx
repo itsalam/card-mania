@@ -76,7 +76,7 @@ function CategoryIcon({ category }: { category: NotificationCategory }) {
 
   return (
     <View style={[styles.iconCircle, { backgroundColor: bg }]}>
-      <IconComponent size={16} color="#fff" />
+      <IconComponent size={16} color={Colors.$iconOnFill} />
     </View>
   )
 }
