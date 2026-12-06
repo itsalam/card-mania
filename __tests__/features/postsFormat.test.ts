@@ -1,10 +1,13 @@
 import {
+  canBuyFromPost,
   countLabel,
   fitWithin,
   formatCents,
+  parseAmountCents,
   postAge,
   postAspectRatio,
   postShareUrl,
+  tradeNote,
 } from '@/client/posts/format'
 
 describe('postAspectRatio', () => {
@@ -70,5 +73,47 @@ describe('countLabel', () => {
 describe('postShareUrl', () => {
   it('links to the public web post page', () => {
     expect(postShareUrl('abc')).toBe('https://cardmania.vercel.app/post/abc')
+  })
+})
+
+describe('parseAmountCents', () => {
+  it('reads dollars, with or without $ and commas', () => {
+    expect(parseAmountCents('45')).toBe(4500)
+    expect(parseAmountCents('$45.5')).toBe(4550)
+    expect(parseAmountCents('1,200.99')).toBe(120099)
+  })
+  it('refuses zero, junk and extra decimals', () => {
+    expect(parseAmountCents('')).toBeNull()
+    expect(parseAmountCents('0')).toBeNull()
+    expect(parseAmountCents('.')).toBeNull()
+    expect(parseAmountCents('abc')).toBeNull()
+    expect(parseAmountCents('1.234')).toBeNull()
+    expect(parseAmountCents('-5')).toBeNull()
+  })
+})
+
+describe('tradeNote', () => {
+  it('names the card, its grade and the cash', () => {
+    expect(tradeNote({ name: 'Charizard', grade_label: 'PSA 10' }, 2000, ' Can ship Monday ')).toBe(
+      'Trade: my Charizard (PSA 10) + $20. Can ship Monday'
+    )
+  })
+  it('falls back to the set and leaves out zero cash', () => {
+    expect(tradeNote({ name: 'Pikachu', grade_label: null, set_name: 'Base Set' }, 0)).toBe(
+      'Trade: my Pikachu (Base Set).'
+    )
+  })
+})
+
+describe('canBuyFromPost', () => {
+  const card = { for_sale: true, listing_item_id: 'item' }
+  it('needs a listed card for sale by someone else', () => {
+    expect(canBuyFromPost({ user_id: 'seller', card }, 'buyer')).toBe(true)
+    expect(canBuyFromPost({ user_id: 'seller', card }, null)).toBe(true)
+    expect(canBuyFromPost({ user_id: 'seller', card }, 'seller')).toBe(false)
+    expect(canBuyFromPost({ user_id: 'seller', card: { ...card, for_sale: false } }, 'buyer')).toBe(
+      false
+    )
+    expect(canBuyFromPost({ user_id: 'seller', card: null }, 'buyer')).toBe(false)
   })
 })

@@ -15,10 +15,14 @@ export function CardPickerSheet({
   visible,
   onDismiss,
   onPick,
+  caption = 'Your collection',
+  title = 'Attach a card',
 }: {
   visible: boolean
   onDismiss: () => void
   onPick: (item: PostableItem) => void
+  caption?: string
+  title?: string
 }) {
   const [query, setQuery] = useState('')
   const [search, setSearch] = useState('')
@@ -55,7 +59,7 @@ export function CardPickerSheet({
           >
             <X size={22} color={Colors.$iconDefault} />
           </TouchableOpacity>
-          <HeaderTitle style={{ flex: 1 }} caption="Your collection" title="Attach a card" />
+          <HeaderTitle style={{ flex: 1 }} caption={caption} title={title} />
           <View style={{ width: 32 }} />
         </View>
 

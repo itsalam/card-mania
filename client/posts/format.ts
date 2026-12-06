@@ -62,3 +62,37 @@ export function countLabel(n: number, one: string, many: string) {
         : String(n)
   return `${value} ${n === 1 ? one : many}`
 }
+
+// ── Buying from a post (ITS-159) ────────────────────────────────────────────────────────────
+
+/** Cents from a typed amount: "45", "$45.50", "1,200". Null unless it's a number above zero. */
+export function parseAmountCents(input: string) {
+  const cleaned = input.replace(/[$,\s]/g, '')
+  if (!/^\d*\.?\d{0,2}$/.test(cleaned) || !cleaned || cleaned === '.') return null
+  const cents = Math.round(parseFloat(cleaned) * 100)
+  return cents > 0 ? cents : null
+}
+
+/**
+ * The note on a trade offer. Offers hold only the seller's items, so the card the buyer puts up
+ * travels as text the seller reads with the offer: "Trade: my Charizard (PSA 10) + $20. Note".
+ */
+export function tradeNote(
+  card: { name: string; grade_label?: string | null; set_name?: string | null },
+  cashCents: number,
+  note = ''
+) {
+  const detail = card.grade_label || card.set_name
+  const what = `Trade: my ${card.name}${detail ? ` (${detail})` : ''}`
+  const cash = cashCents > 0 ? ` + ${formatCents(cashCents)}` : ''
+  const extra = note.trim() ? ` ${note.trim()}` : ''
+  return `${what}${cash}.${extra}`.slice(0, 1000)
+}
+
+/** Whether a viewer can buy from a post: a listed card for sale, by someone else. */
+export function canBuyFromPost(
+  post: { user_id: string; card: { for_sale: boolean; listing_item_id: string | null } | null },
+  viewerId?: string | null
+) {
+  return Boolean(post.card?.for_sale && post.card.listing_item_id && post.user_id !== viewerId)
+}

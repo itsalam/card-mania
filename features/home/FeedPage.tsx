@@ -3,13 +3,20 @@ import React from 'react'
 import { View } from 'react-native'
 import { useAvailableNowSection } from './cards/AvailableNow'
 import { useCollectionsPreviewSection } from './cards/CollectionsPreview'
+import { useFollowingSection } from './cards/FollowingFeed'
 import { usePayoutSetupSection } from './cards/PayoutSetupCard'
 import { usePromosSection } from './cards/Promos'
 import { useSuggestedSellersSection } from './cards/SuggestedSellers'
 
 // Used before the config query resolves (or if it errors) so the feed isn't empty —
 // matches the section set/order this table was seeded with.
-const DEFAULT_SECTION_ORDER = ['promos', 'wishlist_hits', 'collections', 'suggested_sellers']
+const DEFAULT_SECTION_ORDER = [
+  'promos',
+  'wishlist_hits',
+  'following',
+  'collections',
+  'suggested_sellers',
+]
 
 /**
  * Returns each section's header/body as individual nodes (see ExpandableSection) so HomeContent
@@ -25,6 +32,8 @@ export function useFeedSections() {
   const configByKey = new Map(sections?.map((s) => [s.key, s]))
 
   const wishlistHits = useAvailableNowSection(configByKey.get('wishlist_hits'))
+  // ITS-159: posts from followed collectors, combined with Wishlist Hits above it.
+  const following = useFollowingSection(configByKey.get('following'))
   const collections = useCollectionsPreviewSection(configByKey.get('collections'))
   const suggestedSellers = useSuggestedSellersSection(configByKey.get('suggested_sellers'))
   const promos = usePromosSection(configByKey.get('promos'))
@@ -37,6 +46,7 @@ export function useFeedSections() {
   > = {
     promos,
     wishlist_hits: wishlistHits,
+    following,
     collections,
     suggested_sellers: suggestedSellers,
   }

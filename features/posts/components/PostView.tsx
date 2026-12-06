@@ -1,5 +1,6 @@
-// A post's body (ITS-157/158): author, photos, Like · Comment · Share, the attached card, the
-// caption and the comments. Shared by the app's post screen and the public web page.
+// A post's body (ITS-157/158/159): author, photos, Like · Comment · Share, the attached card
+// with Buy Now · Make Offer · Trade when it's for sale, the caption and the comments. Shared by
+// the app's post screen, the public web page and (compact) the Home following feed.
 //
 // Design refs (Mobbin):
 // - Instagram post: author row, full-width photos with page dots, caption led by the name;
@@ -31,6 +32,7 @@ import { ActivityIndicator, FlatList, Pressable, TouchableOpacity, View } from '
 import { Colors } from 'react-native-ui-lib'
 import { confirmDestructive, sharePost } from '../lib/actions'
 import { CardArt, CardAttachment } from './CardAttachment'
+import { ListingActions } from './ListingActions'
 import { PostAvatar } from './PostAvatar'
 
 const displayName = (a: Post['author']) => a.display_name || a.username || 'Collector'
@@ -41,6 +43,8 @@ export function PostView({
   viewerId,
   onCommentPress,
   onSignInRequired,
+  compact,
+  onOpen,
 }: {
   post: Post
   /** Width of the photo area (the screen, or the web column). */
@@ -50,6 +54,10 @@ export function PostView({
   onCommentPress?: () => void
   /** Signed-out visitors (web) who try to like. */
   onSignInRequired?: () => void
+  /** Feed card (ITS-159): a short caption and a link to the comments instead of the list. */
+  compact?: boolean
+  /** Opens the full post (compact only). */
+  onOpen?: () => void
 }) {
   const router = useRouter()
   const toggleLike = useTogglePostLike()
@@ -142,23 +150,42 @@ export function PostView({
               .join(' · ')}
           </Text>
         ) : null}
-        {post.card ? <CardAttachment card={post.card} onPress={openCard} /> : null}
+        {post.card ? (
+          <View style={{ gap: 8 }}>
+            <CardAttachment card={post.card} onPress={openCard} />
+            <ListingActions post={post} viewerId={viewerId} onSignInRequired={onSignInRequired} />
+          </View>
+        ) : null}
         {post.caption ? (
-          <Text style={{ fontSize: 15, lineHeight: 21 }}>
+          <Text
+            style={{ fontSize: 15, lineHeight: 21 }}
+            numberOfLines={compact ? 3 : undefined}
+            onPress={compact ? onOpen : undefined}
+          >
             <Text style={{ fontFamily: 'Montserrat_600SemiBold', fontSize: 15 }}>{name} </Text>
             {post.caption}
           </Text>
         ) : null}
-        <Text style={{ fontSize: 12, color: Colors.$textNeutralLight }}>
-          {new Date(post.created_at).toLocaleDateString(undefined, {
-            month: 'long',
-            day: 'numeric',
-            year: 'numeric',
-          })}
-        </Text>
+        {compact ? (
+          <TouchableOpacity onPress={onOpen} accessibilityRole="link">
+            <Text style={{ fontSize: 14, color: Colors.$textNeutral }}>
+              {post.comment_count
+                ? `View ${post.comment_count === 1 ? 'the comment' : `all ${post.comment_count} comments`}`
+                : 'Add a comment…'}
+            </Text>
+          </TouchableOpacity>
+        ) : (
+          <Text style={{ fontSize: 12, color: Colors.$textNeutralLight }}>
+            {new Date(post.created_at).toLocaleDateString(undefined, {
+              month: 'long',
+              day: 'numeric',
+              year: 'numeric',
+            })}
+          </Text>
+        )}
       </View>
 
-      <Comments post={post} viewerId={viewerId} />
+      {compact ? null : <Comments post={post} viewerId={viewerId} />}
     </View>
   )
 }
