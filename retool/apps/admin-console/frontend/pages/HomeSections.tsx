@@ -70,6 +70,7 @@ const ICONS: { value: string; label: string; Icon: LucideIcon }[] = [
 const SECTION_HINTS: Record<string, string> = {
   promos: 'Promo boxes (no header in the app; title and icon are not shown)',
   wishlist_hits: 'Listings for sale that match the user’s wishlist',
+  following: 'Posts from people the user follows (a list, so the rail sizes don’t apply)',
   collections: 'The user’s collections',
   suggested_sellers: 'Sellers the user doesn’t follow yet',
 }

@@ -80,6 +80,26 @@ export const postKeys = {
   one: (postId?: string) => ['posts', 'one', postId] as const,
   postable: (search: string) => ['posts', 'postable', search] as const,
   comments: (postId?: string) => ['posts', 'comments', postId] as const,
+  feed: (userId?: string) => ['posts', 'feed', userId] as const,
+}
+
+// Post lists: profile grids and the following feed.
+const POST_LISTS = [
+  ['posts', 'user'],
+  ['posts', 'feed'],
+] as const
+
+/** A post from any cache: its own page, a profile grid or the feed. */
+function findCachedPost(qc: QueryClient, postId?: string) {
+  const own = qc.getQueryData<Post | null>(postKeys.one(postId))
+  if (own) return own
+  for (const queryKey of POST_LISTS) {
+    for (const [, cached] of qc.getQueriesData<InfiniteData<Post[]>>({ queryKey })) {
+      const hit = cached?.pages.flat().find((p) => p.id === postId)
+      if (hit) return hit
+    }
+  }
+  return undefined
 }
 
 // The new RPCs aren't in the generated types until CI regenerates them after deploy.
@@ -110,7 +130,30 @@ export function useUserPosts(userId?: string) {
   })
 }
 
-/** A single post. Seeded from any loaded profile grid so it opens without a spinner. */
+/**
+ * Posts by the people the signed-in user follows, plus their own, newest first (ITS-159).
+ * Keyed by the viewer so a different account never sees the last one's feed.
+ */
+export function useFollowingFeed(viewerId?: string | null, pageSize = 10) {
+  return useInfiniteQuery({
+    queryKey: postKeys.feed(viewerId ?? undefined),
+    enabled: Boolean(viewerId),
+    initialPageParam: null as string | null,
+    queryFn: async ({ pageParam }) => {
+      const { data, error } = await rpc('get_posts', {
+        p_following: true,
+        p_before: pageParam,
+        p_limit: pageSize,
+      })
+      if (error) throw error
+      return (data ?? []) as Post[]
+    },
+    getNextPageParam: (last) =>
+      last.length < pageSize ? undefined : last[last.length - 1].created_at,
+  })
+}
+
+/** A single post. Seeded from any loaded grid or feed so it opens without a spinner. */
 export function usePost(postId?: string) {
   const qc = useQueryClient()
   return useQuery({
@@ -121,15 +164,7 @@ export function usePost(postId?: string) {
       if (error) throw error
       return ((data ?? []) as Post[])[0] ?? null
     },
-    initialData: () => {
-      for (const [, cached] of qc.getQueriesData<InfiniteData<Post[]>>({
-        queryKey: ['posts', 'user'],
-      })) {
-        const hit = cached?.pages.flat().find((p) => p.id === postId)
-        if (hit) return hit
-      }
-      return undefined
-    },
+    initialData: () => findCachedPost(qc, postId),
   })
 }
 
@@ -241,7 +276,7 @@ export function useDeletePost() {
     },
     onSuccess: (_, post) => {
       qc.removeQueries({ queryKey: postKeys.one(post.id) })
-      qc.invalidateQueries({ queryKey: ['posts', 'user'] })
+      for (const queryKey of POST_LISTS) qc.invalidateQueries({ queryKey })
     },
     onError: (error) => reportError({ context: 'useDeletePost', error }),
   })
@@ -249,14 +284,19 @@ export function useDeletePost() {
 
 // ── Likes, comments, sharing (ITS-158) ──────────────────────────────────────────────────────
 
-/** Applies `fn` to a post wherever it's cached: its own page and any profile grid. */
+/** Applies `fn` to a post wherever it's cached: its own page, profile grids and the feed. */
 function patchPost(qc: QueryClient, postId: string, fn: (p: Post) => Post) {
   qc.setQueryData<Post | null>(postKeys.one(postId), (p) => (p ? fn(p) : p))
-  qc.setQueriesData<InfiniteData<Post[]>>({ queryKey: ['posts', 'user'] }, (data) =>
-    data
-      ? { ...data, pages: data.pages.map((page) => page.map((p) => (p.id === postId ? fn(p) : p))) }
-      : data
-  )
+  for (const queryKey of POST_LISTS) {
+    qc.setQueriesData<InfiniteData<Post[]>>({ queryKey }, (data) =>
+      data
+        ? {
+            ...data,
+            pages: data.pages.map((page) => page.map((p) => (p.id === postId ? fn(p) : p))),
+          }
+        : data
+    )
+  }
 }
 
 /** A toggle (CLAUDE.md): the heart and count flip on tap, and roll back if the server refuses. */
@@ -271,7 +311,8 @@ export function useTogglePostLike() {
     },
     onMutate: async (postId) => {
       await qc.cancelQueries({ queryKey: postKeys.one(postId) })
-      const before = qc.getQueryData<Post | null>(postKeys.one(postId))
+      // From any cache: a post liked in the feed may never have had its own page loaded.
+      const before = findCachedPost(qc, postId)
       patchPost(qc, postId, (p) => ({
         ...p,
         liked_by_me: !p.liked_by_me,

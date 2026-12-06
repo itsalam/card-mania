@@ -87,14 +87,14 @@ select throws_ok($$ select admin.update_home_section('collections', '{"title": "
 
 -- ── Reorder ──
 select is((select array_agg(x ->> 'key' order by ord)
-             from admin.reorder_home_sections(array['suggested_sellers', 'promos', 'collections', 'wishlist_hits'])
+             from admin.reorder_home_sections(array['suggested_sellers', 'promos', 'collections', 'following', 'wishlist_hits'])
                   with ordinality r(x, ord)),
-          array['suggested_sellers', 'promos', 'collections', 'wishlist_hits'], 'reorder returns the new order');
+          array['suggested_sellers', 'promos', 'collections', 'following', 'wishlist_hits'], 'reorder returns the new order');
 select throws_ok($$ select admin.reorder_home_sections(array['promos', 'collections']) $$, '22023', null,
   'a reorder missing sections is rejected');
 reset role;
 select is((select after -> 'order' from admin.audit_log where action = 'home_section.reorder' order by id desc limit 1),
-          '["suggested_sellers", "promos", "collections", "wishlist_hits"]'::jsonb, 'the reorder is audited');
+          '["suggested_sellers", "promos", "collections", "following", "wishlist_hits"]'::jsonb, 'the reorder is audited');
 
 select * from finish();
 rollback;

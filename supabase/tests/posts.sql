@@ -39,6 +39,10 @@ insert into public.collection_items (id, collection_id, user_id, ref_id, quantit
 values ('15700000-0000-0000-0000-00000000e004', '15700000-0000-0000-0000-00000000c014', '15700000-0000-0000-0000-0000000000a1', '15700000-0000-0000-0000-00000000cad1', 1, 4500, '15700000-0000-0000-0000-00000000e003');
 insert into public.collection_items (id, collection_id, user_id, ref_id, quantity, asking_price_cents, mirror_of)
 values ('15700000-0000-0000-0000-00000000e005', '15700000-0000-0000-0000-00000000c011', '15700000-0000-0000-0000-0000000000a1', '15700000-0000-0000-0000-00000000cad1', 1, 4500, '15700000-0000-0000-0000-00000000e004');
+-- A's storefront is listed with the For Sale collection, so the listing can be bought (ITS-159).
+insert into public.storefronts (user_id, is_listed, collection_ids)
+values ('15700000-0000-0000-0000-0000000000a1', true, array['15700000-0000-0000-0000-00000000c013'::uuid])
+on conflict (user_id) do update set is_listed = true, collection_ids = excluded.collection_ids;
 
 create function pg_temp.act_as(p_uid uuid) returns void language plpgsql as $$
 begin
