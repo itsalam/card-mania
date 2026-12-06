@@ -112,6 +112,9 @@ export function useToggleSellerFollow() {
     onSettled: (_data, _err, sellerId) => {
       qc.invalidateQueries({ queryKey: followCountsKey(sellerId) })
       qc.invalidateQueries({ queryKey: followCountsKey(userId) })
+      // The Following feed (ITS-159) includes every post by the people you follow, old ones
+      // too, so a follow or unfollow changes what it shows.
+      qc.invalidateQueries({ queryKey: ['posts', 'feed'] })
     },
   })
 }
