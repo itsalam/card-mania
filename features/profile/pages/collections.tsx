@@ -19,6 +19,11 @@ export function CollectionsPage() {
   const authUserId = useUserStore((s) => s.user?.id)
   const isOwnProfile = !!authUserId && authUserId === profile?.user_id
   const { data: collections, isPending } = useUserCollections(profile?.user_id, isOwnProfile)
+  // Opened from search on one collection (ITS-160): show it first.
+  const focusId = useUserProfilePage((s) => s.focusCollectionId)
+  const ordered = focusId
+    ? [...(collections ?? [])].sort((a, b) => Number(b.id === focusId) - Number(a.id === focusId))
+    : collections
 
   if (!isPending && !collections?.length) {
     return (
@@ -37,7 +42,7 @@ export function CollectionsPage() {
 
   return (
     <View style={{ gap: 16, padding: 8 }}>
-      {(collections ?? []).map((c) => (
+      {(ordered ?? []).map((c) => (
         <StorefrontView
           key={c.id}
           collectionId={c.id ?? undefined}

@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useRef } from 'react'
 import { createStore, StoreApi, useStore } from 'zustand'
 
 import { UserProfile, useUserProfile } from '../settings/client'
+import { openingTab } from './tabs'
 
 export type TabType = 'collections' | 'posts' | 'timeline' | 'stats' | 'storefront' | 'seeking'
 type TabData = {
@@ -33,6 +34,8 @@ export const defaultTab: TabType[] = ['collections', 'posts']
 
 type ProfilePageStore = {
   user?: Partial<UserProfile>
+  /** A collection to show first on the Collections tab (opened from search, ITS-160). */
+  focusCollectionId?: string
   currentTab: TabType
   setCurrentTab: (page: TabType) => void
   setTabs: (tabs: TabType[]) => void
@@ -47,12 +50,14 @@ export function makeTabs(opts: { isHobbyist?: boolean; isTrader?: boolean }): Ta
 export function createUserProfilePageStore(initial: {
   tabs: TabType[]
   user?: Partial<UserProfile>
+  initialTab?: TabType
+  focusCollectionId?: string
 }) {
   return createStore<ProfilePageStore>((set) => ({
-    ...initial,
-    currentTab: initial.tabs.includes('storefront')
-      ? 'storefront'
-      : (initial.tabs[0] ?? 'collections'),
+    user: initial.user,
+    tabs: initial.tabs,
+    focusCollectionId: initial.focusCollectionId,
+    currentTab: openingTab(initial.tabs, initial.initialTab),
     setCurrentTab: (page) => set({ currentTab: page }),
     setTabs: (tabs) =>
       set((s) => ({
@@ -67,9 +72,14 @@ const Ctx = createContext<StoreApi<ProfilePageStore> | null>(null)
 
 export function UserProfilePageStoreProvider({
   userId,
+  initialTab,
+  focusCollectionId,
   children,
 }: {
   userId: string
+  /** Open on this tab when the profile has it (e.g. Collections, from search). */
+  initialTab?: TabType
+  focusCollectionId?: string
   children: React.ReactNode
 }) {
   const { data: user, status, error: queryError } = useUserProfile(userId)
@@ -81,18 +91,14 @@ export function UserProfilePageStoreProvider({
   // create store ONCE
   const storeRef = useRef<StoreApi<ProfilePageStore> | null>(null)
   if (!storeRef.current) {
-    storeRef.current = createUserProfilePageStore({ user, tabs })
+    storeRef.current = createUserProfilePageStore({ user, tabs, initialTab, focusCollectionId })
   }
 
   // update tabs when profile loads/changes; prefer storefront when available
   useEffect(() => {
     storeRef.current!.setState((s) => ({
       tabs,
-      currentTab: tabs.includes('storefront')
-        ? 'storefront'
-        : tabs.includes(s.currentTab)
-          ? s.currentTab
-          : (tabs[0] ?? 'collections'),
+      currentTab: openingTab(tabs, initialTab, s.currentTab),
     }))
   }, [tabs.join('|')])
 

@@ -76,12 +76,20 @@ function CartFab({ bottom }: { bottom: number }) {
 export default function ProfilePageLayout({
   userId,
   presentedAsModal,
+  initialTab,
+  focusCollectionId,
 }: {
   userId: string
   presentedAsModal?: boolean
+  initialTab?: TabType
+  focusCollectionId?: string
 }) {
   return (
-    <UserProfilePageStoreProvider userId={userId}>
+    <UserProfilePageStoreProvider
+      userId={userId}
+      initialTab={initialTab}
+      focusCollectionId={focusCollectionId}
+    >
       <GestureBlockerProvider>
         <ProfilePageLayoutInner presentedAsModal={presentedAsModal} />
       </GestureBlockerProvider>
