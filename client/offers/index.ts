@@ -31,7 +31,8 @@ async function submitOfferFn(payload: SubmitOfferPayload): Promise<Offer> {
   return data as unknown as Offer
 }
 
-export function useSubmitOffer() {
+/** `keepCart`: an offer sent from outside the cart (a post, ITS-159) leaves the cart alone. */
+export function useSubmitOffer({ keepCart = false }: { keepCart?: boolean } = {}) {
   const clearCart = useClearCart()
   const qc = useQueryClient()
   const userId = useUserStore((s) => s.user?.id)
@@ -39,7 +40,7 @@ export function useSubmitOffer() {
   return useMutation({
     mutationFn: submitOfferFn,
     onSuccess: () => {
-      clearCart()
+      if (!keepCart) clearCart()
       qc.invalidateQueries({ queryKey: ['offers'] })
       // ITS-100: sending an offer is one of the three activation conditions — refresh
       // the cached read rather than waiting out its staleTime. Receiving an offer is
