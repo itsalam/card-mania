@@ -87,6 +87,7 @@ export function MainSearchBar({
             focused={focused}
             placeholder={effectivePlaceholder}
             title={'Search'}
+            socialTabs
             show={show}
             hide={hide}
             inputRef={inputRef}
