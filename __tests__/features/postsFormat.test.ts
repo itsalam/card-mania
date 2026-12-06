@@ -1,4 +1,11 @@
-import { fitWithin, formatCents, postAge, postAspectRatio } from '@/client/posts/format'
+import {
+  countLabel,
+  fitWithin,
+  formatCents,
+  postAge,
+  postAspectRatio,
+  postShareUrl,
+} from '@/client/posts/format'
 
 describe('postAspectRatio', () => {
   it('is square without dimensions', () => {
@@ -47,5 +54,21 @@ describe('formatCents', () => {
   it('drops zero cents', () => {
     expect(formatCents(1200)).toBe('$12')
     expect(formatCents(1250)).toBe('$12.50')
+  })
+})
+
+describe('countLabel', () => {
+  it('pluralises and shortens', () => {
+    expect(countLabel(1, 'like', 'likes')).toBe('1 like')
+    expect(countLabel(12, 'like', 'likes')).toBe('12 likes')
+    expect(countLabel(1000, 'like', 'likes')).toBe('1K likes')
+    expect(countLabel(1250, 'comment', 'comments')).toBe('1.3K comments')
+    expect(countLabel(25400, 'like', 'likes')).toBe('25K likes')
+  })
+})
+
+describe('postShareUrl', () => {
+  it('links to the public web post page', () => {
+    expect(postShareUrl('abc')).toBe('https://cardmania.vercel.app/post/abc')
   })
 })

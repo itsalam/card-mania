@@ -1,4 +1,5 @@
 // Pure helpers for posts (ITS-157), kept free of React Native imports so jest can load them.
+import { WEB_ORIGIN } from '@/lib/web-origin'
 
 export const POSTS_BUCKET = 'images'
 export const MAX_POST_PHOTOS = 10
@@ -44,4 +45,20 @@ export function postAge(iso: string, now = new Date()) {
 /** "$12" or "$12.50" from cents. */
 export function formatCents(cents: number) {
   return `$${(cents / 100).toFixed(cents % 100 === 0 ? 0 : 2)}`
+}
+
+/** The public link to a post: opens the web post page, which anyone can view. */
+export function postShareUrl(postId: string, origin = WEB_ORIGIN) {
+  return `${origin}/post/${postId}`
+}
+
+/** "1 like", "12 likes", "1.2K likes". */
+export function countLabel(n: number, one: string, many: string) {
+  const value =
+    n >= 10_000
+      ? `${Math.floor(n / 1000)}K`
+      : n >= 1000
+        ? `${(n / 1000).toFixed(1).replace(/\.0$/, '')}K`
+        : String(n)
+  return `${value} ${n === 1 ? one : many}`
 }
