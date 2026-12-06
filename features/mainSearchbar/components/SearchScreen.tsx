@@ -29,6 +29,13 @@ import { CARD_LIST_GAP } from '@/components/tcg-card/consts'
 import { GenreFilter } from './filters/GenreFilter'
 import { FiltersProvider, useFiltersStore } from './filters/providers'
 import { SearchFiltersOptions } from './filters/SearchFilters'
+import { SearchTab, SearchTabs, SocialResults } from './SocialResults'
+
+const TAB_PLACEHOLDER: Partial<Record<SearchTab, string>> = {
+  people: 'Search collectors or @handle',
+  collections: 'Search public collections',
+  shops: 'Search shops or cards for sale',
+}
 
 export type SearchScreenProps = {
   focused?: boolean
@@ -47,6 +54,9 @@ export type SearchScreenProps = {
   hideHeader?: boolean
   /** Rendered after the results (ITS-136: "Can't find it? Add it manually"). Gets the query. */
   listFooter?: (searchText: string) => React.ReactNode
+  /** Adds People / Collections / Shops tabs beside Cards (ITS-160). Main search only: pickers
+   *  like Add card stay cards-only. */
+  socialTabs?: boolean
 }
 
 export function SearchScreen({
@@ -62,7 +72,10 @@ export function SearchScreen({
   shoulderCutout,
   hideHeader = false,
   listFooter,
+  socialTabs = false,
 }: SearchScreenProps) {
+  const [tab, setTab] = useState<SearchTab>('cards')
+  const social = socialTabs && tab !== 'cards' ? tab : null
   const filters = useFiltersStore()
   const filterQuery = useMemo(() => {
     const { min, max } = filters.priceRange
@@ -214,107 +227,117 @@ export function SearchScreen({
               </View>
             )}
 
-            <GenreFilter />
+            {socialTabs ? <SearchTabs value={tab} onChange={setTab} /> : null}
 
-            {/* MaskedView clips scroll content (overflow:hidden equivalent) and
+            {social ? (
+              <SocialResults kind={social} query={searchText} bottomPadding={bottomFadeH} />
+            ) : (
+              <>
+                <GenreFilter />
+
+                {/* MaskedView clips scroll content (overflow:hidden equivalent) and
                 fades the list at top/bottom via RN Animated.Value opacity on the
                 gradient views inside the mask element. RN's native-driver timing
                 goes through Core Animation / Android RenderThread, which MaskedView's
                 compositing pass DOES observe — unlike Reanimated's UI-thread writes. */}
-            {/* Three non-overlapping absolute zones — no SRC_OVER compositing
+                {/* Three non-overlapping absolute zones — no SRC_OVER compositing
                 between them, so alpha is never accidentally cancelled out.
                 Content is offset by the same pixel amounts via contentContainerStyle
                 padding so items start/end outside the fade zones at rest. */}
-            <MaskedView
-              style={{ flex: 1 }}
-              maskElement={
-                <View style={{ height: '100%', width: '100%' }}>
-                  {/* Solid body — content visible everywhere except the fade zones */}
-                  <View
-                    style={{
-                      position: 'absolute',
-                      top: edgeState.top ? 0 : TOP_FADE_H,
-                      bottom: edgeState.bottom ? 0 : bottomFadeH,
-                      left: 0,
-                      right: 0,
-                      backgroundColor: 'black',
-                    }}
-                  />
-                  {/* Top fade — mounted only when scrolled away from the top edge.
+                <MaskedView
+                  style={{ flex: 1 }}
+                  maskElement={
+                    <View style={{ height: '100%', width: '100%' }}>
+                      {/* Solid body — content visible everywhere except the fade zones */}
+                      <View
+                        style={{
+                          position: 'absolute',
+                          top: edgeState.top ? 0 : TOP_FADE_H,
+                          bottom: edgeState.bottom ? 0 : bottomFadeH,
+                          left: 0,
+                          right: 0,
+                          backgroundColor: 'black',
+                        }}
+                      />
+                      {/* Top fade — mounted only when scrolled away from the top edge.
                       Mount/unmount causes a React re-render that MaskedView observes;
                       animated opacity inside maskElement is not captured by the compositor. */}
-                  {!edgeState.top && (
-                    <LinearGradient
-                      colors={['transparent', 'rgba(0,0,0,0.4)', 'rgba(0,0,0,0.85)', 'black']}
-                      locations={[0, 0.3, 0.65, 1]}
-                      style={{
-                        position: 'absolute',
-                        top: 0,
-                        left: 0,
-                        right: 0,
-                        height: TOP_FADE_H,
-                      }}
-                    />
-                  )}
-                  {/* Bottom fade — mounted only when more content exists below */}
-                  {!edgeState.bottom && (
-                    <LinearGradient
-                      colors={['black', 'rgba(0,0,0,0.85)', 'rgba(0,0,0,0.4)', 'transparent']}
-                      locations={[0, 0.35, 0.7, 1]}
-                      style={{
-                        position: 'absolute',
-                        bottom: 0,
-                        left: 0,
-                        right: 0,
-                        height: bottomFadeH,
-                      }}
-                    />
-                  )}
-                </View>
-              }
-            >
-              <FlatList
-                className="flex-1"
-                data={!isCardSearchLoading ? searchItems : []}
-                ListEmptyComponent={Spinner}
-                ListFooterComponent={
-                  listFooter && !isCardSearchLoading ? <>{listFooter(searchText)}</> : null
-                }
-                refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-                renderItem={({ item, index }) => (
-                  <SearchPreviewCard
-                    key={item.id}
-                    searchItem={item}
-                    index={index}
-                    renderAccessories={itemAccessories}
-                  />
-                )}
-                contentContainerStyle={{
-                  display: 'flex',
-                  gap: CARD_LIST_GAP,
-                  paddingHorizontal: 12,
-                  paddingBottom: bottomFadeH,
-                }}
-                onScroll={(e) => {
-                  const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent
-                  scrollInfoRef.current = {
-                    y: contentOffset.y,
-                    contentH: contentSize.height,
-                    frameH: layoutMeasurement.height,
+                      {!edgeState.top && (
+                        <LinearGradient
+                          colors={['transparent', 'rgba(0,0,0,0.4)', 'rgba(0,0,0,0.85)', 'black']}
+                          locations={[0, 0.3, 0.65, 1]}
+                          style={{
+                            position: 'absolute',
+                            top: 0,
+                            left: 0,
+                            right: 0,
+                            height: TOP_FADE_H,
+                          }}
+                        />
+                      )}
+                      {/* Bottom fade — mounted only when more content exists below */}
+                      {!edgeState.bottom && (
+                        <LinearGradient
+                          colors={['black', 'rgba(0,0,0,0.85)', 'rgba(0,0,0,0.4)', 'transparent']}
+                          locations={[0, 0.35, 0.7, 1]}
+                          style={{
+                            position: 'absolute',
+                            bottom: 0,
+                            left: 0,
+                            right: 0,
+                            height: bottomFadeH,
+                          }}
+                        />
+                      )}
+                    </View>
                   }
-                  checkEdges()
-                }}
-                onContentSizeChange={(_, h) => {
-                  scrollInfoRef.current.contentH = h
-                  checkEdges()
-                }}
-                onLayout={(e) => {
-                  scrollInfoRef.current.frameH = e.nativeEvent.layout.height
-                  checkEdges()
-                }}
-                scrollEventThrottle={16}
-              />
-            </MaskedView>
+                >
+                  <FlatList
+                    className="flex-1"
+                    data={!isCardSearchLoading ? searchItems : []}
+                    ListEmptyComponent={Spinner}
+                    ListFooterComponent={
+                      listFooter && !isCardSearchLoading ? <>{listFooter(searchText)}</> : null
+                    }
+                    refreshControl={
+                      <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+                    }
+                    renderItem={({ item, index }) => (
+                      <SearchPreviewCard
+                        key={item.id}
+                        searchItem={item}
+                        index={index}
+                        renderAccessories={itemAccessories}
+                      />
+                    )}
+                    contentContainerStyle={{
+                      display: 'flex',
+                      gap: CARD_LIST_GAP,
+                      paddingHorizontal: 12,
+                      paddingBottom: bottomFadeH,
+                    }}
+                    onScroll={(e) => {
+                      const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent
+                      scrollInfoRef.current = {
+                        y: contentOffset.y,
+                        contentH: contentSize.height,
+                        frameH: layoutMeasurement.height,
+                      }
+                      checkEdges()
+                    }}
+                    onContentSizeChange={(_, h) => {
+                      scrollInfoRef.current.contentH = h
+                      checkEdges()
+                    }}
+                    onLayout={(e) => {
+                      scrollInfoRef.current.frameH = e.nativeEvent.layout.height
+                      checkEdges()
+                    }}
+                    scrollEventThrottle={16}
+                  />
+                </MaskedView>
+              </>
+            )}
           </Animated.View>
         </BlurGradientBackground>
 
@@ -343,7 +366,7 @@ export function SearchScreen({
                   borderWidth: 0,
                 }}
                 id="searchInput"
-                placeholder={placeholder}
+                placeholder={(social && TAB_PLACEHOLDER[social]) || placeholder}
                 onChangeText={(text) => {
                   debouncedSetSearchText(text)
                 }}
