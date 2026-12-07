@@ -261,7 +261,7 @@ export function WebNav({
               }}
               value={searchQuery}
               onChangeText={onSearchChange}
-              placeholder="Search sellers..."
+              placeholder="Search sellers and shops..."
               placeholderTextColor={Colors.$textNeutralLight}
               onFocus={handleFocus}
               onBlur={handleBlur}
@@ -273,7 +273,7 @@ export function WebNav({
             <SearchBar
               value={searchQuery}
               onChangeText={onSearchChange}
-              placeholder="Search sellers..."
+              placeholder="Search sellers and shops..."
               placeholderTextColor={Colors.$textNeutralLight}
               onFocus={handleFocus}
               onBlur={handleBlur}

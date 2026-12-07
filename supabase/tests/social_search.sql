@@ -6,7 +6,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(20);
+select plan(21);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, is_sso_user, is_anonymous, created_at, updated_at)
 values
@@ -131,6 +131,13 @@ select is((select count(*) from public.search_storefronts('zzyx breaker')), 0::b
 select pg_temp.act_as_anon();
 select throws_ok($$ select * from public.search_people('zzyx') $$, '42501', null,
                  'Signed-out callers can''t search people');
+
+-- ITS-228: shops are public on the web, so signed-out visitors can search them.
+reset role;
+update public.storefronts set is_listed = true where id = '16000000-0000-0000-0000-0000000005f1';
+select pg_temp.act_as_anon();
+select is((select seller_username from public.search_storefronts('zzyx breaker')),
+          'zzyx_breaker', 'Signed-out callers can search listed shops');
 
 select * from finish();
 rollback;
