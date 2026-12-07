@@ -40,7 +40,9 @@ grant all on ids to authenticated;
 
 -- ── create_offer ─────────────────────────────────────────────────────────────
 
--- Before the seller has a listed storefront, nothing of theirs is offerable.
+-- Before the seller has a listed storefront, nothing of theirs is offerable. (Creating the
+-- storefront collection lists the shop since ITS-102, so unlist it for this check.)
+update public.storefronts set is_listed = false where user_id = '12100000-0000-0000-0000-0000000000a1';
 select pg_temp.act_as('12100000-0000-0000-0000-0000000000b1');
 select throws_ok(
   $$ select public.create_offer('12100000-0000-0000-0000-0000000000a1',
@@ -51,7 +53,8 @@ select throws_ok(
 reset role;
 insert into public.storefronts (id, user_id, is_listed, collection_ids)
 values ('12100000-0000-0000-0000-0000000000f1', '12100000-0000-0000-0000-0000000000a1', true,
-        array['12100000-0000-0000-0000-0000000000d1']::uuid[]);
+        array['12100000-0000-0000-0000-0000000000d1']::uuid[])
+on conflict (user_id) do update set id = excluded.id, is_listed = excluded.is_listed, collection_ids = excluded.collection_ids;
 insert into public.collections (id, user_id, name)
 values ('12100000-0000-0000-0000-0000000000d2', '12100000-0000-0000-0000-0000000000a1', 'Zzyx OTX Private');
 insert into public.collection_items (id, collection_id, user_id, item_kind, ref_id, quantity)

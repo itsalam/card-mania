@@ -38,7 +38,8 @@ insert into public.collections (id, user_id, name, is_storefront)
 values ('19100000-0000-0000-0000-0000000000c9', '19100000-0000-0000-0000-0000000000a9', 'Zzyx Promo SF', true);
 insert into public.storefronts (id, user_id, is_listed, collection_ids)
 values ('19100000-0000-0000-0000-0000000000e9', '19100000-0000-0000-0000-0000000000a9', true,
-        array['19100000-0000-0000-0000-0000000000c9']::uuid[]);
+        array['19100000-0000-0000-0000-0000000000c9']::uuid[])
+on conflict (user_id) do update set id = excluded.id, is_listed = excluded.is_listed, collection_ids = excluded.collection_ids;
 insert into public.collection_items (id, collection_id, user_id, item_kind, ref_id, quantity)
 select ('19100000-0000-0000-0000-0000000000f' || n)::uuid, '19100000-0000-0000-0000-0000000000c9',
        '19100000-0000-0000-0000-0000000000a9', 'card', ('19100000-0000-0000-0000-00000000000' || n)::uuid, 1

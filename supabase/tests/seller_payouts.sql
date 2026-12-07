@@ -24,7 +24,8 @@ values
   ('14900000-0000-0000-0000-0000000000e2', '14900000-0000-0000-0000-0000000000d1', '14900000-0000-0000-0000-0000000000a1', 'card', '14900000-0000-0000-0000-000000000002', 1);
 insert into public.storefronts (id, user_id, is_listed, collection_ids)
 values ('14900000-0000-0000-0000-0000000000f1', '14900000-0000-0000-0000-0000000000a1', true,
-        array['14900000-0000-0000-0000-0000000000d1']::uuid[]);
+        array['14900000-0000-0000-0000-0000000000d1']::uuid[])
+on conflict (user_id) do update set id = excluded.id, is_listed = excluded.is_listed, collection_ids = excluded.collection_ids;
 
 create function pg_temp.act_as(p_uid uuid) returns void language plpgsql as $$
 begin

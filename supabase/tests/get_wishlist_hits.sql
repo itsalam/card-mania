@@ -42,7 +42,8 @@ create or replace function pg_temp.storefront(p_user uuid, p_col uuid, p_sf uuid
 returns void language sql as $$
   insert into public.collections (id, user_id, name, is_storefront) values (p_col, p_user, 'Zzyx SF ' || p_col, true);
   insert into public.storefronts (id, user_id, is_listed, collection_ids, listed_at)
-  values (p_sf, p_user, p_listed, array[p_col], now() - interval '1 day');
+  values (p_sf, p_user, p_listed, array[p_col], now() - interval '1 day')
+  on conflict (user_id) do update set id = excluded.id, is_listed = excluded.is_listed, collection_ids = excluded.collection_ids, listed_at = excluded.listed_at;
 $$;
 select pg_temp.storefront('25000000-0000-0000-0000-0000000000a2', '25000000-0000-0000-0000-0000000000c2', '25000000-0000-0000-0000-0000000000e2', true);
 select pg_temp.storefront('25000000-0000-0000-0000-0000000000a3', '25000000-0000-0000-0000-0000000000c3', '25000000-0000-0000-0000-0000000000e3', true);

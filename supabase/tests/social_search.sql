@@ -44,7 +44,8 @@ values ('16000000-0000-0000-0000-00000000c011', '16000000-0000-0000-0000-0000000
 delete from public.storefronts where user_id = '16000000-0000-0000-0000-0000000000b1';
 insert into public.storefronts (id, user_id, title, is_listed, collection_ids, listed_at)
 values ('16000000-0000-0000-0000-0000000005f1', '16000000-0000-0000-0000-0000000000b1', null, true,
-        array['16000000-0000-0000-0000-00000000c014']::uuid[], now());
+        array['16000000-0000-0000-0000-00000000c014']::uuid[], now())
+on conflict (user_id) do update set id = excluded.id, title = excluded.title, is_listed = excluded.is_listed, collection_ids = excluded.collection_ids, listed_at = excluded.listed_at;
 
 create function pg_temp.act_as(p_uid uuid) returns void language plpgsql as $$
 begin
