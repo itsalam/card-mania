@@ -11,6 +11,11 @@
 //   https://mobbin.com/screens/5c00e74a-3e43-4af7-80e2-3e33dba56420
 // - Alta "Find people", suggestions listed before anything is typed:
 //   https://mobbin.com/screens/085af4e5-0e66-43fc-8779-510ed2ee9094
+// - Etsy search, "Shop names including …" rows above the results with a "See more shops"
+//   link (ITS-228's people block on the Cards tab):
+//   https://mobbin.com/screens/20333286-a922-4cb5-a017-2946cc892e16
+// - Whatnot search, the seller's handle on every result: Follow lives with the seller:
+//   https://mobbin.com/screens/d5e33a3b-cbb9-4612-b6e8-7780221f82fe
 import { countLabel } from '@/client/posts/format'
 import { CARD_ASPECT_RATIO } from '@/components/consts'
 import {
@@ -263,7 +268,7 @@ function PersonRow({ person }: { person: PersonResult }) {
           />
         </View>
       </TouchableOpacity>
-      <FollowPill person={person} following={following} />
+      <FollowPill userId={person.user_id} name={name} following={following} />
     </View>
   )
 }
@@ -292,21 +297,28 @@ function SellerBadge() {
 }
 
 /** Follow / Following. Flips on tap and rolls back if the server says no (CLAUDE.md toggles). */
-function FollowPill({ person, following }: { person: PersonResult; following: boolean }) {
+function FollowPill({
+  userId,
+  name,
+  following,
+}: {
+  userId: string
+  name: string
+  following: boolean
+}) {
   const toggle = useToggleSellerFollow()
   const { showToast } = useToast()
   return (
     <TouchableOpacity
       onPress={() =>
-        toggle.mutate(person.user_id, {
+        toggle.mutate(userId, {
           onError: () =>
             showToast({ title: "Couldn't update follow", message: 'Please try again.' }),
         })
       }
       accessibilityRole="button"
-      accessibilityLabel={
-        following ? `Unfollow ${resultName(person)}` : `Follow ${resultName(person)}`
-      }
+      accessibilityLabel={following ? `Unfollow ${name}` : `Follow ${name}`}
+      testID={`follow-${userId}`}
       accessibilityState={{ selected: following }}
       hitSlop={6}
       style={{
@@ -405,32 +417,45 @@ function CollectionRow({ collection }: { collection: CollectionResult }) {
 
 function ShopRow({ shop, query }: { shop: ShopResult; query?: string }) {
   const router = useRouter()
+  const { data: followed } = useFollowedSellerIds()
   const name =
     shop.title ||
     resultName({ display_name: shop.seller_display_name, username: shop.seller_username })
   const summary = shop.matched_item_count
     ? `${countLabel(shop.matched_item_count, 'card', 'cards')} matching “${query}”`
     : `${countLabel(shop.item_count, 'card', 'cards')} for sale`
+  const open = () => router.push(`/user/${shop.seller_id}` as never)
 
+  // The shop header and the Follow pill are siblings (as on People rows), so both are reachable.
   return (
-    <TouchableOpacity
-      onPress={() => router.push(`/user/${shop.seller_id}` as never)}
-      accessibilityRole="link"
-      accessibilityLabel={`${name}'s shop, ${summary}`}
-      style={{ paddingVertical: 12, gap: 10 }}
-    >
+    <View style={{ paddingVertical: 12, gap: 10 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <PostAvatar size={44} url={shop.seller_avatar_url} name={name} />
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text numberOfLines={1} style={{ fontFamily: 'Montserrat_600SemiBold', fontSize: 15 }}>
-            {name}
-          </Text>
-          <Handle username={shop.seller_username} extra={[summary]} />
-        </View>
-        <ChevronRight size={18} color={Colors.$iconNeutral} />
+        <TouchableOpacity
+          onPress={open}
+          accessibilityRole="link"
+          accessibilityLabel={`${name}'s shop, ${summary}`}
+          style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 }}
+        >
+          <PostAvatar size={44} url={shop.seller_avatar_url} name={name} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text numberOfLines={1} style={{ fontFamily: 'Montserrat_600SemiBold', fontSize: 15 }}>
+              {name}
+            </Text>
+            <Handle username={shop.seller_username} extra={[summary]} />
+          </View>
+        </TouchableOpacity>
+        <FollowPill
+          userId={shop.seller_id}
+          name={name}
+          following={followed?.has(shop.seller_id) ?? false}
+        />
       </View>
       {shop.preview_card_ids.length ? (
-        <View style={{ flexDirection: 'row', gap: 8, paddingLeft: 56 }}>
+        <TouchableOpacity
+          onPress={open}
+          accessible={false}
+          style={{ flexDirection: 'row', gap: 8, paddingLeft: 56 }}
+        >
           {shop.preview_card_ids.map((id, i) => (
             <CardArt key={`${id}-${i}`} cardId={id} height={84} />
           ))}
@@ -451,8 +476,77 @@ function ShopRow({ shop, query }: { shop: ShopResult; query?: string }) {
               </Text>
             </View>
           ) : null}
-        </View>
+        </TouchableOpacity>
       ) : null}
-    </TouchableOpacity>
+    </View>
+  )
+}
+
+/**
+ * People at the top of the Cards tab (ITS-228), so a seller's name or handle finds them
+ * without switching tabs. Typed: the best few matches, then "See all". Before typing: sellers
+ * you don't follow yet, so a new account has someone to follow. Hidden when there's no one.
+ */
+export function PeopleMatches({
+  query,
+  onSeeAll,
+}: {
+  /** The debounced search text. */
+  query: string
+  onSeeAll: () => void
+}) {
+  const q = query.trim()
+  const typed = q.length >= 2
+  const { data } = useSocialSearch('people', typed ? q : '', q.length !== 1)
+  const people = (data ?? []).filter((p) => typed || (p.is_seller && !p.is_following)).slice(0, 3)
+  if (!people.length) return null
+
+  return (
+    <View
+      style={{
+        marginBottom: 4,
+        paddingHorizontal: 12,
+        paddingTop: 6,
+        borderRadius: 16,
+        borderWidth: 1,
+        borderColor: Colors.rgba(Colors.$outlineNeutral, 0.25),
+        backgroundColor: Colors.rgba(Colors.$backgroundDefault, 0.6),
+      }}
+      testID="people-matches"
+    >
+      <Text
+        style={{
+          fontFamily: 'SpaceMono',
+          fontSize: 11,
+          letterSpacing: 1,
+          textTransform: 'uppercase',
+          color: Colors.$textNeutral,
+          paddingTop: 4,
+        }}
+      >
+        {typed ? `People matching “${q}”` : 'Sellers to follow'}
+      </Text>
+      {people.map((p) => (
+        <PersonRow key={p.user_id} person={p} />
+      ))}
+      <TouchableOpacity
+        onPress={onSeeAll}
+        accessibilityRole="button"
+        testID="people-see-all"
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          paddingVertical: 12,
+          borderTopWidth: 1,
+          borderColor: Colors.rgba(Colors.$outlineNeutral, 0.2),
+        }}
+      >
+        <Text style={{ fontFamily: 'Montserrat_600SemiBold', fontSize: 14 }}>
+          {typed ? `See all people matching “${q}”` : 'Find more people'}
+        </Text>
+        <ChevronRight size={18} color={Colors.$iconNeutral} />
+      </TouchableOpacity>
+    </View>
   )
 }

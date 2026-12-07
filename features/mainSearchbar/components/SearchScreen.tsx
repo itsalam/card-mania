@@ -29,7 +29,7 @@ import { CARD_LIST_GAP } from '@/components/tcg-card/consts'
 import { GenreFilter } from './filters/GenreFilter'
 import { FiltersProvider, useFiltersStore } from './filters/providers'
 import { SearchFiltersOptions } from './filters/SearchFilters'
-import { SearchTab, SearchTabs, SocialResults } from './SocialResults'
+import { PeopleMatches, SearchTab, SearchTabs, SocialResults } from './SocialResults'
 
 const TAB_PLACEHOLDER: Partial<Record<SearchTab, string>> = {
   people: 'Search collectors or @handle',
@@ -296,6 +296,11 @@ export function SearchScreen({
                     className="flex-1"
                     data={!isCardSearchLoading ? searchItems : []}
                     ListEmptyComponent={Spinner}
+                    ListHeaderComponent={
+                      socialTabs ? (
+                        <PeopleMatches query={searchText} onSeeAll={() => setTab('people')} />
+                      ) : null
+                    }
                     ListFooterComponent={
                       listFooter && !isCardSearchLoading ? <>{listFooter(searchText)}</> : null
                     }
