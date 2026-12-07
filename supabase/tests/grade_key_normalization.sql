@@ -69,7 +69,8 @@ values ('22000000-0000-0000-0000-0000000000d1', '22000000-0000-0000-0000-0000000
         'card', '22000000-0000-0000-0000-00000000000a', 1, (select id from t_psa10), 'psa');
 insert into public.storefronts (id, user_id, is_listed, collection_ids)
 values ('22000000-0000-0000-0000-0000000000e1', '22000000-0000-0000-0000-0000000000a2', true,
-        array['22000000-0000-0000-0000-0000000000c1']::uuid[]);
+        array['22000000-0000-0000-0000-0000000000c1']::uuid[])
+on conflict (user_id) do update set id = excluded.id, is_listed = excluded.is_listed, collection_ids = excluded.collection_ids;
 
 -- ── Write-path normalization ─────────────────────────────────────────────
 

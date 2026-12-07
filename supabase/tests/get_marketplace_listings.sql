@@ -33,7 +33,8 @@ insert into public.collection_items (id, collection_id, user_id, item_kind, ref_
 values ('20000000-0000-0000-0000-0000000000d1', '20000000-0000-0000-0000-0000000000c1', '20000000-0000-0000-0000-0000000000a1', 'card', '20000000-0000-0000-0000-00000000000a', 3);
 
 insert into public.storefronts (id, user_id, is_listed, collection_ids)
-values ('20000000-0000-0000-0000-0000000000e1', '20000000-0000-0000-0000-0000000000a1', true, array['20000000-0000-0000-0000-0000000000c1']::uuid[]);
+values ('20000000-0000-0000-0000-0000000000e1', '20000000-0000-0000-0000-0000000000a1', true, array['20000000-0000-0000-0000-0000000000c1']::uuid[])
+on conflict (user_id) do update set id = excluded.id, is_listed = excluded.is_listed, collection_ids = excluded.collection_ids;
 
 -- Inactive seller: identical setup, but storefront is_listed = false.
 insert into public.collections (id, user_id, name, is_storefront)
@@ -43,7 +44,8 @@ insert into public.collection_items (id, collection_id, user_id, item_kind, ref_
 values ('20000000-0000-0000-0000-0000000000d2', '20000000-0000-0000-0000-0000000000c2', '20000000-0000-0000-0000-0000000000a2', 'card', '20000000-0000-0000-0000-00000000000a', 3);
 
 insert into public.storefronts (id, user_id, is_listed, collection_ids)
-values ('20000000-0000-0000-0000-0000000000e2', '20000000-0000-0000-0000-0000000000a2', false, array['20000000-0000-0000-0000-0000000000c2']::uuid[]);
+values ('20000000-0000-0000-0000-0000000000e2', '20000000-0000-0000-0000-0000000000a2', false, array['20000000-0000-0000-0000-0000000000c2']::uuid[])
+on conflict (user_id) do update set id = excluded.id, is_listed = excluded.is_listed, collection_ids = excluded.collection_ids;
 
 -- ── Assertions ────────────────────────────────────────────────────────────
 
