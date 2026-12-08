@@ -5,6 +5,13 @@ create extension if not exists pgtap with schema extensions;
 
 select plan(5);
 
+-- The images bucket exists locally and on staging, where it was created outside migrations,
+-- but not on the fresh database the deploy workflow tests against. Create it here; the
+-- test's rollback removes it again.
+insert into storage.buckets (id, name, public)
+values ('images', 'images', false)
+on conflict (id) do nothing;
+
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, is_sso_user, is_anonymous, created_at, updated_at)
 values
   ('15600000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'zzyx-uu-a@test.local', '', now(), '{}', '{}', false, false, now(), now()),
