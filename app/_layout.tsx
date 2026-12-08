@@ -10,6 +10,9 @@ import { usePushResponseObserver } from '@/features/notifications/use-push-notif
 import { OnboardingOverlay } from '@/features/onboarding'
 import { PortalHost } from '@rn-primitives/portal'
 import * as Sentry from '@sentry/react-native'
+import { supabaseIntegration } from '@sentry/core'
+import { getSupabase } from '@/lib/store/client'
+import { parseSampleRate } from '@/lib/sentry/config'
 import { isRunningInExpoGo } from 'expo'
 import Constants from 'expo-constants'
 import { useNavigationContainerRef } from 'expo-router'
@@ -27,8 +30,14 @@ const navigationIntegration = Sentry.reactNavigationIntegration({
 
 Sentry.init({
   dsn: Constants.expoConfig?.extra?.sentryDSN,
-  tracesSampleRate: Number(Constants.expoConfig?.extra?.sentrySampleRate) ?? 1.0,
-  integrations: [navigationIntegration],
+  tracesSampleRate: parseSampleRate(Constants.expoConfig?.extra?.sentrySampleRate),
+  integrations: [
+    navigationIntegration,
+    // ITS-210: Supabase queries and auth calls become spans, failed ones become errors, and
+    // recent queries are breadcrumbs on a crash. It patches the client's prototypes, so it
+    // also covers a client initSupabase() rebuilds later.
+    supabaseIntegration({ supabaseClient: getSupabase() }),
+  ],
   enableNativeFramesTracking: !isRunningInExpoGo(),
 
   enabled: true, // <—— force enabled in dev

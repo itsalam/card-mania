@@ -1,4 +1,6 @@
 import { getCachedPrefetchEnabled, prefetchSuggestions } from '@/client/price-charting'
+import * as Sentry from '@sentry/react-native'
+import { sentryUser } from '@/lib/sentry/config'
 import { ToastProvider } from '@/components/Toast'
 import ThemeProvider from '@/components/ui/theme'
 import { usePushRegistration } from '@/features/notifications/use-push-notifications'
@@ -46,6 +48,8 @@ export default function Providers({ children }: { children: React.ReactNode }) {
 
   useIsomorphicLayoutEffect(() => {
     const updateStatus = async (session: Session | null) => {
+      // Errors carry the signed-in user's id (id only), cleared on sign-out (ITS-210).
+      Sentry.setUser(sentryUser(session))
       await setAuth(session ?? null)
       setStatus(session ? AuthStatus.AUTHENTICATED : AuthStatus.IDLE)
     }
