@@ -482,6 +482,14 @@ enabled = true
 verify_jwt = false
 entrypoint = "./functions/cleanup-anon-users/index.ts"
 
+[functions.purge-user-uploads]
+enabled = true
+# ITS-101: called only by pg_cron via net.http_post with the Vault edge_token as the bearer
+# token (see 20261220000001_its101_purge_uploads_on_user_delete.sql). Security is enforced
+# inside the function (isServiceRequest), same pattern as cleanup-anon-users.
+verify_jwt = false
+entrypoint = "./functions/purge-user-uploads/index.ts"
+
 [functions.card-enrichment-backfill]
 enabled = true
 # Called only by pg_cron via net.http_post with the service-role key as the

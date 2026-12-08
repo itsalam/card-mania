@@ -259,6 +259,8 @@ Everyone's uploads (item photos, collection backgrounds, post photos) share one 
 
 The default limit and the warning share are `platform_settings` keys: `upload_quota_bytes` (1073741824, 1 GB) and `upload_quota_warn_percent` (80). Per-person overrides live in `public.user_upload_quotas`, which is also where plan tiers would plug in.
 
+Deleting an account (dashboard, `cleanup-anon-users`, any future self-serve delete) queues it in `public.user_upload_purges`; the `purge-user-uploads` function, run by pg_cron every 10 minutes while anything is queued, removes everything under their `user-uploads/{id}/` folder (avatar included) through the Storage API and marks the row done. A user that keeps failing stops being retried after 10 attempts; `last_error` says why. Feedback screenshots are kept with their report.
+
 ## Setup
 
 ### 1. Expose the `admin` schema to the API
