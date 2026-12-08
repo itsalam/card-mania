@@ -1,5 +1,5 @@
 import { getSupabase } from '@/lib/store/client'
-import { useQuery } from '@tanstack/react-query'
+import { queryOptions, useQuery } from '@tanstack/react-query'
 
 const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL
 
@@ -80,8 +80,9 @@ export type MarketplaceSection = {
  * — Featured, Auctions·Graded, Auctions·Sealed — is a precomputed value with
  * its own query/ordering, not a client-side slice of one feed.
  */
-export function useMarketplaceSections() {
-  return useQuery<MarketplaceSection[]>({
+/** Shared by useMarketplaceSections and the tab prefetch (ITS-103). */
+export function marketplaceSectionsQueryOptions() {
+  return queryOptions<MarketplaceSection[]>({
     queryKey: [supabaseUrl, 'marketplace', 'sections'],
     queryFn: async () => {
       const { data, error } = await (getSupabase() as any).rpc('get_marketplace_sections')
@@ -93,8 +94,13 @@ export function useMarketplaceSections() {
   })
 }
 
-export function usePublicStorefronts(limit = 20, pageParam?: string) {
-  return useQuery<PublicStorefront[]>({
+export function useMarketplaceSections() {
+  return useQuery(marketplaceSectionsQueryOptions())
+}
+
+/** Shared by usePublicStorefronts and the tab prefetch (ITS-103). */
+export function publicStorefrontsQueryOptions(limit = 20, pageParam?: string) {
+  return queryOptions<PublicStorefront[]>({
     queryKey: [supabaseUrl, 'marketplace', 'storefronts', limit, pageParam],
     queryFn: async () => {
       const { data, error } = await (getSupabase() as any).rpc('get_public_storefronts', {
@@ -107,4 +113,8 @@ export function usePublicStorefronts(limit = 20, pageParam?: string) {
     staleTime: 60_000,
     gcTime: 5 * 60_000,
   })
+}
+
+export function usePublicStorefronts(limit = 20, pageParam?: string) {
+  return useQuery(publicStorefrontsQueryOptions(limit, pageParam))
 }

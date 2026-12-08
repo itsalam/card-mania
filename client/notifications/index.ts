@@ -1,12 +1,16 @@
 import { getSupabase } from '@/lib/store/client'
 import { requireUser } from '@/lib/store/functions/helpers'
 import { reportError } from '@/lib/utils/report-error'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AppNotification, NotificationCategory } from './types'
 
-export function useNotifications(opts: { unread?: boolean; category?: NotificationCategory }) {
+/** Shared by useNotifications and the tab prefetch (ITS-103), so both use one cache entry. */
+export function notificationsQueryOptions(opts: {
+  unread?: boolean
+  category?: NotificationCategory
+}) {
   const { unread, category } = opts
-  return useQuery({
+  return queryOptions({
     queryKey: ['notifications', category, unread],
     queryFn: async () => {
       const user = await requireUser()
@@ -34,6 +38,10 @@ export function useNotifications(opts: { unread?: boolean; category?: Notificati
       return (data as AppNotification[]) ?? []
     },
   })
+}
+
+export function useNotifications(opts: { unread?: boolean; category?: NotificationCategory }) {
+  return useQuery(notificationsQueryOptions(opts))
 }
 
 export function useUnreadCount() {

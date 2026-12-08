@@ -1,6 +1,7 @@
 import { getCachedPrefetchEnabled, prefetchSuggestions } from '@/client/price-charting'
 import * as Sentry from '@sentry/react-native'
 import { sentryUser } from '@/lib/sentry/config'
+import { prefetchTabData } from '@/lib/prefetch/tabs'
 import { ToastProvider } from '@/components/Toast'
 import ThemeProvider from '@/components/ui/theme'
 import { usePushRegistration } from '@/features/notifications/use-push-notifications'
@@ -15,7 +16,7 @@ import { Session } from '@supabase/supabase-js'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import Constants from 'expo-constants'
 import React, { useEffect, useRef } from 'react'
-import { Platform } from 'react-native'
+import { InteractionManager, Platform } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { KeyboardProvider } from 'react-native-keyboard-controller'
 import { getSupabase, signalClientReady } from '../lib/store/client'
@@ -119,6 +120,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
                   <OfferRealtimeProvider />
                   <PushRegistrationProvider />
                   <SearchPrefetchProvider />
+                  <TabPrefetchProvider />
                   {children}
                 </ToastProvider>
               </GestureHandlerRootView>
@@ -138,6 +140,27 @@ function OfferRealtimeProvider() {
 
 function PushRegistrationProvider() {
   usePushRegistration()
+  return null
+}
+
+// ITS-103: once a real (non-anonymous) user is signed in, warm each tab's first screen of data
+// so the first visit to a tab paints from cache. Runs once per signed-in user (cold start with a
+// saved session, or a fresh sign-in), after the home screen's own work, and never blocks it.
+function TabPrefetchProvider() {
+  const status = useUserStore((s) => s.status)
+  const userId = useUserStore((s) => (s.user && !s.user.is_anonymous ? s.user.id : null))
+  const prefetchedFor = useRef<string | null>(null)
+
+  useEffect(() => {
+    if (status !== 'authenticated' || !userId || prefetchedFor.current === userId) return
+    const task = InteractionManager.runAfterInteractions(() => {
+      // Marked here, not before scheduling: a cancelled task (status flicker) must not count.
+      prefetchedFor.current = userId
+      prefetchTabData(qc).catch(() => {})
+    })
+    return () => task.cancel()
+  }, [status, userId])
+
   return null
 }
 
