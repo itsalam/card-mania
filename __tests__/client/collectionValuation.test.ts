@@ -1,4 +1,5 @@
 import {
+  countChange,
   bucketChange,
   bucketHistory,
   cardPricesAsOf,
@@ -115,5 +116,26 @@ describe('rangeStartMs (ITS-139)', () => {
     const now = new Date(2026, 10, 30, 15).getTime()
     expect(rangeStartMs('1W', { '1W': 7 * 86_400_000 }, now)).toBe(new Date(2026, 10, 23).getTime())
     expect(rangeStartMs('all', { '1W': 7 * 86_400_000 }, now)).toBeNull()
+  })
+})
+
+describe('countChange', () => {
+  const day = (d: string, n: number) => ({
+    snapshotted_at: `2026-12-${d}T12:00:00Z`,
+    quantity_total: n,
+  })
+  const history = [day('01', 1), day('03', 2), day('06', 5)]
+
+  it('compares with the last snapshot on or before the start', () => {
+    expect(countChange(history, 6, new Date('2026-12-04T00:00:00Z').getTime())).toBe(4)
+  })
+  it('uses the first snapshot when the history starts after the range does', () => {
+    expect(countChange(history, 6, new Date('2026-11-01T00:00:00Z').getTime())).toBe(5)
+  })
+  it('compares with the first snapshot for all time, and can go down', () => {
+    expect(countChange(history, 0, null)).toBe(-1)
+  })
+  it('is null without history', () => {
+    expect(countChange([], 3, null)).toBeNull()
   })
 })

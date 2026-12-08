@@ -1,29 +1,29 @@
-import { useCollectionTotal } from '@/client/collections/query'
-import { splitOwnedValue, useVaultFreshnessLine } from '@/client/collections/valuation'
+import { formatGain, formatGainPercent } from '@/client/collections/item-details'
+import { bucketChange, countChange, rangeStartMs } from '@/client/collections/valuation'
+import { TIME_PERIODS_DURATION } from '@/components/graphs/constants'
+import { useTimeRange } from '@/components/graphs/hooks/useDateRange'
+import { DateRangeProvider } from '@/components/graphs/PriceGraph'
 import { Text } from '@/components/ui/text/base-text'
 import { formatCompactPrice } from '@/components/utils'
-import { useCollectionHistory } from '@/features/collection/hooks'
 import { OnboardingTarget } from '@/features/onboarding/OnboardingTarget'
 import { useOnboardingStore } from '@/features/onboarding/OnboardingProvider'
 import { TOURS } from '@/features/onboarding/steps'
-import { ChevronDown, ChevronUp, TrendingDown, TrendingUp } from 'lucide-react-native'
+import { ChevronDown, ChevronUp } from 'lucide-react-native'
 import { MotiView } from 'moti'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { Pressable, StyleProp, View, ViewStyle } from 'react-native'
 import { Colors } from 'react-native-ui-lib'
 import { useCollapsibleHeaderEvent, useCollapsibleHeaderEvents } from '../collection/ui'
-import CollectionBreakdown, {
-  BreakdownSeries,
-  BUCKET_PAGE,
-} from '../collection/components/CollectionBreakdown'
+import { BreakdownSeries, BUCKET_PAGE } from '../collection/components/CollectionBreakdown'
 import { router } from 'expo-router'
+import { BreakdownCompact, BreakdownData, useBreakdownData } from './BreakdownCompact'
 
 const BORDER_COLOR_COLLAPSED = Colors.$outlineNeutral
 const BORDER_COLOR_EXPANDED = Colors.$outlinePrimary
 const BORDER_WIDTH = 2
 const CHIP_HEIGHT = 24
-// Open height until the breakdown has been measured (rows, gain, freshness); after that it
-// opens to exactly its measured height, so nothing is cut off.
+// Open height until the breakdown has been measured; after that it opens to exactly its
+// measured height, so nothing is cut off.
 const BREAKDOWN_FALLBACK_HEIGHT = 300
 
 function openBucket(bucket: BreakdownSeries) {
@@ -32,84 +32,157 @@ function openBucket(bucket: BreakdownSeries) {
 }
 const BREAKDOWN_TOGGLE_MS = 280
 
-function trendStyle(trend?: number | null) {
-  const color =
-    trend == null
-      ? Colors.$textDefault
-      : trend > 0
-        ? Colors.green30
-        : trend < 0
-          ? Colors.red30
-          : Colors.$textDefault
-  const Icon = trend == null || trend === 0 ? null : trend > 0 ? TrendingUp : TrendingDown
-  return { color, Icon }
+const RANGE_LABEL: Record<string, string> = {
+  '1W': 'past week',
+  '1M': 'past month',
+  '3M': 'past 3 months',
+  '1Y': 'past year',
+  all: 'all time',
 }
 
-// Lighter than the Neutral fill they had, with a hairline edge so each stat reads as its own
-// tile inside the bordered summary card.
+function deltaColor(n: number | null | undefined) {
+  if (!n) return Colors.$textNeutral
+  return n > 0 ? Colors.$textSuccess : Colors.$textDanger
+}
+
+// The Collection tab's value card (HOME_CARD_STYLE in CollectionPageLayout): translucent
+// elevated fill and a hairline edge.
 const STAT_CARD_STYLE: ViewStyle = {
-  backgroundColor: Colors.$backgroundElevated,
-  borderRadius: 12,
+  padding: 12,
+  borderRadius: 16,
   borderWidth: 1,
   borderColor: Colors.rgba(Colors.$outlineNeutral, 0.4),
+  backgroundColor: Colors.rgba(Colors.$backgroundElevated, 0.6),
 }
 
-// Layout: one wide Total Value card beside a stack of compact stats, so each card is only as
-// tall as its content (TradingView home widgets, a tall tile beside a stacked list:
-// https://mobbin.com/screens/31b5708d-94a7-4d9f-a483-a25b8958552e).
-function TotalValueCard({ value }: { value: string }) {
+/** Label, value, then a delta line over the chosen range, as on the Collection tab's card. */
+function StatCard({
+  label,
+  value,
+  valueColor,
+  delta,
+  deltaTone,
+  range,
+  large,
+  corner,
+  loading,
+  style,
+}: {
+  label: string
+  value: string
+  valueColor?: string
+  delta: string | null
+  deltaTone?: number | null
+  range: string
+  large?: boolean
+  corner?: ReactNode
+  /** Totals still loading: a dash and a blank delta line, not "$0" / "No history yet". */
+  loading?: boolean
+  style?: StyleProp<ViewStyle>
+}) {
   return (
-    <View style={[STAT_CARD_STYLE, { flex: 1, padding: 12, gap: 2, justifyContent: 'center' }]}>
-      <Text variant="small" style={{ color: Colors.$textNeutral }}>
-        Total Value
-      </Text>
-      <Text variant="h3" numberOfLines={1} adjustsFontSizeToFit>
-        {value}
+    <View style={[STAT_CARD_STYLE, { gap: 2 }, style]}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text variant="small" style={{ color: Colors.$textNeutral }}>
+            {label}
+          </Text>
+          <Text
+            variant={large ? 'h2' : 'h3'}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            style={[
+              large ? { fontSize: 34, lineHeight: 40 } : { fontSize: 24, lineHeight: 30 },
+              valueColor && !loading ? { color: valueColor } : null,
+            ]}
+          >
+            {loading ? '—' : value}
+          </Text>
+        </View>
+        {corner}
+      </View>
+      <Text variant="small" numberOfLines={1} style={{ color: deltaColor(deltaTone) }}>
+        {loading ? ' ' : (delta ?? 'No history yet')}
+        {delta && !loading ? (
+          <Text variant="small" style={{ color: Colors.$textNeutral }}>{`  ${range}`}</Text>
+        ) : null}
       </Text>
     </View>
   )
 }
 
-function CompactStat({
-  label,
-  value,
-  trend,
-}: {
-  label: string
-  value: string
-  trend?: number | null
-}) {
-  const { color, Icon } = trendStyle(trend)
+/** Total Value, Cards and Change, all over the range picked in the corner pill. */
+function SummaryStats({ data, rangeControl }: { data: BreakdownData; rangeControl: ReactNode }) {
+  const { timePeriod } = useTimeRange()
+  const startMs = rangeStartMs(timePeriod, TIME_PERIODS_DURATION)
+  const range = RANGE_LABEL[timePeriod] ?? ''
+
+  const value = bucketChange(data.rows, ['pc', 'for_sale'], data.total, startMs)
+  const cardCount = Number(data.vaultHistory?.[data.vaultHistory.length - 1]?.quantity_total ?? 0)
+  const added = countChange(data.vaultHistory, cardCount, startMs)
+  const pct = value?.ratio ?? null
+
   return (
-    <View
-      style={[
-        STAT_CARD_STYLE,
-        {
-          // Grow from the content height, never squeeze below it.
-          flexGrow: 1,
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 12,
-          paddingHorizontal: 12,
-          paddingVertical: 8,
-        },
-      ]}
-    >
-      <Text variant="small" style={{ color: Colors.$textNeutral }}>
-        {label}
-      </Text>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-        {Icon && <Icon size={14} color={color} />}
-        <Text variant="h4" numberOfLines={1} style={{ color }}>
-          {value}
-        </Text>
+    <View style={{ gap: 8 }}>
+      <StatCard
+        large
+        label="Total Value"
+        loading={data.isLoading}
+        value={formatCompactPrice(data.total)}
+        delta={value ? formatGain(value.cents) : null}
+        deltaTone={value?.cents}
+        range={range}
+        // Tucked into the card's corner, as on the Collection tab.
+        corner={<View style={{ marginTop: -6, marginRight: -6 }}>{rangeControl}</View>}
+      />
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <StatCard
+          style={{ flex: 1 }}
+          label="Cards"
+          loading={data.isLoading}
+          value={String(cardCount)}
+          delta={added == null ? null : `${added >= 0 ? '+' : '−'}${Math.abs(added)} added`}
+          deltaTone={added}
+          range={range}
+        />
+        <StatCard
+          style={{ flex: 1 }}
+          label="Change"
+          loading={data.isLoading}
+          value={pct == null ? '—' : formatGainPercent(pct)}
+          valueColor={deltaColor(pct)}
+          delta={value ? formatGain(value.cents) : null}
+          deltaTone={value?.cents}
+          range={range}
+        />
       </View>
     </View>
   )
 }
 
+/** The home summary; the range pill drives the stat cards and the breakdown's chart. */
 export function PortfolioSummary({ style }: { style?: StyleProp<ViewStyle> }) {
+  const data = useBreakdownData()
+  return (
+    <DateRangeProvider
+      compact
+      isLoading={data.isLoading}
+      renderChildren={(rangeControl) => (
+        <PortfolioSummaryBody style={style} data={data} rangeControl={rangeControl} />
+      )}
+    />
+  )
+}
+
+function PortfolioSummaryBody({
+  style,
+  data,
+  rangeControl,
+}: {
+  style?: StyleProp<ViewStyle>
+  data: BreakdownData
+  rangeControl: ReactNode
+}) {
   const [expanded, setExpanded] = useState(false)
   // Closes with no animation after a dismiss-all, since the card is already off screen.
   const [instant, setInstant] = useState(false)
@@ -172,38 +245,6 @@ export function PortfolioSummary({ style }: { style?: StyleProp<ViewStyle> }) {
     if (graphsStepActive) setOpen(true)
   }, [graphsStepActive, setOpen])
 
-  // ITS-123 / ITS-133 (docs/collections/valuation.md): Total Value is what you own, the Vault.
-  // Triggers mirror every Selling item into the Vault, so Selling is the For Sale share and
-  // PC (kept) is the rest. Wishlist cards aren't owned; they stay in the breakdown below.
-  const { data: sellingTotal = 0 } = useCollectionTotal({ collectionType: 'selling' })
-  const { data: vaultTotal = 0 } = useCollectionTotal({ collectionType: 'vault' })
-  const { data: vaultHistory } = useCollectionHistory({ collectionType: 'vault' })
-
-  const { total: totalValue } = splitOwnedValue(vaultTotal, sellingTotal)
-  // "Prices as of" the oldest price behind the total, plus any cards with no price for their grade.
-  const freshnessLine = useVaultFreshnessLine()
-
-  const cardCount = vaultHistory?.[vaultHistory.length - 1]?.quantity_total ?? 0
-
-  const pctChange = useMemo(() => {
-    const byDay = new Map<string, number>()
-    vaultHistory?.forEach(({ snapshotted_at, total_cents }) => {
-      const d = new Date(snapshotted_at)
-      d.setHours(0, 0, 0, 0)
-      // Several snapshots in a day: keep the latest (history is oldest first).
-      byDay.set(String(d.getTime()), total_cents)
-    })
-
-    const sorted = [...byDay.entries()].sort((a, b) => Number(a[0]) - Number(b[0]))
-    if (sorted.length < 2) return null
-    const oldest = sorted[0][1]
-    const newest = sorted[sorted.length - 1][1]
-    if (!oldest) return null
-    return ((newest - oldest) / oldest) * 100
-  }, [vaultHistory])
-
-  const pctLabel = pctChange != null ? `${pctChange > 0 ? '+' : ''}${pctChange.toFixed(1)}%` : '—'
-
   const ChevronIcon = expanded ? ChevronUp : ChevronDown
 
   return (
@@ -219,24 +260,23 @@ export function PortfolioSummary({ style }: { style?: StyleProp<ViewStyle> }) {
           paddingBottom: 12 + CHIP_HEIGHT / 2,
         }}
       >
-        {/* Stat cards — always visible */}
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          <TotalValueCard value={formatCompactPrice(totalValue)} />
-          <View style={{ flex: 1, gap: 8 }}>
-            <CompactStat label="Cards" value={String(cardCount)} />
-            <CompactStat label="Change" value={pctLabel} trend={pctChange} />
-          </View>
-        </View>
+        <SummaryStats data={data} rangeControl={rangeControl} />
 
         {/* Accordion — expands inside the card; outer page ScrollView handles scrolling */}
         <MotiView
-          animate={{ maxHeight: expanded ? breakdownOpenHeight : 0, opacity: expanded ? 1 : 0 }}
+          animate={{ height: expanded ? breakdownOpenHeight : 0, opacity: expanded ? 1 : 0 }}
           transition={{ type: 'timing', duration: instant ? 0 : BREAKDOWN_TOGGLE_MS }}
           style={{ overflow: 'hidden' }}
         >
           {/* The whole expanded breakdown is the tour's "Track Your Items" spotlight. */}
-          <OnboardingTarget id="collection-graphs">
+          {/* Absolute, so the closed (height 0) container can't squeeze it: it always lays out
+              at full height, which is what the container opens to. */}
+          <OnboardingTarget
+            id="collection-graphs"
+            style={{ position: 'absolute', top: 0, left: 0, right: 0 }}
+          >
             <View
+              style={{ paddingTop: 12 }}
               onLayout={(e) => {
                 const h = Math.ceil(e.nativeEvent.layout.height)
                 if (h === breakdownHeight.current) return
@@ -249,11 +289,7 @@ export function PortfolioSummary({ style }: { style?: StyleProp<ViewStyle> }) {
             >
               {/* ITS-139: the value chart is on the Collection tab; each row opens its cards
                   there (PC → Vault, not listed). */}
-              <CollectionBreakdown
-                onOpenBucket={openBucket}
-                footnote={freshnessLine}
-                style={{ marginTop: 8, marginBottom: 8 }}
-              />
+              <BreakdownCompact data={data} onOpenBucket={openBucket} />
             </View>
           </OnboardingTarget>
         </MotiView>

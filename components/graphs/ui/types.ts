@@ -50,6 +50,8 @@ export type PriceGraphProps<
   colorRange?: [string, string]
   style?: StyleProp<ViewStyle>
   showTooltipLabel?: boolean
+  /** Horizontal gridlines/labels on the value axis (default 4). */
+  yTickCount?: number
 }
 
 // drop any index signatures from T

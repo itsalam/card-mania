@@ -184,3 +184,24 @@ export function bucketChange(
   const cents = nowCents - then
   return { cents, ratio: then > 0 ? cents / then : null }
 }
+
+/**
+ * Net change in the number of cards over a range: `nowCount` against the snapshot count when
+ * the range started (the last snapshot on or before the start, or the first one when the
+ * history starts later). Null without history.
+ */
+export function countChange(
+  history: { snapshotted_at: string; quantity_total: number }[] | undefined,
+  nowCount: number,
+  startMs: number | null
+): number | null {
+  if (!history?.length) return null
+  let from = history[0]
+  if (startMs != null) {
+    for (const s of history) {
+      if (new Date(s.snapshotted_at).getTime() > startMs) break
+      from = s
+    }
+  }
+  return nowCount - Number(from.quantity_total)
+}
