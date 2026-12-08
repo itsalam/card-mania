@@ -7,7 +7,7 @@ import { ExpandableText, Text } from '@/components/ui/text'
 import { useFollowCounts, useToggleSellerFollow } from '@/features/users/client/follow'
 import { UserContact } from '@/features/users/components/UserAvatars'
 import { useUserStore } from '@/lib/store/useUserStore'
-import { Ellipsis, LucideIcon, MapPin, Share2, Star, TrendingUp } from 'lucide-react-native'
+import { Check, Ellipsis, LucideIcon, MapPin, Share2, Star, TrendingUp } from 'lucide-react-native'
 import React, { ReactNode, useMemo, useState } from 'react'
 import { FlatList, Platform, Share as RNShare, TouchableOpacity, View } from 'react-native'
 import { Colors } from 'react-native-ui-lib'
@@ -16,6 +16,7 @@ import { WEB_ORIGIN } from '@/lib/web-origin'
 import { formatRating, reviewCountLabel, useUserReviewSummary } from '@/client/transactions/reviews'
 import { ReviewsSheet } from './reviews-sheet'
 
+// Matches the round … button beside it.
 const FOLLOW_BUTTON_HEIGHT = 44
 
 type Tag = {
@@ -33,6 +34,12 @@ export function ProfileHeader() {
 
   const isOwnProfile = !!authUser?.id && authUser.id === user?.user_id
   const storefrontUrl = user?.username ? `${WEB_ORIGIN}/storefront/${user.username}` : null
+
+  // Follow sits beside the name on other people's profiles (ITS-155, ITS-230).
+  const { data: counts } = useFollowCounts(user?.user_id)
+  const toggleFollow = useToggleSellerFollow()
+  const isFollowing = counts?.isFollowing ?? false
+  const canFollow = !!authUser?.id && !!user?.user_id && !isOwnProfile
 
   const handleShareStorefront = async () => {
     if (!storefrontUrl) return
@@ -68,9 +75,18 @@ export function ProfileHeader() {
             width: '100%',
           }}
         >
-          <UserContact size="xl" user={user} fallbackId={user?.user_id} />
+          <View style={{ flex: 1, flexShrink: 1, minWidth: 0 }}>
+            <UserContact size="xl" user={user} fallbackId={user?.user_id} />
+          </View>
 
-          <View style={{ flexDirection: 'row', gap: 10 }}>
+          <View style={{ flexDirection: 'row', gap: 10, marginLeft: 12 }}>
+            {canFollow ? (
+              <FollowButton
+                following={isFollowing}
+                username={user?.username}
+                onPress={() => toggleFollow.mutate(user!.user_id!)}
+              />
+            ) : null}
             {/* Its only item is your own storefront, so other profiles get no empty menu. */}
             {isOwnProfile && storefrontUrl ? (
               <Popover>
@@ -112,11 +128,65 @@ export function ProfileHeader() {
   )
 }
 
+/**
+ * A compact pill the height of the round … button, no shadow. Follow is a solid primary fill;
+ * Following takes the app's tinted-pill look (the toggle/tab convention in CLAUDE.md) with a
+ * check, like Depop's and Grailed's quieter "Following" state
+ * (https://mobbin.com/screens/e55e259b-2727-45fb-b195-235e2f21890b,
+ * https://mobbin.com/screens/a248174c-a130-491c-9a1d-f48d7aa384c5).
+ */
+function FollowButton({
+  following,
+  username,
+  onPress,
+}: {
+  following: boolean
+  username?: string | null
+  onPress: () => void
+}) {
+  return (
+    <TouchableOpacity
+      onPress={onPress}
+      activeOpacity={0.7}
+      accessibilityRole="button"
+      accessibilityState={{ selected: following }}
+      accessibilityLabel={following ? `Following ${username ?? ''}. Tap to unfollow` : 'Follow'}
+      style={{
+        height: FOLLOW_BUTTON_HEIGHT,
+        paddingHorizontal: 16,
+        borderRadius: 999,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 6,
+        borderWidth: 1,
+        borderColor: following
+          ? Colors.rgba(Colors.$outlineNeutral, 0.4)
+          : Colors.$backgroundPrimaryHeavy,
+        backgroundColor: following
+          ? Colors.rgba(Colors.$backgroundPrimaryHeavy, 0.15)
+          : Colors.$backgroundPrimaryHeavy,
+      }}
+    >
+      {following ? <Check size={16} color={Colors.$iconDefault} /> : null}
+      {/* An explicit line height keeps Montserrat's glyphs centred. */}
+      <Text
+        style={{
+          fontFamily: 'Montserrat_600SemiBold',
+          fontSize: 14,
+          lineHeight: 18,
+          includeFontPadding: false,
+          color: following ? Colors.$textDefault : Colors.$textOnFill,
+        }}
+      >
+        {following ? 'Following' : 'Follow'}
+      </Text>
+    </TouchableOpacity>
+  )
+}
+
 export function SubHeader() {
   const user = useUserProfilePage((s) => s.user)
-  const { user: authUser } = useUserStore()
-
-  const isOwnProfile = !!authUser?.id && authUser.id === user?.user_id
 
   const tags = useMemo(() => {
     const tags: Tag[] = [
@@ -133,9 +203,6 @@ export function SubHeader() {
   // https://mobbin.com/screens/e55e259b-2727-45fb-b195-235e2f21890b and Grailed
   // https://mobbin.com/screens/a248174c-a130-491c-9a1d-f48d7aa384c5.
   const { data: counts } = useFollowCounts(user?.user_id)
-  const toggleFollow = useToggleSellerFollow()
-  const isFollowing = counts?.isFollowing ?? false
-  const canFollow = !!authUser?.id && !!user?.user_id && !isOwnProfile
 
   // Rating from revealed reviews (ITS-153); tapping it opens the reviews sheet.
   const { data: reviewSummary } = useUserReviewSummary(user?.user_id ?? undefined)
@@ -179,41 +246,6 @@ export function SubHeader() {
           />
         ))}
       </View>
-      {/* Below the counts, so they sit in the same place on every profile. */}
-      {canFollow ? (
-        <Button
-          variant={isFollowing ? 'outline' : 'primary'}
-          shape="rounded"
-          style={{
-            width: '100%',
-            height: FOLLOW_BUTTON_HEIGHT,
-            marginTop: 8,
-            paddingVertical: 0,
-            paddingHorizontal: 0,
-          }}
-          onPress={() => toggleFollow.mutate(user!.user_id!)}
-          accessibilityRole="button"
-          accessibilityState={{ selected: isFollowing }}
-          accessibilityLabel={
-            isFollowing ? `Following ${user?.username ?? ''}. Tap to unfollow` : 'Follow'
-          }
-        >
-          {/* An explicit line height: the variant's leading-none (lineHeight = fontSize)
-              pushes Montserrat's glyphs off centre. */}
-          <Text
-            style={{
-              fontFamily: 'Montserrat_600SemiBold',
-              fontSize: 16,
-              lineHeight: 20,
-              textAlign: 'center',
-              includeFontPadding: false,
-              color: isFollowing ? Colors.$textDefault : Colors.$textOnFill,
-            }}
-          >
-            {isFollowing ? 'Following' : 'Follow'}
-          </Text>
-        </Button>
-      ) : null}
       <FlatList
         contentContainerStyle={{
           justifyContent: 'center',
