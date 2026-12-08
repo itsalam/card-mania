@@ -55,6 +55,8 @@ SENTRY_DISABLE_AUTO_UPLOAD=true   # required for local iOS builds
 
 Then `npm run ios`, `npm run android`, or `npm run web`.
 
+Optional: `EXPO_PUBLIC_PLACEHOLDER_COLOR=#rrggbb` changes the card placeholder's brand colour, logo included (default `#662d91`, the logo purple; see `constants/brand.ts`). Set it in `.env.local` or an EAS profile's env file.
+
 ## Environments
 
 | Environment | Supabase                        | App config                                                                            | Deploys                        |

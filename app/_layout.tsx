@@ -5,7 +5,6 @@ import '@/components/icons'
 import '@/components/nativewind-svg'
 import '../global.css'
 
-import { CardPlaceholderPrefetch } from '@/components/tcg-card/placeholders'
 import { usePushResponseObserver } from '@/features/notifications/use-push-notifications'
 import { OnboardingOverlay } from '@/features/onboarding'
 import { PortalHost } from '@rn-primitives/portal'
@@ -129,9 +128,6 @@ export default Sentry.wrap(function RootLayout() {
       <PushResponseObserver />
       <PortalHost />
       <OnboardingOverlay />
-      {/* Warms the generic card placeholder image into expo-image's cache once, at app load —
-          see that component's own doc for why this beats an Image.prefetch call. */}
-      <CardPlaceholderPrefetch />
     </Providers>
   )
 })
