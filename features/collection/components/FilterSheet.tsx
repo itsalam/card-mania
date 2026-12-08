@@ -14,6 +14,7 @@
 
 import {
   CollectionFilters,
+  activeFilterCount,
   centsToDollarsInput,
   dollarsToCents,
   normalizeFilters,
@@ -22,6 +23,7 @@ import {
   valueRangeError,
 } from '@/client/collections/filters'
 import { Chip } from '@/components/ui/chip'
+import { HeaderTitle } from '@/components/ui/header-title'
 import { TextField } from '@/components/ui/input/base-input'
 import { Modal } from '@/components/ui/modal'
 import { SheetButton } from '@/components/ui/sheet-button'
@@ -131,15 +133,17 @@ export function CollectionFilterSheet({
       : matching === 0
         ? 'No matching cards'
         : `Show ${matching} card${matching === 1 ? '' : 's'}`
+  const onCount = activeFilterCount(candidate)
   const hasAny = normalizeFilters(candidate) != null || Boolean(minText || maxText)
 
   return (
     <Modal visible={visible} onDismiss={onDismiss}>
-      <View style={{ paddingHorizontal: 20, paddingTop: 4 }}>
-        <Text variant="h3" style={{ fontSize: 24, lineHeight: 28, paddingBottom: 12 }}>
-          Filters
-        </Text>
-      </View>
+      {/* Modal title: centred, caption above (CLAUDE.md → Screen headers). */}
+      <HeaderTitle
+        caption={onCount ? `${onCount} filter${onCount === 1 ? '' : 's'} on` : 'All cards'}
+        title="Filters"
+        style={{ paddingHorizontal: 20, paddingTop: 4, paddingBottom: 14 }}
+      />
       <ScrollView
         style={{ maxHeight: height * 0.55 }}
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 16, gap: 22 }}
