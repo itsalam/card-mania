@@ -1265,6 +1265,46 @@ export type Database = {
           },
         ]
       }
+      feedback: {
+        Row: {
+          admin_note: string | null
+          context: NonNullable<Json>
+          created_at: string
+          id: string
+          kind: string
+          message: string
+          screenshot_path: string | null
+          status: string
+          updated_at: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          admin_note?: string | null
+          context?: NonNullable<Json>
+          created_at?: string
+          id?: string
+          kind: string
+          message: string
+          screenshot_path?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          admin_note?: string | null
+          context?: NonNullable<Json>
+          created_at?: string
+          id?: string
+          kind?: string
+          message?: string
+          screenshot_path?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       grade_conditions: {
         Row: {
           company_id: string
@@ -3629,6 +3669,10 @@ export type Database = {
         }
       }
       _drop_mirrors: { Args: { p_src_id: string }; Returns: undefined }
+      _feedback_hourly_limit: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       _import_legacy_shipping_address: {
         Args: { p_address: Json; p_name: string; p_user_id: string }
         Returns: boolean
@@ -5324,6 +5368,15 @@ export type Database = {
       show_limit: { Args: Record<PropertyKey, never>; Returns: number }
       show_trgm: { Args: { '': string }; Returns: string[] }
       social_display_name: { Args: { p_user_id: string }; Returns: string }
+      submit_feedback: {
+        Args: {
+          p_context?: Json
+          p_kind: string
+          p_message: string
+          p_screenshot_path?: string
+        }
+        Returns: string
+      }
       submit_transaction_review: {
         Args: { p_comment?: string; p_rating: number; p_transaction_id: string }
         Returns: {
