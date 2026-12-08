@@ -206,6 +206,8 @@ function NotchedRowOutline({
     </Svg>
   )
 }
+const listRowArtCorner = { borderTopLeftRadius: CARD_LIST_ROW_RADIUS }
+
 /** Inset of a list row's text content (the art and the action bar run edge to edge). */
 export const ROW_CONTENT_PADDING = 12
 // Each action is one half of a bar flush with the row's bottom and right edges (the row clips
@@ -457,6 +459,12 @@ export const ItemListView = forwardRef<View, ItemListViewProps>(function ItemLis
           <CardImage
             displayData={displayData}
             width={isListRow ? LIST_THUMBNAIL_WIDTH : undefined}
+            // The row clips the art's top-left corner to its own radius; giving the art that
+            // corner too keeps edges drawn on it (the placeholder's frame) on the row's edge.
+            {...(isListRow && {
+              cardContainerStyle: listRowArtCorner,
+              imageStyle: listRowArtCorner,
+            })}
             imageProps={{
               onPress: showExpand ? undefined : (onPress ?? handlePress),
               ref: cardElement,

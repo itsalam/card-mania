@@ -2,7 +2,7 @@ import { Image, ImageSource } from 'expo-image'
 import { ComponentProps, useState } from 'react'
 import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native'
 import { cardArtRadius, THUMBNAIL_HEIGHT, THUMBNAIL_WIDTH } from './consts'
-import { CardShimmer, ShadowBxCardArt } from './ShadowBxCardArt'
+import { CardShimmer, ShadowBxCardArt, SlotCorners } from './ShadowBxCardArt'
 
 type Source = ComponentProps<typeof Image>['source']
 
@@ -41,9 +41,17 @@ export function CardPlaceholderImage({
 } & Omit<ComponentProps<typeof Image>, 'style'>) {
   const finalWidth = Math.round(width ? width : height ? height * (5 / 7) : THUMBNAIL_WIDTH)
   const finalHeight = Math.round(height ? height : width ? width * (7 / 5) : THUMBNAIL_HEIGHT)
-  // The art's frame follows the slot's corners, including a caller's override.
-  const styleRadius = (StyleSheet.flatten(style) as ViewStyle | undefined)?.borderRadius
-  const radius = typeof styleRadius === 'number' ? styleRadius : cardArtRadius(finalWidth)
+  // The slot's corners, including a caller's per-corner overrides: the placeholder's frame is
+  // drawn on exactly these, so it lies on the edge of whatever clips the slot.
+  const flat = (StyleSheet.flatten(style) ?? {}) as ViewStyle
+  const corners: SlotCorners = {
+    borderRadius:
+      typeof flat.borderRadius === 'number' ? flat.borderRadius : cardArtRadius(finalWidth),
+    borderTopLeftRadius: flat.borderTopLeftRadius,
+    borderTopRightRadius: flat.borderTopRightRadius,
+    borderBottomLeftRadius: flat.borderBottomLeftRadius,
+    borderBottomRightRadius: flat.borderBottomRightRadius,
+  }
 
   // Callers remount this (key) when the image changes, so these start fresh per image.
   const [loaded, setLoaded] = useState(false)
@@ -54,16 +62,12 @@ export function CardPlaceholderImage({
   return (
     <View
       // Caller `style` goes last so it can override the defaults (e.g. borderRadius: 0).
-      style={[
-        { width: finalWidth, height: finalHeight, overflow: 'hidden' },
-        style,
-        { borderRadius: radius },
-      ]}
+      style={[{ width: finalWidth, height: finalHeight, overflow: 'hidden' }, style, corners]}
     >
       {shimmer ? (
-        <CardShimmer width={finalWidth} />
+        <CardShimmer width={finalWidth} corners={corners} />
       ) : (
-        <ShadowBxCardArt width={finalWidth} height={finalHeight} radius={radius} />
+        <ShadowBxCardArt width={finalWidth} corners={corners} />
       )}
       {showImage && (
         <Image

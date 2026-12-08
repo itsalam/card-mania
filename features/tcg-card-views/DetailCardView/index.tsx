@@ -978,14 +978,12 @@ const CardDetailContainer = ({
                         }}
                       >
                         {heroImageState === 'loading' ? (
-                          <CardShimmer width={W * CARD_WIDTH_RATIO} />
+                          <CardShimmer width={W * CARD_WIDTH_RATIO} corners={{ borderRadius: 6 }} />
                         ) : (
                           // Fills the hero, which grows to full width as the header collapses.
                           <ShadowBxCardArt
                             width={W * CARD_WIDTH_RATIO}
-                            height={(W * CARD_WIDTH_RATIO) / cardAspectRatio}
-                            radius={6}
-                            fill
+                            corners={{ borderRadius: 6 }}
                           />
                         )}
                       </View>

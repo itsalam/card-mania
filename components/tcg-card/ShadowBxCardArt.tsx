@@ -1,16 +1,19 @@
-// ITS-111: the ShadowBX card placeholder ("A1"), drawn in code instead of fetched.
+// ITS-111: the ShadowBX card placeholder ("A"), drawn in code instead of fetched.
 //
-// A white card with a 30% ShadowBX-purple frame and name band, a 10% art window tiled with the
-// logo's isometric boxes, and the full-colour logo in the window. Shown wherever a card has no
-// image; CardShimmer is the loading state that comes before it.
+// A card front in the brand colour: a darker art window tiled with the logo's isometric boxes,
+// the logo in the window, name bands below, and a light frame round the edge. Shown wherever a
+// card has no image; CardShimmer is the loading state that comes before it.
+//
+// The frame is a border on the slot itself, not part of the drawing, so it follows whatever
+// corner radii the slot's container clips to and its inner edge stays concentric with them.
 //
 // These are brand colours, so they don't come from `Colors` and stay the same in light and dark
-// mode (decided with the founder, 2026-12-08). The purple is configurable: BRAND.placeholderColor
-// in constants/brand.ts (or EXPO_PUBLIC_PLACEHOLDER_COLOR). Source logo:
+// mode (decided with the founder, 2026-12-08). All of them derive from BRAND.placeholderColor in
+// constants/brand.ts (or EXPO_PUBLIC_PLACEHOLDER_COLOR). Source logo:
 // assets/brand/shadowbx-logo.svg.
 
 import { useEffect } from 'react'
-import { StyleSheet, View } from 'react-native'
+import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native'
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -18,7 +21,7 @@ import Animated, {
   withRepeat,
   withTiming,
 } from 'react-native-reanimated'
-import Svg, { ClipPath, Defs, G, Path, Pattern, Polygon, Rect } from 'react-native-svg'
+import Svg, { Defs, G, Path, Pattern, Polygon, Rect } from 'react-native-svg'
 import { LinearGradient } from 'expo-linear-gradient'
 import { placeholderPalette } from '@/constants/brand'
 
@@ -31,7 +34,6 @@ const LOGO = {
   sliver: PALETTE.logoSliver,
   line: PALETTE.logoLine,
 }
-const WHITE = '#ffffff'
 
 // The art is drawn on a 500×700 (5:7) canvas and scaled to the slot.
 const VW = 500
@@ -61,10 +63,10 @@ const LOGO_PATHS: { d: string; fill: string }[] = [
   },
 ]
 
-// One isometric box (edge `s`) per pattern cell position, in the soft tints.
+// One isometric box (edge `s`) per pattern cell position, in the logo's three face shades.
 const BOX = 26
 const BOX_W = BOX * Math.sqrt(3)
-const BOX_FACES = { top: PALETTE.boxTop, left: PALETTE.boxLeft, right: PALETTE.boxRight }
+const BOX_FACES = { top: PALETTE.logoTop, left: PALETTE.logoLeft, right: PALETTE.logoRight }
 const pts = (p: [number, number][]) =>
   p.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ')
 const PATTERN_BOXES = (
@@ -117,43 +119,63 @@ const LOGO_SCALE = LOGO_SIZE / 3600
 const LOGO_X = VW / 2 - 2083 * LOGO_SCALE
 const LOGO_Y = 274 - 2083 * LOGO_SCALE
 
+/** The frame's width as a share of the card's width. */
+const FRAME_RATIO = 0.03
+
+/** Corner radii for the slot: `borderRadius` and/or any per-corner radius. */
+export type SlotCorners = Pick<
+  ViewStyle,
+  | 'borderRadius'
+  | 'borderTopLeftRadius'
+  | 'borderTopRightRadius'
+  | 'borderBottomLeftRadius'
+  | 'borderBottomRightRadius'
+>
+
+/** The frame round the slot, on top of whatever is inside it. */
+function SlotFrame({ width, corners }: { width: number; corners?: StyleProp<SlotCorners> }) {
+  return (
+    <View
+      pointerEvents="none"
+      style={[
+        StyleSheet.absoluteFill,
+        corners,
+        { borderWidth: Math.max(1, width * FRAME_RATIO), borderColor: PALETTE.frame },
+      ]}
+    />
+  )
+}
+
 /**
- * The placeholder art at `width`×`height`. `radius` is the slot's corner radius, so the frame
- * follows the same curve as the container that clips it. `fill` sizes it to its parent instead
- * (for slots that resize, e.g. the detail hero); `width` still sets the corner scale.
+ * The placeholder art, filling its parent. `width` is the slot's width (it sets the frame's
+ * thickness); `corners` are the radii of the container that clips the slot, so the frame lies
+ * exactly on its edge.
  */
 export function ShadowBxCardArt({
   width,
-  height,
-  radius,
-  fill,
+  corners,
 }: {
   width: number
-  height: number
-  radius: number
-  fill?: boolean
+  corners?: StyleProp<SlotCorners>
 }) {
-  // Corner radius in canvas units (the canvas is scaled to fit the width).
-  const r = (radius * VW) / Math.max(width, 1)
   return (
-    <Svg
-      width={fill ? '100%' : width}
-      height={fill ? '100%' : height}
-      viewBox={`0 0 ${VW} ${VH}`}
-      preserveAspectRatio="xMidYMid slice"
+    <View
+      style={[StyleSheet.absoluteFill, corners, { overflow: 'hidden' }]}
       accessibilityLabel="No card image"
     >
-      <Defs>
-        <ClipPath id="sbx-card">
-          <Rect width={VW} height={VH} rx={r} />
-        </ClipPath>
-        <Pattern id="sbx-boxes" width={BOX_W} height={3 * BOX} patternUnits="userSpaceOnUse">
-          {PATTERN_BOXES}
-        </Pattern>
-      </Defs>
-      <G clipPath="url(#sbx-card)">
-        <Rect width={VW} height={VH} fill={WHITE} />
-        <Rect x={44} y={44} width={VW - 88} height={460} rx={18} fill={PALETTE.soft} />
+      <Svg
+        width="100%"
+        height="100%"
+        viewBox={`0 0 ${VW} ${VH}`}
+        preserveAspectRatio="xMidYMid slice"
+      >
+        <Defs>
+          <Pattern id="sbx-boxes" width={BOX_W} height={3 * BOX} patternUnits="userSpaceOnUse">
+            {PATTERN_BOXES}
+          </Pattern>
+        </Defs>
+        <Rect width={VW} height={VH} fill={PALETTE.field} />
+        <Rect x={44} y={44} width={VW - 88} height={460} rx={18} fill={PALETTE.window} />
         <Rect
           x={44}
           y={44}
@@ -161,34 +183,38 @@ export function ShadowBxCardArt({
           height={460}
           rx={18}
           fill="url(#sbx-boxes)"
-          opacity={0.6}
+          opacity={0.35}
         />
         <G transform={`translate(${LOGO_X} ${LOGO_Y}) scale(${LOGO_SCALE})`}>
           {LOGO_PATHS.map((p, i) => (
             <Path key={i} d={p.d} fill={p.fill} />
           ))}
         </G>
-        <Rect x={44} y={530} width={VW - 88} height={44} rx={12} fill={PALETTE.strong} />
-        <Rect x={44} y={590} width={(VW - 88) * 0.6} height={26} rx={10} fill={PALETTE.soft} />
+        <Rect x={44} y={530} width={VW - 88} height={44} rx={12} fill={PALETTE.band} />
         <Rect
-          x={10}
-          y={10}
-          width={VW - 20}
-          height={VH - 20}
-          rx={Math.max(r - 10, 0)}
-          fill="none"
-          stroke={PALETTE.strong}
-          strokeWidth={20}
+          x={44}
+          y={590}
+          width={(VW - 88) * 0.6}
+          height={26}
+          rx={10}
+          fill={PALETTE.bandSecondary}
         />
-      </G>
-    </Svg>
+      </Svg>
+      <SlotFrame width={width} corners={corners} />
+    </View>
   )
 }
 
 const SHIMMER_MS = 1200
 
-/** The loading state: the placeholder's soft tint with a soft white sweep across it. */
-export function CardShimmer({ width }: { width: number }) {
+/** The loading state: the card colour and frame, with a light sweep across it. */
+export function CardShimmer({
+  width,
+  corners,
+}: {
+  width: number
+  corners?: StyleProp<SlotCorners>
+}) {
   const progress = useSharedValue(0)
   useEffect(() => {
     progress.value = withRepeat(
@@ -202,17 +228,22 @@ export function CardShimmer({ width }: { width: number }) {
   }))
   return (
     <View
-      style={[StyleSheet.absoluteFill, { backgroundColor: PALETTE.soft }]}
+      style={[
+        StyleSheet.absoluteFill,
+        corners,
+        { backgroundColor: PALETTE.field, overflow: 'hidden' },
+      ]}
       accessibilityLabel="Loading card image"
     >
       <Animated.View style={[{ position: 'absolute', top: 0, bottom: 0, width: band }, sweep]}>
         <LinearGradient
-          colors={['rgba(255,255,255,0)', 'rgba(255,255,255,0.75)', 'rgba(255,255,255,0)']}
+          colors={['rgba(255,255,255,0)', 'rgba(255,255,255,0.22)', 'rgba(255,255,255,0)']}
           start={{ x: 0, y: 0.5 }}
           end={{ x: 1, y: 0.5 }}
           style={StyleSheet.absoluteFill}
         />
       </Animated.View>
+      <SlotFrame width={width} corners={corners} />
     </View>
   )
 }

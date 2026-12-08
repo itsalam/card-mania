@@ -1,18 +1,14 @@
 // ShadowBX brand settings (ITS-111).
 //
-// The card placeholder's colours all come from `placeholderColor`: its frame, name band, art
-// window and loading shimmer are that colour tinted over white at the two strengths below, and
-// the logo's faces are lighter/darker shades of it. Change it here, or per build with
+// The card placeholder's colours all come from `placeholderColor`: the card and logo use the
+// colour itself, and everything else (art window, name bands, frame, box pattern) is a lighter
+// or darker shade of it, matching the logo's own faces. Change it here, or per build with
 // EXPO_PUBLIC_PLACEHOLDER_COLOR (a #rrggbb hex) in .env.local or the EAS profile's env.
 
 const DEFAULT_PLACEHOLDER_COLOR = '#662d91' // the logo's main purple
 
 export const BRAND = {
   placeholderColor: process.env.EXPO_PUBLIC_PLACEHOLDER_COLOR || DEFAULT_PLACEHOLDER_COLOR,
-  /** Frame and name band: the colour at this strength over white. */
-  placeholderStrongTint: 0.3,
-  /** Art window, second band and shimmer: the colour at this strength over white. */
-  placeholderSoftTint: 0.1,
 } as const
 
 const HEX = /^#?([0-9a-f]{6})$/i
@@ -34,29 +30,31 @@ function mix(from: RGB, to: RGB, amount: number): RGB {
   return from.map((c, i) => c + (to[i] - c) * a) as RGB
 }
 
-/** `hex` at `amount` (0–1) over white, as a solid hex colour. */
-export function tintOverWhite(hex: string, amount: number): string {
-  return toHex(mix(WHITE, rgb(hex), amount))
-}
-
-/** The placeholder's resolved colours. */
+/**
+ * The placeholder's resolved colours. The shades are the logo's own: with the default purple
+ * they reproduce assets/brand/shadowbx-logo.svg (top #8557a7, left #662d91, right #57267b,
+ * outline #c8b5d6).
+ */
 export function placeholderPalette(color: string = BRAND.placeholderColor) {
-  const soft = BRAND.placeholderSoftTint
   const base = rgb(color)
-  const logoTop = mix(base, WHITE, 0.2)
+  const light = mix(base, WHITE, 0.2) // the logo's top face
+  const dark = mix(base, BLACK, 0.15) // the logo's right face
+  const sliver = mix(base, light, 0.4)
+  const line = mix(base, WHITE, 0.64) // the logo's outline
   return {
-    // The logo, as shades of the colour. With the default purple these reproduce the logo file
-    // (assets/brand/shadowbx-logo.svg): top #8557a7, left #662d91, right #57267b, outline #c8b5d6.
-    logoTop: toHex(logoTop),
+    logoTop: toHex(light),
     logoLeft: toHex(base),
-    logoRight: toHex(mix(base, BLACK, 0.15)),
-    logoSliver: toHex(mix(base, logoTop, 0.4)),
-    logoLine: toHex(mix(base, WHITE, 0.64)),
-    strong: tintOverWhite(color, BRAND.placeholderStrongTint),
-    soft: tintOverWhite(color, soft),
-    // The art window's box pattern: three faces just either side of the soft tint.
-    boxTop: tintOverWhite(color, soft * 0.8),
-    boxLeft: tintOverWhite(color, soft),
-    boxRight: tintOverWhite(color, soft * 1.2),
+    logoRight: toHex(dark),
+    logoSliver: toHex(sliver),
+    logoLine: toHex(line),
+    /** The card. */
+    field: toHex(base),
+    /** The art window, under its box pattern. */
+    window: toHex(dark),
+    /** Name band, and the second, shorter band. */
+    band: toHex(light),
+    bandSecondary: toHex(sliver),
+    /** The border round the card, drawn on the slot so it follows the container's corners. */
+    frame: toHex(line),
   }
 }
