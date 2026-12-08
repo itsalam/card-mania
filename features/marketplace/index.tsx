@@ -1,5 +1,12 @@
 import { HeaderTitle } from '@/components/ui/header-title'
 import { useMarketplaceSections, usePublicStorefronts } from '@/client/marketplace'
+import {
+  DEFAULT_MARKET_FILTERS,
+  MarketFilters,
+  activeMarketFilterCount,
+  isMarketSearchActive,
+  useMarketplaceSearch,
+} from '@/client/marketplace/search'
 import { CARD_ASPECT_RATIO, PAGE_HEADER_CONTAINER_STYLE } from '@/components/consts'
 import { FadeScrollView } from '@/components/ui/fade-scroll'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -12,18 +19,16 @@ import {
   LayoutGrid,
   LayoutList,
   RotateCcw,
-  Search,
   SlidersHorizontal,
-  X,
 } from 'lucide-react-native'
 import React, { useMemo, useState } from 'react'
 import {
-  Modal,
-  Pressable,
+  ActivityIndicator,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
   RefreshControl,
   ScrollView,
   StyleSheet,
-  TextInput,
   TouchableOpacity,
   View,
   useWindowDimensions,
@@ -32,6 +37,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Colors } from 'react-native-ui-lib'
 import { FeaturedCard, type FeaturedCardItem } from './FeaturedCard'
 import { chunkGridRows, GRID_COLUMNS, GRID_GAP, GridCard, gridCellWidth } from './GridCard'
+import { MarketFilterSheet } from './MarketFilterSheet'
 import { MarketListItem } from './MarketListItem'
 import { SellerCard } from './SellerCard'
 
@@ -39,16 +45,6 @@ const COMPACT_CARD_WIDTH = 80
 const GALLERY_CARD_WIDTH = 120
 
 type ViewMode = 'compact' | 'gallery' | 'grid' | 'list'
-type GradingFilter = 'all' | 'graded' | 'ungraded'
-
-type MarketFilters = {
-  genres: string[]
-  sets: string[]
-  grading: GradingFilter
-}
-
-const DEFAULT_FILTERS: MarketFilters = { genres: [], sets: [], grading: 'all' }
-
 type MarketSection = { key: string; title: string; items: FeaturedCardItem[] }
 
 // Skeleton placeholders shown before the first fetch resolves (the real
@@ -65,32 +61,6 @@ const VIEW_MODES: { mode: ViewMode; Icon: React.ComponentType<any> }[] = [
   { mode: 'grid', Icon: Grid2x2 },
   { mode: 'list', Icon: LayoutList },
 ]
-
-// ── Helpers ───────────────────────────────────────────────────────────────────
-
-function applyFilters(items: FeaturedCardItem[], filters: MarketFilters): FeaturedCardItem[] {
-  let result = items
-  if (filters.genres.length > 0) {
-    result = result.filter((l) => l.genre != null && filters.genres.includes(l.genre))
-  }
-  if (filters.sets.length > 0) {
-    result = result.filter((l) => l.set_name != null && filters.sets.includes(l.set_name))
-  }
-  if (filters.grading === 'graded') {
-    result = result.filter((l) => l.grading_company !== null)
-  } else if (filters.grading === 'ungraded') {
-    result = result.filter((l) => l.grading_company === null)
-  }
-  return result
-}
-
-function activeFilterCount(filters: MarketFilters): number {
-  return (
-    (filters.genres.length > 0 ? 1 : 0) +
-    (filters.sets.length > 0 ? 1 : 0) +
-    (filters.grading !== 'all' ? 1 : 0)
-  )
-}
 
 // ── Sub-components ────────────────────────────────────────────────────────────
 
@@ -122,19 +92,25 @@ function CardContainer({ children }: { children: React.ReactNode }) {
   return <View style={styles.card}>{children}</View>
 }
 
+function SectionHeaderLabel({ label, count }: { label: string; count: number }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <Text variant="h4" style={{ fontWeight: '700' }}>
+        {label}
+      </Text>
+      {count > 0 && (
+        <View style={styles.countBadge}>
+          <Text style={styles.countBadgeText}>{count}</Text>
+        </View>
+      )}
+    </View>
+  )
+}
+
 function SectionHeader({ label, count }: { label: string; count: number }) {
   return (
     <View style={styles.sectionHeader}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Text variant="h4" style={{ fontWeight: '700' }}>
-          {label}
-        </Text>
-        {count > 0 && (
-          <View style={styles.countBadge}>
-            <Text style={styles.countBadgeText}>{count}</Text>
-          </View>
-        )}
-      </View>
+      <SectionHeaderLabel label={label} count={count} />
     </View>
   )
 }
@@ -261,192 +237,29 @@ function SectionItems({ items, mode }: { items: FeaturedCardItem[]; mode: ViewMo
   )
 }
 
-// ── Filter chip ───────────────────────────────────────────────────────────────
-
-function FilterChip({
-  label,
-  active,
-  onPress,
-}: {
-  label: string
-  active: boolean
-  onPress: () => void
-}) {
-  return (
-    <TouchableOpacity
-      onPress={onPress}
-      activeOpacity={0.75}
-      style={[styles.filterChip, active && styles.filterChipActive]}
-    >
-      <Text style={[styles.filterChipText, active && styles.filterChipTextActive]}>{label}</Text>
-    </TouchableOpacity>
-  )
-}
-
-// ── Filter modal ──────────────────────────────────────────────────────────────
-
-function MarketFilterModal({
-  visible,
-  onDismiss,
-  filters,
-  allGenres,
-  allSets,
-  onChange,
-  onReset,
-}: {
-  visible: boolean
-  onDismiss: () => void
-  filters: MarketFilters
-  allGenres: string[]
-  allSets: string[]
-  onChange: (f: MarketFilters) => void
-  onReset: () => void
-}) {
-  const insets = useSafeAreaInsets()
-  const [setSearch, setSetSearch] = useState('')
-
-  const GRADING_OPTIONS: { label: string; value: GradingFilter }[] = [
-    { label: 'All', value: 'all' },
-    { label: 'Graded', value: 'graded' },
-    { label: 'Ungraded', value: 'ungraded' },
-  ]
-
-  // Visible sets: toggled ones always shown; search results shown when query is non-empty
-  const visibleSets = useMemo(() => {
-    const q = setSearch.trim().toLowerCase()
-    if (!q) return filters.sets
-    const matches = allSets.filter((s) => s.toLowerCase().includes(q))
-    // merge: search results first, then any toggled sets not in the results
-    const extra = filters.sets.filter((s) => !matches.includes(s))
-    return [...matches, ...extra]
-  }, [setSearch, allSets, filters.sets])
-
-  function toggleGenre(genre: string) {
-    const next = filters.genres.includes(genre)
-      ? filters.genres.filter((g) => g !== genre)
-      : [...filters.genres, genre]
-    onChange({ ...filters, genres: next })
-  }
-
-  function toggleSet(set: string) {
-    const next = filters.sets.includes(set)
-      ? filters.sets.filter((s) => s !== set)
-      : [...filters.sets, set]
-    onChange({ ...filters, sets: next })
-  }
-
-  function handleDismiss() {
-    setSetSearch('')
-    onDismiss()
-  }
-
-  function handleReset() {
-    setSetSearch('')
-    onReset()
-  }
-
-  return (
-    <Modal transparent visible={visible} animationType="slide" onRequestClose={handleDismiss}>
-      <Pressable style={styles.modalBackdrop} onPress={handleDismiss} />
-      <View style={[styles.filterSheet, { paddingBottom: Math.max(insets.bottom, 16) }]}>
-        {/* Thumb */}
-        <View style={styles.filterThumbRow}>
-          <View style={styles.filterThumb} />
-        </View>
-
-        {/* Header */}
-        <View style={styles.filterHeader}>
-          <Text variant="h4" style={{ fontWeight: '700' }}>
-            Filters
-          </Text>
-          <TouchableOpacity onPress={handleReset} activeOpacity={0.75} style={styles.resetBtn}>
-            <RotateCcw size={14} color={Colors.$textNeutral} />
-            <Text style={styles.resetBtnText}>Reset</Text>
-          </TouchableOpacity>
-        </View>
-
-        <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-          {/* Grading */}
-          <View style={styles.filterSection}>
-            <Text style={styles.filterLabel}>Grading</Text>
-            <View style={styles.filterChipRow}>
-              {GRADING_OPTIONS.map(({ label, value }) => (
-                <FilterChip
-                  key={value}
-                  label={label}
-                  active={filters.grading === value}
-                  onPress={() => onChange({ ...filters, grading: value })}
-                />
-              ))}
-            </View>
-          </View>
-
-          {/* Sport / Genre */}
-          {allGenres.length > 0 && (
-            <View style={styles.filterSection}>
-              <Text style={styles.filterLabel}>Sport</Text>
-              <View style={styles.filterChipRow}>
-                {allGenres.map((genre) => (
-                  <FilterChip
-                    key={genre}
-                    label={genre}
-                    active={filters.genres.includes(genre)}
-                    onPress={() => toggleGenre(genre)}
-                  />
-                ))}
-              </View>
-            </View>
-          )}
-
-          {/* Set — searchable */}
-          {allSets.length > 0 && (
-            <View style={styles.filterSection}>
-              <Text style={styles.filterLabel}>Set</Text>
-              <View style={styles.setSearchRow}>
-                <Search size={14} color={Colors.$textNeutral} style={{ flexShrink: 0 }} />
-                <TextInput
-                  style={styles.setSearchInput}
-                  placeholder="Search sets…"
-                  placeholderTextColor={Colors.$textNeutralLight}
-                  value={setSearch}
-                  onChangeText={setSetSearch}
-                  autoCorrect={false}
-                  autoCapitalize="none"
-                  returnKeyType="search"
-                />
-                {setSearch.length > 0 && (
-                  <TouchableOpacity onPress={() => setSetSearch('')} hitSlop={8}>
-                    <X size={14} color={Colors.$textNeutral} />
-                  </TouchableOpacity>
-                )}
-              </View>
-
-              {visibleSets.length > 0 ? (
-                <View style={styles.filterChipRow}>
-                  {visibleSets.map((set) => (
-                    <FilterChip
-                      key={set}
-                      label={set}
-                      active={filters.sets.includes(set)}
-                      onPress={() => toggleSet(set)}
-                    />
-                  ))}
-                </View>
-              ) : setSearch.length > 0 ? (
-                <Text style={[styles.emptyText, { marginTop: 10 }]}>
-                  No sets match &quot;{setSearch}&quot;
-                </Text>
-              ) : null}
-            </View>
-          )}
-        </ScrollView>
-
-        {/* Apply */}
-        <TouchableOpacity style={styles.applyBtn} onPress={handleDismiss} activeOpacity={0.82}>
-          <Text style={styles.applyBtnText}>Apply</Text>
-        </TouchableOpacity>
+/** Filtered results: every page, in a grid (list mode keeps rows), not a cropped strip. */
+function ResultItems({ items, mode }: { items: FeaturedCardItem[]; mode: ViewMode }) {
+  const { width: windowWidth } = useWindowDimensions()
+  if (mode === 'list') {
+    return (
+      <View style={styles.listContent}>
+        {items.map((item) => (
+          <MarketListItem key={item.id} item={item} />
+        ))}
       </View>
-    </Modal>
+    )
+  }
+  const cellWidth = gridCellWidth(windowWidth - 32 - 24)
+  return (
+    <View style={styles.gridContent}>
+      {chunkGridRows(items).map((row, rowIdx) => (
+        <View key={rowIdx} style={styles.gridRow}>
+          {row.map((item) => (
+            <GridCard key={item.id} item={item} width={cellWidth} />
+          ))}
+        </View>
+      ))}
+    </View>
   )
 }
 
@@ -457,90 +270,88 @@ export default function MarketplaceScreen() {
   const tabBarHeight = useBottomTabBarHeight()
   const [viewMode, setViewMode] = useState<ViewMode>('gallery')
   const [filterOpen, setFilterOpen] = useState(false)
-  const [filters, setFilters] = useState<MarketFilters>(DEFAULT_FILTERS)
+  const [filters, setFilters] = useState<MarketFilters>(DEFAULT_MARKET_FILTERS)
+
+  // ITS-183: any filter or sort swaps the cached sections for one server-filtered result list.
+  const searching = isMarketSearchActive(filters)
+  const filterCount = activeMarketFilterCount(filters)
 
   const {
     data: sections = [],
-    isLoading,
-    error,
+    isLoading: sectionsLoading,
+    error: sectionsError,
     refetch: refetchSections,
   } = useMarketplaceSections()
   const { data: storefronts = [], refetch: refetchStorefronts } = usePublicStorefronts()
-  const { refreshing, onRefresh } = useRefresh([refetchSections, refetchStorefronts])
-
-  // Flatten every section's items (deduped) for building filter option lists.
-  const allListings: FeaturedCardItem[] = useMemo(() => {
-    const seen = new Map<string, FeaturedCardItem>()
-    for (const section of sections) {
-      for (const l of section.items) {
-        if (!seen.has(l.collection_item_id)) {
-          seen.set(l.collection_item_id, { ...l, id: l.collection_item_id })
-        }
-      }
-    }
-    return Array.from(seen.values())
-  }, [sections])
-
-  const allGenres = useMemo(
-    () => Array.from(new Set(allListings.map((l) => l.genre).filter(Boolean) as string[])).sort(),
-    [allListings]
+  const results = useMarketplaceSearch(filters, searching)
+  const { refreshing, onRefresh } = useRefresh(
+    searching ? [results.refetch] : [refetchSections, refetchStorefronts]
   )
 
-  const allSets = useMemo(
+  const sectionsToRender: MarketSection[] = useMemo(
     () =>
-      Array.from(new Set(allListings.map((l) => l.set_name).filter(Boolean) as string[]))
-        .sort()
-        .slice(0, 12),
-    [allListings]
+      sectionsLoading && sections.length === 0
+        ? PLACEHOLDER_SECTIONS.map((p) => ({ key: p.key, title: p.title, items: [] }))
+        : sections.map((s) => ({
+            key: s.section_key,
+            title: s.title,
+            items: s.items.map((l) => ({ ...l, id: l.collection_item_id })),
+          })),
+    [sections, sectionsLoading]
   )
-
-  // Each section keeps its server-side ordering; client filters apply within it.
-  const filteredSections: MarketSection[] = useMemo(
-    () =>
-      sections.map((s) => ({
-        key: s.section_key,
-        title: s.title,
-        items: applyFilters(
-          s.items.map((l) => ({ ...l, id: l.collection_item_id })),
-          filters
-        ),
-      })),
-    [sections, filters]
-  )
-
-  const sectionsToRender: MarketSection[] =
-    isLoading && filteredSections.length === 0
-      ? PLACEHOLDER_SECTIONS.map((p) => ({ key: p.key, title: p.title, items: [] }))
-      : filteredSections
 
   // Unique listings across all sections (drives the header subtitle count).
   const totalListings = useMemo(
-    () => new Set(filteredSections.flatMap((s) => s.items.map((i) => i.id))).size,
-    [filteredSections]
+    () => new Set(sectionsToRender.flatMap((s) => s.items.map((i) => i.id))).size,
+    [sectionsToRender]
   )
 
-  const filterCount = activeFilterCount(filters)
+  const resultItems: FeaturedCardItem[] = useMemo(() => {
+    const seen = new Set<string>()
+    const out: FeaturedCardItem[] = []
+    for (const page of results.data?.pages ?? []) {
+      for (const l of page) {
+        if (seen.has(l.collection_item_id)) continue
+        seen.add(l.collection_item_id)
+        out.push({ ...l, id: l.collection_item_id })
+      }
+    }
+    return out
+  }, [results.data])
+  const resultCount = results.data?.pages[0]?.[0]?.total_count ?? 0
+  const resultsLoading = searching && results.isLoading
+
+  const error = searching ? results.error : sectionsError
+  const caption = searching
+    ? resultsLoading
+      ? 'Searching…'
+      : `${resultCount} result${resultCount !== 1 ? 's' : ''}`
+    : sectionsLoading
+      ? 'Loading…'
+      : `${totalListings} listing${totalListings !== 1 ? 's' : ''} · ${storefronts.length} seller${storefronts.length !== 1 ? 's' : ''}`
+
+  // Load the next page when the results scroll near the bottom.
+  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    if (!searching || !results.hasNextPage || results.isFetchingNextPage) return
+    const { contentOffset, layoutMeasurement, contentSize } = e.nativeEvent
+    if (contentOffset.y + layoutMeasurement.height >= contentSize.height - 600) {
+      results.fetchNextPage()
+    }
+  }
 
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
       {/* ── Header ── */}
       <View style={styles.header}>
-        <HeaderTitle
-          size="page"
-          style={{ flex: 1 }}
-          caption={
-            isLoading
-              ? 'Loading…'
-              : `${totalListings} listing${totalListings !== 1 ? 's' : ''} · ${storefronts.length} seller${storefronts.length !== 1 ? 's' : ''}`
-          }
-          title="Market"
-        />
+        <HeaderTitle size="page" style={{ flex: 1 }} caption={caption} title="Market" />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <ViewToggle value={viewMode} onChange={setViewMode} />
           <TouchableOpacity
             style={styles.filterButton}
             activeOpacity={0.7}
             onPress={() => setFilterOpen(true)}
+            accessibilityLabel={filterCount > 0 ? `Filters, ${filterCount} on` : 'Filters'}
+            testID="market-filter-button"
           >
             <SlidersHorizontal size={16} color={Colors.$iconDefault} />
             {filterCount > 0 && (
@@ -559,7 +370,7 @@ export default function MarketplaceScreen() {
             {String((error as any)?.message ?? 'Something went wrong')}
           </Text>
           <TouchableOpacity
-            onPress={() => refetchSections()}
+            onPress={() => (searching ? results.refetch() : refetchSections())}
             activeOpacity={0.75}
             style={styles.retryBtn}
           >
@@ -569,66 +380,92 @@ export default function MarketplaceScreen() {
         </View>
       )}
 
-      {/* ── Sections ── */}
       <ScrollView
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         contentContainerStyle={[styles.list, { paddingBottom: 32 + tabBarHeight }]}
+        onScroll={onScroll}
+        scrollEventThrottle={200}
       >
-        {/* Top Sellers */}
-        {storefronts.length > 0 && (
+        {searching ? (
+          /* ── Filtered results (server-side, paginated) ── */
           <CardContainer>
-            <View style={{ paddingTop: 16, paddingBottom: 12 }}>
-              <Text
-                variant="h4"
-                style={{ fontWeight: '700', marginBottom: 14, paddingHorizontal: 16 }}
+            <View style={[styles.sectionHeader, styles.resultsHeader]}>
+              <SectionHeaderLabel label="Results" count={resultsLoading ? 0 : resultCount} />
+              <TouchableOpacity
+                onPress={() => setFilters(DEFAULT_MARKET_FILTERS)}
+                hitSlop={8}
+                accessibilityRole="button"
+                testID="market-clear-filters"
               >
-                Top Sellers
-              </Text>
-              <FadeScrollView horizontal contentContainerStyle={{ gap: 16, paddingHorizontal: 16 }}>
-                {storefronts.map((sf) => (
-                  <SellerCard key={sf.storefront_id} storefront={sf} />
-                ))}
-              </FadeScrollView>
+                <Text style={styles.clearText}>Clear filters</Text>
+              </TouchableOpacity>
             </View>
+            {resultsLoading ? (
+              <SectionSkeleton mode={viewMode === 'list' ? 'list' : 'grid'} />
+            ) : resultItems.length === 0 ? (
+              <SectionEmpty message="No listings match your filters." />
+            ) : (
+              <ResultItems items={resultItems} mode={viewMode} />
+            )}
+            {results.isFetchingNextPage && (
+              <ActivityIndicator style={{ paddingBottom: 16 }} color={Colors.$iconNeutral} />
+            )}
           </CardContainer>
-        )}
+        ) : (
+          <>
+            {/* Top Sellers */}
+            {storefronts.length > 0 && (
+              <CardContainer>
+                <View style={{ paddingTop: 16, paddingBottom: 12 }}>
+                  <Text
+                    variant="h4"
+                    style={{ fontWeight: '700', marginBottom: 14, paddingHorizontal: 16 }}
+                  >
+                    Top Sellers
+                  </Text>
+                  <FadeScrollView
+                    horizontal
+                    contentContainerStyle={{ gap: 16, paddingHorizontal: 16 }}
+                  >
+                    {storefronts.map((sf) => (
+                      <SellerCard key={sf.storefront_id} storefront={sf} />
+                    ))}
+                  </FadeScrollView>
+                </View>
+              </CardContainer>
+            )}
 
-        {/* Sections (Featured / Auctions·Graded / Auctions·Sealed) from cache */}
-        {sectionsToRender.map((section) => {
-          const isFeatured = section.key === 'featured'
-          // Featured always renders (even empty, to show the empty state);
-          // secondary sections hide once loaded with nothing to show.
-          if (!isLoading && !isFeatured && section.items.length === 0) return null
-          return (
-            <CardContainer key={section.key}>
-              <SectionHeader label={section.title} count={section.items.length} />
-              {isLoading ? (
-                <SectionSkeleton mode={viewMode} />
-              ) : section.items.length === 0 ? (
-                <SectionEmpty
-                  message={
-                    filterCount > 0
-                      ? `No ${section.title} listings match your filters.`
-                      : 'No listings available right now.'
-                  }
-                />
-              ) : (
-                <SectionItems items={section.items} mode={viewMode} />
-              )}
-            </CardContainer>
-          )
-        })}
+            {/* Sections (Featured / Auctions·Graded / Auctions·Sealed) from cache */}
+            {sectionsToRender.map((section) => {
+              const isFeatured = section.key === 'featured'
+              // Featured always renders (even empty, to show the empty state);
+              // secondary sections hide once loaded with nothing to show.
+              if (!sectionsLoading && !isFeatured && section.items.length === 0) return null
+              return (
+                <CardContainer key={section.key}>
+                  <SectionHeader label={section.title} count={section.items.length} />
+                  {sectionsLoading ? (
+                    <SectionSkeleton mode={viewMode} />
+                  ) : section.items.length === 0 ? (
+                    <SectionEmpty message="No listings available right now." />
+                  ) : (
+                    <SectionItems items={section.items} mode={viewMode} />
+                  )}
+                </CardContainer>
+              )
+            })}
+          </>
+        )}
       </ScrollView>
 
-      {/* ── Filter Modal ── */}
-      <MarketFilterModal
+      <MarketFilterSheet
         visible={filterOpen}
         onDismiss={() => setFilterOpen(false)}
         filters={filters}
-        allGenres={allGenres}
-        allSets={allSets}
-        onChange={setFilters}
-        onReset={() => setFilters(DEFAULT_FILTERS)}
+        onApply={(next) => {
+          setFilters(next)
+          setFilterOpen(false)
+        }}
       />
     </View>
   )
@@ -665,7 +502,7 @@ const styles = StyleSheet.create({
   filterBadgeText: {
     fontSize: 9,
     fontWeight: '700',
-    color: '#fff',
+    color: Colors.$textOnFill,
     lineHeight: 11,
   },
 
@@ -705,6 +542,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 16,
     paddingBottom: 14,
+  },
+  resultsHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  clearText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: Colors.$textPrimary,
   },
 
   // Horizontal scroll modes
@@ -782,123 +629,5 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: Colors.$textNeutral,
     textAlign: 'center',
-  },
-
-  // Filter chips
-  filterChip: {
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    backgroundColor: Colors.rgba(Colors.$backgroundNeutral, 1),
-    borderWidth: 1,
-    borderColor: Colors.rgba(Colors.$outlineNeutral, 1),
-  },
-  filterChipActive: {
-    backgroundColor: Colors.rgba(Colors.$backgroundPrimaryHeavy, 0.2),
-    borderColor: Colors.rgba(Colors.$backgroundPrimaryHeavy, 0.5),
-  },
-  filterChipText: {
-    fontSize: 13,
-    fontWeight: '500',
-    color: Colors.$textNeutral,
-  },
-  filterChipTextActive: {
-    color: Colors.$backgroundPrimaryHeavy,
-    fontWeight: '600',
-  },
-  filterChipRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginTop: 10,
-  },
-
-  setSearchRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginTop: 10,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: Colors.rgba(Colors.$outlineNeutral, 0.3),
-    backgroundColor: Colors.rgba(Colors.$outlineNeutral, 0.06),
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-  },
-  setSearchInput: {
-    flex: 1,
-    fontSize: 14,
-    color: Colors.$textDefault,
-    padding: 0,
-  },
-
-  // Filter modal
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: Colors.rgba(Colors.$backgroundNeutralIdle, 0.5),
-  },
-  filterSheet: {
-    backgroundColor: Colors.$backgroundDefault,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    paddingHorizontal: 20,
-    maxHeight: '75%',
-    borderTopWidth: 1,
-    borderColor: Colors.rgba(Colors.$outlineNeutral, 0.15),
-  },
-  filterThumbRow: {
-    alignItems: 'center',
-    paddingVertical: 10,
-  },
-  filterThumb: {
-    width: '15%',
-    height: 4,
-    borderRadius: 10,
-    backgroundColor: Colors.rgba(Colors.$backgroundNeutralIdle, 0.8),
-  },
-  filterHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 16,
-  },
-  filterSection: {
-    marginBottom: 20,
-  },
-  filterLabel: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: Colors.$textNeutral,
-    textTransform: 'uppercase',
-    letterSpacing: 0.6,
-  },
-  resetBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 999,
-    backgroundColor: Colors.rgba(Colors.$backgroundNeutral, 1),
-    borderWidth: 1,
-    borderColor: Colors.rgba(Colors.$outlineNeutral, 1),
-  },
-  resetBtnText: {
-    fontSize: 12,
-    fontWeight: '500',
-    color: Colors.$textNeutral,
-  },
-  applyBtn: {
-    marginTop: 8,
-    alignSelf: 'stretch',
-    backgroundColor: Colors.$backgroundPrimaryHeavy,
-    borderRadius: 999,
-    paddingVertical: 14,
-    alignItems: 'center',
-  },
-  applyBtnText: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#fff',
   },
 })
