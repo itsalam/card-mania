@@ -14,6 +14,7 @@ import 'jsr:@supabase/functions-js/edge-runtime.d.ts'
 import { ACCOUNT_INCLUDES, accountStatus, stripeFromEnv, StripeError, V2Account } from '@stripe'
 import { corsHeaders, createSupabaseClient, json, requireUser } from '@utils'
 import { createClient } from 'npm:@supabase/supabase-js'
+import { reportError, withSentry } from '@sentry-report'
 
 const WEB_BASE = (Deno.env.get('WEB_BASE_URL') ?? 'https://cardmania.info').replace(/\/$/, '')
 const MCC_HOBBY_SHOPS = '5945'
@@ -136,69 +137,79 @@ function publicRow(row: Row | null) {
   }
 }
 
-Deno.serve(async (req) => {
-  const origin = req.headers.get('origin') ?? ''
-  const cors = corsHeaders(origin, 'POST, OPTIONS')
-  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors })
-  if (req.method !== 'POST') return json({ error: 'method' }, { status: 405, headers: cors })
+Deno.serve(
+  withSentry('stripe-connect', async (req) => {
+    const origin = req.headers.get('origin') ?? ''
+    const cors = corsHeaders(origin, 'POST, OPTIONS')
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors })
+    if (req.method !== 'POST') return json({ error: 'method' }, { status: 405, headers: cors })
 
-  try {
-    const user = await requireUser(createSupabaseClient(req))
-    const body = (await req.json().catch(() => ({}))) as { action?: string }
-    let row = await loadRow(user.id)
+    try {
+      const user = await requireUser(createSupabaseClient(req))
+      const body = (await req.json().catch(() => ({}))) as { action?: string }
+      let row = await loadRow(user.id)
 
-    switch (body.action) {
-      case 'onboard': {
-        if (!row) row = await createAccount(user)
-        const link = await stripeFromEnv().v2<{ url: string; expires_at: string }>(
-          'POST',
-          'core/account_links',
-          {
-            account: row.stripe_account_id,
-            use_case: {
-              type: 'account_onboarding',
-              account_onboarding: {
-                return_url: `${WEB_BASE}/settings/payouts?status=return`,
-                refresh_url: `${WEB_BASE}/settings/payouts?status=refresh`,
+      switch (body.action) {
+        case 'onboard': {
+          if (!row) row = await createAccount(user)
+          const link = await stripeFromEnv().v2<{ url: string; expires_at: string }>(
+            'POST',
+            'core/account_links',
+            {
+              account: row.stripe_account_id,
+              use_case: {
+                type: 'account_onboarding',
+                account_onboarding: {
+                  return_url: `${WEB_BASE}/settings/payouts?status=return`,
+                  refresh_url: `${WEB_BASE}/settings/payouts?status=refresh`,
+                },
               },
-            },
-          }
-        )
-        return json(
-          { url: link.url, expires_at: link.expires_at, ...publicRow(row) },
-          { headers: cors }
-        )
-      }
-
-      case 'status': {
-        if (row) row = await syncRow(user.id, await retrieve(row.stripe_account_id))
-        return json(publicRow(row), { headers: cors })
-      }
-
-      case 'dashboard': {
-        if (!row?.details_submitted) {
-          return json({ error: 'Finish payout setup first' }, { status: 409, headers: cors })
+            }
+          )
+          return json(
+            { url: link.url, expires_at: link.expires_at, ...publicRow(row) },
+            { headers: cors }
+          )
         }
-        const link = await stripeFromEnv().v1<{ url: string }>(
-          'POST',
-          `accounts/${row.stripe_account_id}/login_links`
-        )
-        return json({ url: link.url }, { headers: cors })
-      }
 
-      default:
+        case 'status': {
+          if (row) row = await syncRow(user.id, await retrieve(row.stripe_account_id))
+          return json(publicRow(row), { headers: cors })
+        }
+
+        case 'dashboard': {
+          if (!row?.details_submitted) {
+            return json({ error: 'Finish payout setup first' }, { status: 409, headers: cors })
+          }
+          const link = await stripeFromEnv().v1<{ url: string }>(
+            'POST',
+            `accounts/${row.stripe_account_id}/login_links`
+          )
+          return json({ url: link.url }, { headers: cors })
+        }
+
+        default:
+          return json(
+            { error: 'action must be onboard, status or dashboard' },
+            { status: 400, headers: cors }
+          )
+      }
+    } catch (e) {
+      if (e instanceof Response) return e
+      if (e instanceof StripeError) {
+        console.error('stripe-connect: Stripe error', e.status, e.code, e.message)
+        await reportError(e, {
+          fn: 'stripe-connect',
+          tags: { stripe_status: String(e.status), stripe_code: e.code ?? undefined },
+        })
         return json(
-          { error: 'action must be onboard, status or dashboard' },
-          { status: 400, headers: cors }
+          { error: 'Payout provider error', code: e.code },
+          { status: 502, headers: cors }
         )
+      }
+      console.error('stripe-connect:', e)
+      await reportError(e, { fn: 'stripe-connect' })
+      return json({ error: 'Internal error' }, { status: 500, headers: cors })
     }
-  } catch (e) {
-    if (e instanceof Response) return e
-    if (e instanceof StripeError) {
-      console.error('stripe-connect: Stripe error', e.status, e.code, e.message)
-      return json({ error: 'Payout provider error', code: e.code }, { status: 502, headers: cors })
-    }
-    console.error('stripe-connect:', e)
-    return json({ error: 'Internal error' }, { status: 500, headers: cors })
-  }
-})
+  })
+)

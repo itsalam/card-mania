@@ -23,6 +23,7 @@ import { resolveCardHedgeId } from '@cardhedge-resolve'
 import { isServiceRequest } from '@service-auth'
 import { createSupabaseServiceClient, logEvent, rid, vendorUUID } from '@utils'
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts'
+import { reportError, withSentry } from '@sentry-report'
 
 const BATCH_SIZE = Number(Deno.env.get('PRICE_REFRESH_BATCH_SIZE') ?? '25')
 const CLAIM_BLOCK = 10
@@ -69,156 +70,169 @@ type Attempt = {
   error?: string
 }
 
-Deno.serve(async (req) => {
-  const reqId = rid()
-  if (!isServiceRequest(req)) return json({ error: 'Unauthorized' }, 401)
+Deno.serve(
+  withSentry('tracked-price-refresh', async (req) => {
+    const reqId = rid()
+    if (!isServiceRequest(req)) return json({ error: 'Unauthorized' }, 401)
 
-  // Budget units are claimed CLAIM_BLOCK at a time and the rest released at the end of the run.
-  const cardhedge = createCardHedgeClient('tracked-price-refresh', supabase, {
-    scheduled: true,
-    claimBlock: CLAIM_BLOCK,
-  })
-  if (!cardhedge) {
-    logEvent('warn', reqId, 'price_refresh.skipped', { reason: 'cardhedge_not_configured' })
-    await startRun(reqId, 'skipped')
-    return json({ ok: true, claimed: 0, skipped: 'cardhedge_not_configured' })
-  }
-
-  const body = await req.json().catch(() => ({}))
-  const manualIds: string[] | undefined = Array.isArray(body?.card_ids) ? body.card_ids : undefined
-  const runId = await startRun(reqId, 'running')
-
-  let cards: ClaimedCard[]
-  try {
-    cards = manualIds ? await loadCards(manualIds) : await claim()
-  } catch (err) {
-    logEvent('error', reqId, 'price_refresh.claim_failed', { error: String(err) })
-    await finishRun(reqId, runId, { status: 'failed', error: String(err) })
-    return json({ ok: false, error: 'claim_failed' }, 500)
-  }
-  logEvent('info', reqId, 'price_refresh.claimed', {
-    runId,
-    count: cards.length,
-    manual: !!manualIds,
-  })
-
-  const started = Date.now()
-  const stats = { refreshed: 0, unchanged: 0, unresolved: 0, failed: 0, resolves_used: 0 }
-  let status: 'completed' | 'rate_limited' | 'budget_exhausted' = 'completed'
-
-  for (let i = 0; i < cards.length; i++) {
-    const card = cards[i]
-    if (Date.now() - started > TIME_BUDGET_MS) {
-      await release(cards.slice(i).map((c) => c.id))
-      break
+    // Budget units are claimed CLAIM_BLOCK at a time and the rest released at the end of the run.
+    const cardhedge = createCardHedgeClient('tracked-price-refresh', supabase, {
+      scheduled: true,
+      claimBlock: CLAIM_BLOCK,
+    })
+    if (!cardhedge) {
+      logEvent('warn', reqId, 'price_refresh.skipped', { reason: 'cardhedge_not_configured' })
+      await startRun(reqId, 'skipped')
+      return json({ ok: true, claimed: 0, skipped: 'cardhedge_not_configured' })
     }
-    const attempts: Attempt[] = []
-    try {
-      const resolved = await resolveCardHedgeId(card, {
-        search: (q) => cardhedge.search(q, SEARCH_LIMIT),
-        match: (q) => {
-          stats.resolves_used++
-          return cardhedge.match(q, { maxCandidates: 10 })
-        },
-        vendorUUID: (chId) => vendorUUID('cardhedge', chId),
-        matchThreshold: MATCH_THRESHOLD,
-        nameScoreThreshold: NAME_SCORE_THRESHOLD,
-        allowMatch: stats.resolves_used < MAX_RESOLVES,
-      })
 
-      if ('miss' in resolved) {
-        if (resolved.miss === 'budget') {
-          await release([card.id])
+    const body = await req.json().catch(() => ({}))
+    const manualIds: string[] | undefined = Array.isArray(body?.card_ids)
+      ? body.card_ids
+      : undefined
+    const runId = await startRun(reqId, 'running')
+
+    let cards: ClaimedCard[]
+    try {
+      cards = manualIds ? await loadCards(manualIds) : await claim()
+    } catch (err) {
+      logEvent('error', reqId, 'price_refresh.claim_failed', { error: String(err) })
+      await reportError(err, { fn: 'tracked-price-refresh', extra: { req_id: reqId } })
+      await finishRun(reqId, runId, { status: 'failed', error: String(err) })
+      return json({ ok: false, error: 'claim_failed' }, 500)
+    }
+    logEvent('info', reqId, 'price_refresh.claimed', {
+      runId,
+      count: cards.length,
+      manual: !!manualIds,
+    })
+
+    const started = Date.now()
+    const stats = { refreshed: 0, unchanged: 0, unresolved: 0, failed: 0, resolves_used: 0 }
+    let status: 'completed' | 'rate_limited' | 'budget_exhausted' = 'completed'
+
+    for (let i = 0; i < cards.length; i++) {
+      const card = cards[i]
+      if (Date.now() - started > TIME_BUDGET_MS) {
+        await release(cards.slice(i).map((c) => c.id))
+        break
+      }
+      const attempts: Attempt[] = []
+      try {
+        const resolved = await resolveCardHedgeId(card, {
+          search: (q) => cardhedge.search(q, SEARCH_LIMIT),
+          match: (q) => {
+            stats.resolves_used++
+            return cardhedge.match(q, { maxCandidates: 10 })
+          },
+          vendorUUID: (chId) => vendorUUID('cardhedge', chId),
+          matchThreshold: MATCH_THRESHOLD,
+          nameScoreThreshold: NAME_SCORE_THRESHOLD,
+          allowMatch: stats.resolves_used < MAX_RESOLVES,
+        })
+
+        if ('miss' in resolved) {
+          if (resolved.miss === 'budget') {
+            await release([card.id])
+            continue
+          }
+          attempts.push({
+            outcome: resolved.miss,
+            confidence: resolved.confidence,
+            description: resolved.description,
+          })
+          await mark(card.id, 'unresolved')
+          stats.unresolved++
           continue
         }
-        attempts.push({
-          outcome: resolved.miss,
-          confidence: resolved.confidence,
-          description: resolved.description,
-        })
-        await mark(card.id, 'unresolved')
-        stats.unresolved++
-        continue
-      }
 
-      if (resolved.via !== 'ref') {
+        if (resolved.via !== 'ref') {
+          attempts.push({
+            outcome: resolved.via === 'exact' ? 'resolved_exact' : 'resolved_match',
+            cardhedgeId: resolved.id,
+            confidence: resolved.confidence,
+            description: resolved.description,
+          })
+          const conflict = await persistRef(resolved.id, card.id)
+          if (conflict) attempts.push({ outcome: 'ref_conflict', cardhedgeId: resolved.id })
+        }
+
+        const { grades_prices, latestPriceCents, unmapped } = mapAllPrices(
+          await cardhedge.allPrices(resolved.id)
+        )
+        if (unmapped.length) {
+          logEvent('warn', reqId, 'price_refresh.unmapped_grades', { cardId: card.id, unmapped })
+        }
+        const grades = Object.keys(grades_prices).length
+        if (!grades) {
+          attempts.push({ outcome: 'no_prices', cardhedgeId: resolved.id })
+          await mark(card.id, 'no_prices')
+          stats.unchanged++
+          continue
+        }
+
+        const { data, error } = await supabase.rpc('apply_card_price_refresh', {
+          p_card_id: card.id,
+          p_prices: grades_prices,
+          p_latest_price_cents: latestPriceCents,
+        })
+        if (error) throw error
+        const changed = Boolean((data as { changed?: boolean } | null)?.changed)
         attempts.push({
-          outcome: resolved.via === 'exact' ? 'resolved_exact' : 'resolved_match',
+          outcome: changed ? 'refreshed' : 'unchanged',
           cardhedgeId: resolved.id,
-          confidence: resolved.confidence,
-          description: resolved.description,
+          grades,
         })
-        const conflict = await persistRef(resolved.id, card.id)
-        if (conflict) attempts.push({ outcome: 'ref_conflict', cardhedgeId: resolved.id })
-      }
-
-      const { grades_prices, latestPriceCents, unmapped } = mapAllPrices(
-        await cardhedge.allPrices(resolved.id)
-      )
-      if (unmapped.length) {
-        logEvent('warn', reqId, 'price_refresh.unmapped_grades', { cardId: card.id, unmapped })
-      }
-      const grades = Object.keys(grades_prices).length
-      if (!grades) {
-        attempts.push({ outcome: 'no_prices', cardhedgeId: resolved.id })
-        await mark(card.id, 'no_prices')
-        stats.unchanged++
-        continue
-      }
-
-      const { data, error } = await supabase.rpc('apply_card_price_refresh', {
-        p_card_id: card.id,
-        p_prices: grades_prices,
-        p_latest_price_cents: latestPriceCents,
-      })
-      if (error) throw error
-      const changed = Boolean((data as { changed?: boolean } | null)?.changed)
-      attempts.push({
-        outcome: changed ? 'refreshed' : 'unchanged',
-        cardhedgeId: resolved.id,
-        grades,
-      })
-      if (changed) stats.refreshed++
-      else stats.unchanged++
-    } catch (err) {
-      if (err instanceof BudgetExhaustedError) {
-        // Today's scheduled budget is spent: nothing about this card failed, so record no
-        // attempt and hand every remaining lease back.
-        await release(cards.slice(i).map((c) => c.id))
-        status = 'budget_exhausted'
-        logEvent('warn', reqId, 'price_refresh.budget_exhausted', {
+        if (changed) stats.refreshed++
+        else stats.unchanged++
+      } catch (err) {
+        if (err instanceof BudgetExhaustedError) {
+          // Today's scheduled budget is spent: nothing about this card failed, so record no
+          // attempt and hand every remaining lease back.
+          await release(cards.slice(i).map((c) => c.id))
+          status = 'budget_exhausted'
+          logEvent('warn', reqId, 'price_refresh.budget_exhausted', {
+            cardId: card.id,
+            endpointClass: err.endpointClass,
+            remaining: cards.length - i,
+          })
+          break
+        }
+        if (err instanceof RateLimitedError) {
+          attempts.push({ outcome: 'rate_limited' })
+          await release(cards.slice(i).map((c) => c.id))
+          status = 'rate_limited'
+          logEvent('warn', reqId, 'price_refresh.rate_limited', {
+            cardId: card.id,
+            remaining: cards.length - i,
+          })
+          await recordAttempts(reqId, runId, card.id, attempts)
+          break
+        }
+        attempts.push({ outcome: 'error', error: String(err) })
+        stats.failed++
+        logEvent('error', reqId, 'price_refresh.card_failed', {
           cardId: card.id,
-          endpointClass: err.endpointClass,
-          remaining: cards.length - i,
+          error: String(err),
         })
-        break
+        await mark(card.id, 'error').catch(() => {})
+      } finally {
+        if (status === 'completed') await recordAttempts(reqId, runId, card.id, attempts)
       }
-      if (err instanceof RateLimitedError) {
-        attempts.push({ outcome: 'rate_limited' })
-        await release(cards.slice(i).map((c) => c.id))
-        status = 'rate_limited'
-        logEvent('warn', reqId, 'price_refresh.rate_limited', {
-          cardId: card.id,
-          remaining: cards.length - i,
-        })
-        await recordAttempts(reqId, runId, card.id, attempts)
-        break
-      }
-      attempts.push({ outcome: 'error', error: String(err) })
-      stats.failed++
-      logEvent('error', reqId, 'price_refresh.card_failed', { cardId: card.id, error: String(err) })
-      await mark(card.id, 'error').catch(() => {})
-    } finally {
-      if (status === 'completed') await recordAttempts(reqId, runId, card.id, attempts)
+      if (THROTTLE_MS > 0 && i < cards.length - 1) await sleep(THROTTLE_MS)
     }
-    if (THROTTLE_MS > 0 && i < cards.length - 1) await sleep(THROTTLE_MS)
-  }
 
-  await cardhedge.release()
-  await finishRun(reqId, runId, { status, claimed: cards.length, ...stats })
-  logEvent('info', reqId, 'price_refresh.done', { runId, status, claimed: cards.length, ...stats })
-  return json({ ok: true, status, claimed: cards.length, ...stats })
-})
+    await cardhedge.release()
+    await finishRun(reqId, runId, { status, claimed: cards.length, ...stats })
+    logEvent('info', reqId, 'price_refresh.done', {
+      runId,
+      status,
+      claimed: cards.length,
+      ...stats,
+    })
+    return json({ ok: true, status, claimed: cards.length, ...stats })
+  })
+)
 
 async function claim(): Promise<ClaimedCard[]> {
   const { data, error } = await supabase.rpc('claim_cards_for_price_refresh', {
