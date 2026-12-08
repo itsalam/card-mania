@@ -71,7 +71,6 @@ export function PriceGraph<
     colorRange,
     style,
     showTooltipLabel = true,
-    yTickCount = 4,
   } = props
 
   const resolvedColors = useMemo(
@@ -432,7 +431,7 @@ export function PriceGraph<
                     labelOffset: 0,
                   }
                 : {
-                    tickCount: yTickCount,
+                    tickCount: 4,
                     lineColor: Colors.rgba(Colors.$textDefault, 0.2),
                     linePathEffect: <DashPathEffect intervals={[6, 3]} />,
                     labelColor: Colors.rgba(Colors.$textDefault, 0.3),

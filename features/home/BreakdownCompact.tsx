@@ -1,9 +1,8 @@
-// The home summary's "View breakdown" panel: the Collection tab's value chart and bucket prices,
-// summarized so the whole summary fits in about half the screen. No gain section.
+// The home summary's "View breakdown" panel: the bucket prices from the Collection tab, summarized.
+// No chart (that stays on the Collection tab) and no gain section.
 //
 // Layout: a donut of what you own beside a row per bucket (Acorns,
-// https://mobbin.com/screens/0dd296f5-10aa-4298-b24b-1eefb3cd110b), over a short trend chart
-// with half the usual gridlines. The range comes from the summary's own range pill.
+// https://mobbin.com/screens/0dd296f5-10aa-4298-b24b-1eefb3cd110b).
 
 import { useCollectionTotal, useWishlistTotal } from '@/client/collections/query'
 import {
@@ -12,13 +11,12 @@ import {
   useCollectionValuation,
   ValueBucket,
 } from '@/client/collections/valuation'
-import { ChartPressProvider, PriceGraph } from '@/components/graphs/PriceGraph'
 import { Text } from '@/components/ui/text/base-text'
 import { formatCompactPrice } from '@/components/utils'
 import { useCollectionHistory } from '@/features/collection/hooks'
 import { BREAKDOWN_SERIES_COLORS } from '@/features/collection/components/CollectionBreakdown'
 import { ChevronRight } from 'lucide-react-native'
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { Pressable, View } from 'react-native'
 import Svg, { Circle } from 'react-native-svg'
 import { Colors } from 'react-native-ui-lib'
@@ -31,15 +29,13 @@ const OPENS: Record<ValueBucket, string> = {
 }
 const OWNED: ValueBucket[] = ['pc', 'for_sale']
 const ALL: ValueBucket[] = ['pc', 'for_sale', 'wishlist']
-type ChartRow = { day: string; pc_price?: number; for_sale_price?: number }
 
 const DONUT_SIZE = 120
 const DONUT_STROKE = 12
-const CHART_HEIGHT = 120
 
 const color = (b: ValueBucket) => BREAKDOWN_SERIES_COLORS[b][0]
 
-/** Values, card counts and chart rows for PC / For sale / Wishlist. */
+/** Values, card counts and value history for PC / For sale / Wishlist. */
 export function useBreakdownData() {
   const { data: wishlistHistory, isLoading: w } = useCollectionHistory({
     collectionType: 'wishlist',
@@ -70,14 +66,7 @@ export function useBreakdownData() {
     wishlist: qty(wishlistVal),
   }
 
-  const chartData = useMemo<ChartRow[] | undefined>(
-    () =>
-      rows.length
-        ? rows.map((r) => ({ day: String(r.day), pc_price: r.pc, for_sale_price: r.for_sale }))
-        : undefined,
-    [rows]
-  )
-  return { rows, value, count, total, chartData, vaultHistory, isLoading: w || s || v }
+  return { rows, value, count, total, vaultHistory, isLoading: w || s || v }
 }
 
 export type BreakdownData = ReturnType<typeof useBreakdownData>
@@ -156,61 +145,43 @@ export function BreakdownCompact({
   data: BreakdownData
   onOpenBucket?: (bucket: ValueBucket) => void
 }) {
-  const [width, setWidth] = useState<number>()
   return (
-    <View style={{ gap: 12 }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-        <OwnedDonut data={data} />
-        <View style={{ flex: 1 }}>
-          {ALL.map((b) => (
-            <Pressable
-              key={b}
-              onPress={onOpenBucket ? () => onOpenBucket(b) : undefined}
-              accessibilityRole="button"
-              accessibilityLabel={`${LABEL[b]} ${formatCompactPrice(data.value[b])}, opens ${OPENS[b]}`}
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 8,
-                minHeight: 40,
-                // Not owned, so it sits apart from the two arcs.
-                borderTopWidth: b === 'wishlist' ? 1 : 0,
-                borderTopColor: Colors.rgba(Colors.$outlineNeutral, 0.4),
-              }}
-            >
-              <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color(b) }} />
-              <View style={{ flex: 1 }}>
-                <Text variant="small" style={{ fontWeight: '600' }}>
-                  {LABEL[b]}
-                </Text>
-                <Text variant="small" style={{ color: Colors.$textNeutral, fontSize: 11 }}>
-                  {b === 'wishlist'
-                    ? 'Not owned'
-                    : `${data.count[b]} ${data.count[b] === 1 ? 'card' : 'cards'}`}
-                </Text>
-              </View>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+      <OwnedDonut data={data} />
+      <View style={{ flex: 1 }}>
+        {ALL.map((b) => (
+          <Pressable
+            key={b}
+            onPress={onOpenBucket ? () => onOpenBucket(b) : undefined}
+            accessibilityRole="button"
+            accessibilityLabel={`${LABEL[b]} ${formatCompactPrice(data.value[b])}, opens ${OPENS[b]}`}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 8,
+              minHeight: 40,
+              // Not owned, so it sits apart from the two arcs.
+              borderTopWidth: b === 'wishlist' ? 1 : 0,
+              borderTopColor: Colors.rgba(Colors.$outlineNeutral, 0.4),
+            }}
+          >
+            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color(b) }} />
+            <View style={{ flex: 1 }}>
               <Text variant="small" style={{ fontWeight: '600' }}>
-                {formatCompactPrice(data.value[b])}
+                {LABEL[b]}
               </Text>
-              <ChevronRight size={14} color={Colors.$iconNeutral} />
-            </Pressable>
-          ))}
-        </View>
-      </View>
-      <View style={{ height: CHART_HEIGHT }}>
-        {width ? (
-          <ChartPressProvider>
-            <PriceGraph<ChartRow>
-              xKey="day"
-              yKeys={['pc_price', 'for_sale_price']}
-              data={data.chartData}
-              colors={OWNED.map(color)}
-              height={CHART_HEIGHT}
-              width={width}
-              yTickCount={2}
-            />
-          </ChartPressProvider>
-        ) : null}
+              <Text variant="small" style={{ color: Colors.$textNeutral, fontSize: 11 }}>
+                {b === 'wishlist'
+                  ? 'Not owned'
+                  : `${data.count[b]} ${data.count[b] === 1 ? 'card' : 'cards'}`}
+              </Text>
+            </View>
+            <Text variant="small" style={{ fontWeight: '600' }}>
+              {formatCompactPrice(data.value[b])}
+            </Text>
+            <ChevronRight size={14} color={Colors.$iconNeutral} />
+          </Pressable>
+        ))}
       </View>
     </View>
   )
