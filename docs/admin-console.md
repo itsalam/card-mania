@@ -195,6 +195,26 @@ The **Client errors** tab groups `public.client_errors` by `context` over 24 hou
 | `client_error_groups(hours)`                | ops  | One row per context: errors, users, first/last seen, latest message |
 | `list_client_errors(context, hours, limit)` | ops  | The errors themselves, newest first, with the user's email          |
 
+### Feedback (ITS-179)
+
+People send bug reports, ideas and other feedback from the app (Settings → Help & Onboarding → **Send Feedback**). Each report has a kind, a message, the device model, OS and app version, and optionally a screenshot. Reports arrive as `new`; triage them to `triaged` (add a note, e.g. the Linear issue you filed) or `closed`.
+
+| RPC                                     | Role | Does                                                                                        |
+| --------------------------------------- | ---- | ------------------------------------------------------------------------------------------- |
+| `list_feedback(status, kind, limit)`    | ops  | Newest first, with the sender's email and username. `status` defaults to `new`; null = all. |
+| `feedback_counts()`                     | ops  | `{new, triaged, closed, new_bugs}` for the tab badge                                        |
+| `set_feedback_status(id, status, note)` | ops  | Sets `new` / `triaged` / `closed` and keeps the note (blank leaves it). Audited.            |
+
+**Screenshots** are in the private `feedback` storage bucket, readable only by the sender and admin members. `screenshot_path` is the object path inside the bucket. To show one in Retool, ask Storage for a short-lived link with the admin's own token, then use the returned `signedURL` (prefix it with `<project URL>/storage/v1`) as an Image component's source:
+
+```
+POST <project URL>/storage/v1/object/sign/feedback/<screenshot_path>
+Authorization: Bearer <admin's access token>   apikey: <anon key>
+{"expiresIn": 600}
+```
+
+People can send up to 10 reports an hour (`public._feedback_hourly_limit()`).
+
 ## Payouts (ITS-149, ITS-223)
 
 Read-only views for any admin member. How release works: `docs/payments/order-chain.md`.
