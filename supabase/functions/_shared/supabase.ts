@@ -3380,6 +3380,40 @@ export type Database = {
         }
         Relationships: []
       }
+      workflow_events: {
+        Row: {
+          created_at: string
+          event: string
+          flow: string
+          id: number
+          meta: NonNullable<Json>
+          run_id: string
+          step: string | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          event: string
+          flow: string
+          id?: never
+          meta?: NonNullable<Json>
+          run_id: string
+          step?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          event?: string
+          flow?: string
+          id?: never
+          meta?: NonNullable<Json>
+          run_id?: string
+          step?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       cardhedger_usage_daily: {
@@ -3892,6 +3926,10 @@ export type Database = {
           p_ref_id: string
         }
         Returns: number
+      }
+      _workflow_lost_after: {
+        Args: Record<PropertyKey, never>
+        Returns: string
       }
       accept_offer: {
         Args: { p_offer_id: string }
@@ -5479,6 +5517,16 @@ export type Database = {
       touch_saved_collection: {
         Args: { p_collection_id: string }
         Returns: undefined
+      }
+      track_workflow_event: {
+        Args: {
+          p_event: string
+          p_flow: string
+          p_meta?: Json
+          p_run_id: string
+          p_step?: string
+        }
+        Returns: boolean
       }
       unlist_item: {
         Args: { p_item_id: string }
