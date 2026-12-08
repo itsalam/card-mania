@@ -45,6 +45,19 @@ export const DEFAULT_MARKET_FILTERS: MarketFilters = {
 
 export const MARKET_PAGE_SIZE = 30
 
+export const MARKET_SORT_LABELS: Record<MarketSort, string> = {
+  newest: 'Newest',
+  price_asc: 'Lowest price',
+  price_desc: 'Highest price',
+  popular: 'Popular',
+}
+
+/** "1 filter" / "3 filters", or null when none are on. */
+export function filterCountLabel(f: MarketFilters): string | null {
+  const n = activeMarketFilterCount(f)
+  return n ? `${n} filter${n === 1 ? '' : 's'}` : null
+}
+
 export type MarketSearchListing = FeaturedListing & {
   player: string | null
   year: number | null

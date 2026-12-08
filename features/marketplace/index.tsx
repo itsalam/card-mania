@@ -2,8 +2,10 @@ import { HeaderTitle } from '@/components/ui/header-title'
 import { useMarketplaceSections, usePublicStorefronts } from '@/client/marketplace'
 import {
   DEFAULT_MARKET_FILTERS,
+  MARKET_SORT_LABELS,
   MarketFilters,
   activeMarketFilterCount,
+  filterCountLabel,
   isMarketSearchActive,
   useMarketplaceSearch,
 } from '@/client/marketplace/search'
@@ -92,9 +94,9 @@ function CardContainer({ children }: { children: React.ReactNode }) {
   return <View style={styles.card}>{children}</View>
 }
 
-function SectionHeaderLabel({ label, count }: { label: string; count: number }) {
+function SectionHeader({ label, count }: { label: string; count: number }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+    <View style={[styles.sectionHeader, { flexDirection: 'row', alignItems: 'center', gap: 8 }]}>
       <Text variant="h4" style={{ fontWeight: '700' }}>
         {label}
       </Text>
@@ -103,14 +105,6 @@ function SectionHeaderLabel({ label, count }: { label: string; count: number }) 
           <Text style={styles.countBadgeText}>{count}</Text>
         </View>
       )}
-    </View>
-  )
-}
-
-function SectionHeader({ label, count }: { label: string; count: number }) {
-  return (
-    <View style={styles.sectionHeader}>
-      <SectionHeaderLabel label={label} count={count} />
     </View>
   )
 }
@@ -390,7 +384,15 @@ export default function MarketplaceScreen() {
           /* ── Filtered results (server-side, paginated) ── */
           <CardContainer>
             <View style={[styles.sectionHeader, styles.resultsHeader]}>
-              <SectionHeaderLabel label="Results" count={resultsLoading ? 0 : resultCount} />
+              {/* Inline in the tab: left-aligned, caption under the title. */}
+              <HeaderTitle
+                title="Results"
+                align="left"
+                caption={[MARKET_SORT_LABELS[filters.sort], filterCountLabel(filters)]
+                  .filter(Boolean)
+                  .join(' · ')}
+                style={{ flex: 1 }}
+              />
               <TouchableOpacity
                 onPress={() => setFilters(DEFAULT_MARKET_FILTERS)}
                 hitSlop={8}

@@ -1,6 +1,7 @@
 import {
   DEFAULT_MARKET_FILTERS,
   activeMarketFilterCount,
+  filterCountLabel,
   isMarketSearchActive,
   marketFiltersError,
   parseYear,
@@ -68,5 +69,12 @@ describe('marketplace search filters (ITS-183)', () => {
       p_sort: 'newest',
     })
     expect(toSearchArgs(DEFAULT_MARKET_FILTERS).p_player).toBeNull()
+  })
+
+  it('labels the number of filters for header captions', () => {
+    expect(filterCountLabel(DEFAULT_MARKET_FILTERS)).toBeNull()
+    expect(filterCountLabel(f({ sort: 'price_desc' }))).toBeNull()
+    expect(filterCountLabel(f({ player: 'jordan' }))).toBe('1 filter')
+    expect(filterCountLabel(f({ player: 'jordan', serialOnly: true }))).toBe('2 filters')
   })
 })

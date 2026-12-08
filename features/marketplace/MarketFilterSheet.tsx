@@ -18,9 +18,11 @@
 import { centsToDollarsInput, dollarsToCents, toggleIn } from '@/client/collections/filters'
 import {
   DEFAULT_MARKET_FILTERS,
+  MARKET_SORT_LABELS,
   MarketFilters,
   MarketSort,
   activeMarketFilterCount,
+  filterCountLabel,
   marketFiltersError,
   parseYear,
   useMarketplaceFilterOptions,
@@ -28,6 +30,7 @@ import {
   withGrading,
 } from '@/client/marketplace/search'
 import { Chip } from '@/components/ui/chip'
+import { HeaderTitle } from '@/components/ui/header-title'
 import { TextField } from '@/components/ui/input/base-input'
 import { Modal } from '@/components/ui/modal'
 import { SheetButton } from '@/components/ui/sheet-button'
@@ -39,12 +42,10 @@ import { useWindowDimensions, View } from 'react-native'
 import { ScrollView } from 'react-native-gesture-handler'
 import { Colors } from 'react-native-ui-lib'
 
-const SORTS: { value: MarketSort; label: string }[] = [
-  { value: 'newest', label: 'Newest' },
-  { value: 'price_asc', label: 'Lowest price' },
-  { value: 'price_desc', label: 'Highest price' },
-  { value: 'popular', label: 'Popular' },
-]
+const SORTS = Object.entries(MARKET_SORT_LABELS).map(([value, label]) => ({
+  value: value as MarketSort,
+  label,
+}))
 const GRADE_MINS = [7, 8, 9, 9.5, 10]
 const DISTANCES = [25, 100, 500]
 const SETS_SHOWN = 12
@@ -169,11 +170,12 @@ export function MarketFilterSheet({
 
   return (
     <Modal visible={visible} onDismiss={onDismiss}>
-      <View style={{ paddingHorizontal: 20, paddingTop: 4 }}>
-        <Text variant="h3" style={{ fontSize: 24, lineHeight: 28, paddingBottom: 12 }}>
-          Filters
-        </Text>
-      </View>
+      {/* Modal title: centred, caption above (CLAUDE.md → Screen headers). */}
+      <HeaderTitle
+        caption={filterCountLabel(candidate) ? `${filterCountLabel(candidate)} on` : 'All listings'}
+        title="Filters"
+        style={{ paddingHorizontal: 20, paddingTop: 4, paddingBottom: 14 }}
+      />
       <ScrollView
         style={{ maxHeight: height * 0.6 }}
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 16, gap: 22 }}
