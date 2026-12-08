@@ -434,7 +434,7 @@ export default function AddCardToCollection({ collectionId }: { collectionId: st
             <ChevronLeft size={24} color={Colors.$iconDefault} />
           </Pressable>
           <Pressable onPress={handleTitlePress} style={{ flex: 1 }}>
-            <HeaderTitle caption="Search cards" title="Add to collection" />
+            <HeaderTitle caption="Search cards" title="Add to Collection" />
           </Pressable>
           <View style={{ width: 24 }} />
         </View>
