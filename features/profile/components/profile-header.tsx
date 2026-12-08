@@ -1,21 +1,21 @@
 import { useToast } from '@/components/Toast'
 import { Badge } from '@/components/ui/badge'
+import { StatCard } from '@/components/ui/stat-card'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { ExpandableText, Text } from '@/components/ui/text'
 import { useFollowCounts, useToggleSellerFollow } from '@/features/users/client/follow'
 import { UserContact } from '@/features/users/components/UserAvatars'
 import { useUserStore } from '@/lib/store/useUserStore'
-import { Copy, Ellipsis, LucideIcon, MapPin, Star, TrendingUp } from 'lucide-react-native'
+import { Ellipsis, LucideIcon, MapPin, Share2, Star, TrendingUp } from 'lucide-react-native'
 import React, { ReactNode, useMemo, useState } from 'react'
 import { FlatList, Platform, Share as RNShare, TouchableOpacity, View } from 'react-native'
-import { BorderRadiuses, Colors } from 'react-native-ui-lib'
+import { Colors } from 'react-native-ui-lib'
 import { useUserProfilePage } from '../providers'
 import { WEB_ORIGIN } from '@/lib/web-origin'
 import { formatRating, reviewCountLabel, useUserReviewSummary } from '@/client/transactions/reviews'
 import { ReviewsSheet } from './reviews-sheet'
 
-const FOLLOW_BUTTON_WIDTH = 128
 const FOLLOW_BUTTON_HEIGHT = 44
 
 type Tag = {
@@ -71,26 +71,40 @@ export function ProfileHeader() {
           <UserContact size="xl" user={user} fallbackId={user?.user_id} />
 
           <View style={{ flexDirection: 'row', gap: 10 }}>
-            <Popover>
-              <PopoverTrigger asChild>
-                <TouchableOpacity>
-                  <Button size={'icon'}>
+            {/* Its only item is your own storefront, so other profiles get no empty menu. */}
+            {isOwnProfile && storefrontUrl ? (
+              <Popover>
+                {/* The Button is the trigger itself: wrapped in another touchable, its own
+                  TouchableOpacity took the tap and the menu never opened. */}
+                <PopoverTrigger asChild>
+                  <Button size={'icon'} accessibilityLabel="Profile options">
                     <Ellipsis size={22} color={Colors.$iconDefault} />
                   </Button>
-                </TouchableOpacity>
-              </PopoverTrigger>
-              <PopoverContent className="w-48 p-2">
-                {isOwnProfile && storefrontUrl ? (
+                </PopoverTrigger>
+                <PopoverContent className="w-64 p-2">
+                  {/* Moved here from the page body (ITS-230). */}
                   <TouchableOpacity
                     onPress={handleShareStorefront}
-                    style={{ padding: 8, flexDirection: 'row', alignItems: 'center', gap: 8 }}
+                    accessibilityRole="button"
+                    accessibilityLabel="Share your storefront"
+                    style={{ padding: 8, flexDirection: 'row', alignItems: 'center', gap: 10 }}
                   >
-                    <Copy size={16} color={Colors.$iconDefault} />
-                    <Text>Share storefront</Text>
+                    <Share2 size={18} color={Colors.$iconDefault} />
+                    <View style={{ flex: 1, gap: 2 }}>
+                      <Text>Share your storefront</Text>
+                      <Text
+                        variant="small"
+                        numberOfLines={1}
+                        ellipsizeMode="middle"
+                        style={{ color: Colors.$textNeutral }}
+                      >
+                        {storefrontUrl.replace(/^https?:\/\//, '')}
+                      </Text>
+                    </View>
                   </TouchableOpacity>
-                ) : null}
-              </PopoverContent>
-            </Popover>
+                </PopoverContent>
+              </Popover>
+            ) : null}
           </View>
         </View>
       </View>
@@ -101,20 +115,8 @@ export function ProfileHeader() {
 export function SubHeader() {
   const user = useUserProfilePage((s) => s.user)
   const { user: authUser } = useUserStore()
-  const { showToast } = useToast()
 
   const isOwnProfile = !!authUser?.id && authUser.id === user?.user_id
-  const storefrontUrl = user?.username ? `${WEB_ORIGIN}/storefront/${user.username}` : null
-
-  const handleShareStorefront = async () => {
-    if (!storefrontUrl) return
-    if (Platform.OS === 'web') {
-      await navigator.clipboard.writeText(storefrontUrl)
-      showToast({ message: 'Link copied to clipboard!' })
-    } else {
-      await RNShare.share({ url: storefrontUrl, message: storefrontUrl })
-    }
-  }
 
   const tags = useMemo(() => {
     const tags: Tag[] = [
@@ -159,91 +161,59 @@ export function SubHeader() {
         paddingBottom: 12,
       }}
     >
-      <View
-        style={{
-          width: '100%',
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 12,
-          borderColor: Colors.$outlineDefault,
-          borderWidth: 1,
-          padding: 12,
-          paddingVertical: 4,
-          borderRadius: BorderRadiuses.br30,
-        }}
-      >
-        <View style={{ flex: 1, flexDirection: 'row' }}>
-          {stats.map(({ label, value, onPress }) => (
-            <TouchableOpacity
-              disabled={!onPress}
-              onPress={onPress}
-              accessibilityRole={onPress ? 'button' : undefined}
-              accessibilityLabel={
-                onPress
-                  ? `${label} ${value ?? ''}, ${reviewCountLabel(reviewSummary?.count ?? 0)}. Show reviews`
-                  : undefined
-              }
-              testID={onPress ? 'profile-rating' : undefined}
-              style={{
-                flex: 1,
-                justifyContent: 'center',
-                alignItems: 'flex-start',
-                paddingVertical: 4,
-                gap: 4,
-              }}
-              key={label}
-            >
-              <Text
-                className="font-roboto"
-                variant={'default'}
-                style={{ color: Colors.$iconDefault }}
-              >
-                {label}
-              </Text>
-              <Text className="font-roboto" style={{ fontSize: 20, fontWeight: 700 }}>
-                {value ?? '–'}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-        {/* The button's slot is reserved even when it's hidden (own profile, signed out), so the
-            counts sit in the same place on every profile. */}
-        <View style={{ width: FOLLOW_BUTTON_WIDTH, height: FOLLOW_BUTTON_HEIGHT }}>
-          {canFollow ? (
-            <Button
-              variant={isFollowing ? 'outline' : 'primary'}
-              shape="rounded"
-              style={{
-                width: FOLLOW_BUTTON_WIDTH,
-                height: FOLLOW_BUTTON_HEIGHT,
-                paddingVertical: 0,
-                paddingHorizontal: 0,
-              }}
-              onPress={() => toggleFollow.mutate(user!.user_id!)}
-              accessibilityRole="button"
-              accessibilityState={{ selected: isFollowing }}
-              accessibilityLabel={
-                isFollowing ? `Following ${user?.username ?? ''}. Tap to unfollow` : 'Follow'
-              }
-            >
-              {/* An explicit line height: the variant's leading-none (lineHeight = fontSize)
-                  pushes Montserrat's glyphs off centre. */}
-              <Text
-                style={{
-                  fontFamily: 'Montserrat_600SemiBold',
-                  fontSize: 16,
-                  lineHeight: 20,
-                  textAlign: 'center',
-                  includeFontPadding: false,
-                  color: isFollowing ? Colors.$textDefault : Colors.$textOnFill,
-                }}
-              >
-                {isFollowing ? 'Following' : 'Follow'}
-              </Text>
-            </Button>
-          ) : null}
-        </View>
+      {/* Same tiles as the home page's portfolio summary (ITS-230). */}
+      <View style={{ width: '100%', flexDirection: 'row', gap: 8 }}>
+        {stats.map(({ label, value, onPress }) => (
+          <StatCard
+            key={label}
+            label={label}
+            value={value ?? '–'}
+            onPress={onPress}
+            style={{ flex: 1 }}
+            accessibilityLabel={
+              onPress
+                ? `${label} ${value ?? ''}, ${reviewCountLabel(reviewSummary?.count ?? 0)}. Show reviews`
+                : undefined
+            }
+            testID={onPress ? 'profile-rating' : undefined}
+          />
+        ))}
       </View>
+      {/* Below the counts, so they sit in the same place on every profile. */}
+      {canFollow ? (
+        <Button
+          variant={isFollowing ? 'outline' : 'primary'}
+          shape="rounded"
+          style={{
+            width: '100%',
+            height: FOLLOW_BUTTON_HEIGHT,
+            marginTop: 8,
+            paddingVertical: 0,
+            paddingHorizontal: 0,
+          }}
+          onPress={() => toggleFollow.mutate(user!.user_id!)}
+          accessibilityRole="button"
+          accessibilityState={{ selected: isFollowing }}
+          accessibilityLabel={
+            isFollowing ? `Following ${user?.username ?? ''}. Tap to unfollow` : 'Follow'
+          }
+        >
+          {/* An explicit line height: the variant's leading-none (lineHeight = fontSize)
+              pushes Montserrat's glyphs off centre. */}
+          <Text
+            style={{
+              fontFamily: 'Montserrat_600SemiBold',
+              fontSize: 16,
+              lineHeight: 20,
+              textAlign: 'center',
+              includeFontPadding: false,
+              color: isFollowing ? Colors.$textDefault : Colors.$textOnFill,
+            }}
+          >
+            {isFollowing ? 'Following' : 'Follow'}
+          </Text>
+        </Button>
+      ) : null}
       <FlatList
         contentContainerStyle={{
           justifyContent: 'center',
@@ -296,37 +266,6 @@ export function SubHeader() {
         </ExpandableText>
       ) : null}
 
-      {isOwnProfile && storefrontUrl ? (
-        <TouchableOpacity
-          onPress={handleShareStorefront}
-          style={{
-            marginTop: 12,
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            paddingVertical: 10,
-            paddingHorizontal: 14,
-            borderRadius: 10,
-            backgroundColor: Colors.$backgroundElevated,
-            gap: 8,
-          }}
-        >
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text variant="small" style={{ color: Colors.$textNeutralLight }}>
-              Share your storefront
-            </Text>
-            <Text
-              variant="small"
-              numberOfLines={1}
-              ellipsizeMode="tail"
-              style={{ color: Colors.$textNeutralHeavy }}
-            >
-              {storefrontUrl}
-            </Text>
-          </View>
-          <Copy size={16} color={Colors.$iconDefault} />
-        </TouchableOpacity>
-      ) : null}
       {user?.user_id ? (
         <ReviewsSheet
           visible={reviewsOpen}
