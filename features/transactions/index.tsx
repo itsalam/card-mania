@@ -33,6 +33,7 @@ import { BorderRadiuses, Colors, TouchableOpacity } from 'react-native-ui-lib'
 import { TransactionStatus } from '@/client/offers/types'
 import { ChatInputBar, TransactionChatSection } from './chat'
 import { AutoConfirmNotice, ShipmentDetails, ShipSheet } from './shipment'
+import { TransactionReviewSection } from './review'
 import { ShippingAddressSection } from './shipping-address'
 import {
   CollectionTransferStatus,
@@ -136,6 +137,16 @@ export function TransactionScreen({ offerId }: { offerId: string }) {
               </CollapsibleSection>
 
               <Separator orientation="horizontal" />
+
+              {/* Review the other party once the deal is complete (ITS-153). */}
+              {data.status === 'completed' && otherUserId ? (
+                <>
+                  <CollapsibleSection title="Review">
+                    <TransactionReviewSection transactionId={data.id} otherUserId={otherUserId} />
+                  </CollapsibleSection>
+                  <Separator orientation="horizontal" />
+                </>
+              ) : null}
 
               {/* Shipping address */}
               <CollapsibleSection title="Shipping Address">

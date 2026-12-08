@@ -7,11 +7,13 @@ import { useFollowCounts, useToggleSellerFollow } from '@/features/users/client/
 import { UserContact } from '@/features/users/components/UserAvatars'
 import { useUserStore } from '@/lib/store/useUserStore'
 import { Copy, Ellipsis, LucideIcon, MapPin, Star, TrendingUp } from 'lucide-react-native'
-import React, { ReactNode, useMemo } from 'react'
+import React, { ReactNode, useMemo, useState } from 'react'
 import { FlatList, Platform, Share as RNShare, TouchableOpacity, View } from 'react-native'
 import { BorderRadiuses, Colors } from 'react-native-ui-lib'
 import { useUserProfilePage } from '../providers'
 import { WEB_ORIGIN } from '@/lib/web-origin'
+import { formatRating, reviewCountLabel, useUserReviewSummary } from '@/client/transactions/reviews'
+import { ReviewsSheet } from './reviews-sheet'
 
 const FOLLOW_BUTTON_WIDTH = 128
 const FOLLOW_BUTTON_HEIGHT = 44
@@ -133,9 +135,19 @@ export function SubHeader() {
   const isFollowing = counts?.isFollowing ?? false
   const canFollow = !!authUser?.id && !!user?.user_id && !isOwnProfile
 
-  const stats = [
+  // Rating from revealed reviews (ITS-153); tapping it opens the reviews sheet.
+  const { data: reviewSummary } = useUserReviewSummary(user?.user_id ?? undefined)
+  const [reviewsOpen, setReviewsOpen] = useState(false)
+  const rating = formatRating(reviewSummary?.average)
+
+  const stats: { label: string; value?: number | string; onPress?: () => void }[] = [
     { label: 'Followers', value: counts?.followers },
     { label: 'Following', value: counts?.following },
+    {
+      label: 'Rating',
+      value: reviewSummary ? (rating ? `★ ${rating}` : 'New') : undefined,
+      onPress: user?.user_id ? () => setReviewsOpen(true) : undefined,
+    },
   ]
 
   return (
@@ -161,8 +173,17 @@ export function SubHeader() {
         }}
       >
         <View style={{ flex: 1, flexDirection: 'row' }}>
-          {stats.map(({ label, value }) => (
-            <View
+          {stats.map(({ label, value, onPress }) => (
+            <TouchableOpacity
+              disabled={!onPress}
+              onPress={onPress}
+              accessibilityRole={onPress ? 'button' : undefined}
+              accessibilityLabel={
+                onPress
+                  ? `${label} ${value ?? ''}, ${reviewCountLabel(reviewSummary?.count ?? 0)}. Show reviews`
+                  : undefined
+              }
+              testID={onPress ? 'profile-rating' : undefined}
               style={{
                 flex: 1,
                 justifyContent: 'center',
@@ -182,7 +203,7 @@ export function SubHeader() {
               <Text className="font-roboto" style={{ fontSize: 20, fontWeight: 700 }}>
                 {value ?? '–'}
               </Text>
-            </View>
+            </TouchableOpacity>
           ))}
         </View>
         {/* The button's slot is reserved even when it's hidden (own profile, signed out), so the
@@ -305,6 +326,14 @@ export function SubHeader() {
           </View>
           <Copy size={16} color={Colors.$iconDefault} />
         </TouchableOpacity>
+      ) : null}
+      {user?.user_id ? (
+        <ReviewsSheet
+          visible={reviewsOpen}
+          onDismiss={() => setReviewsOpen(false)}
+          userId={user.user_id}
+          username={user.username}
+        />
       ) : null}
     </View>
   )
