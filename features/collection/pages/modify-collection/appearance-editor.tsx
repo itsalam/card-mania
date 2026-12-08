@@ -19,6 +19,7 @@ import { CollectionBackground } from '@/components/collections/background'
 import { CollectionCard } from '@/components/collections/collection-card'
 import { Text } from '@/components/ui/text/base-text'
 import { useCreateNewCollections } from '@/features/tcg-card-views/DetailCardView/provider'
+import { isUploadQuotaError } from '@/client/upload-quota'
 import * as ImagePicker from 'expo-image-picker'
 import { Ban, ImagePlus, RefreshCw, Trash2 } from 'lucide-react-native'
 import React from 'react'
@@ -228,7 +229,7 @@ function BackgroundPicker({
         </View>
         {upload.isError && (
           <Text style={{ fontSize: 12, color: Colors.$textDanger }}>
-            Upload failed — try again.
+            {isUploadQuotaError(upload.error) ? upload.error.message : 'Upload failed — try again.'}
           </Text>
         )}
       </View>
@@ -246,7 +247,7 @@ function BackgroundPicker({
         <Text style={{ fontSize: 13, color: Colors.$textNeutral }}>Add a background photo</Text>
         {upload.isError && (
           <Text style={{ fontSize: 12, color: Colors.$textDanger }}>
-            Upload failed — try again.
+            {isUploadQuotaError(upload.error) ? upload.error.message : 'Upload failed — try again.'}
           </Text>
         )}
       </TouchableOpacity>

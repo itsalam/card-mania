@@ -7,6 +7,8 @@ import {
   useUploadCollectionItemPhoto,
 } from '@/client/collections/photos'
 import { useImageProxy } from '@/client/image-proxy'
+import { usageLevel, useUploadUsage } from '@/client/upload-quota'
+import { UploadUsageNotice } from '@/components/storage/upload-usage'
 import { Button } from '@/components/ui/button'
 import { Modal } from '@/components/ui/modal'
 import { Separator } from '@/components/ui/separator'
@@ -137,6 +139,9 @@ export function CollectionItemPhotosModal({
   collectionItemId: string
 }) {
   const { data: photos = [], isLoading } = useCollectionItemPhotos(collectionItemId)
+  // ITS-101: warn near the storage limit, and stop new picks once it's reached.
+  const { data: usage } = useUploadUsage(visible)
+  const storageFull = usage ? usageLevel(usage) === 'full' : false
   const remove = useDeleteCollectionItemPhoto(collectionItemId)
   const setPrimary = useSetPrimaryCollectionItemPhoto(collectionItemId)
   const {
@@ -174,7 +179,7 @@ export function CollectionItemPhotosModal({
         <SavedPhotoGrid
           photos={photos}
           pendingCount={pendingCount}
-          showAddTile={!isStaging && !atLimit && !isLoading}
+          showAddTile={!isStaging && !atLimit && !storageFull && !isLoading}
           onAddTile={pickFromLibrary}
           primarySuppressed={savedPrimarySuppressed}
           onSetPrimary={(photo) => {
@@ -189,17 +194,24 @@ export function CollectionItemPhotosModal({
           <StagedPhotoGroup
             assets={selection}
             primaryAssetKey={primaryAssetKey}
-            canAddMore={!atLimit}
+            canAddMore={!atLimit && !storageFull}
             onAddMore={pickFromLibrary}
             onSelectPrimary={selectPrimary}
             onRemove={removeFromSelection}
           />
         )}
 
+        {usage && (
+          <View style={{ paddingBottom: 12 }}>
+            <UploadUsageNotice usage={usage} />
+          </View>
+        )}
+
         <PhotoActionBar
           isStaging={isStaging}
           selectionCount={selection.length}
           atLimit={atLimit}
+          storageFull={storageFull}
           onPickLibrary={pickFromLibrary}
           onPickCamera={pickFromCamera}
           onConfirm={confirmSelection}
@@ -343,6 +355,7 @@ function PhotoActionBar({
   isStaging,
   selectionCount,
   atLimit,
+  storageFull,
   onPickLibrary,
   onPickCamera,
   onConfirm,
@@ -351,6 +364,7 @@ function PhotoActionBar({
   isStaging: boolean
   selectionCount: number
   atLimit: boolean
+  storageFull: boolean
   onPickLibrary: () => void
   onPickCamera: () => void
   onConfirm: () => void
@@ -373,11 +387,21 @@ function PhotoActionBar({
   return (
     <>
       <View style={{ flexDirection: 'row', gap: 8 }}>
-        <Button shape="rounded" style={{ flex: 1 }} disabled={atLimit} onPress={onPickLibrary}>
+        <Button
+          shape="rounded"
+          style={{ flex: 1 }}
+          disabled={atLimit || storageFull}
+          onPress={onPickLibrary}
+        >
           <ImageIcon size={16} color={Colors.$iconGeneral} />
           <Text>Library</Text>
         </Button>
-        <Button shape="rounded" style={{ flex: 1 }} disabled={atLimit} onPress={onPickCamera}>
+        <Button
+          shape="rounded"
+          style={{ flex: 1 }}
+          disabled={atLimit || storageFull}
+          onPress={onPickCamera}
+        >
           <Camera size={16} color={Colors.$iconGeneral} />
           <Text>Camera</Text>
         </Button>

@@ -248,6 +248,17 @@ Read-only views for any admin member. How release works: `docs/payments/order-ch
 
 The `order-auto-confirm` and `payout-release` jobs show in **Scheduled jobs** like any other.
 
+## Upload storage (ITS-101)
+
+Everyone's uploads (item photos, collection backgrounds, post photos) share one storage limit per person. Profile photos don't count and can always be replaced. Once someone reaches their limit, Storage refuses new uploads; they can end up over by at most one file, because Storage records a file's size only after the check. The app shows usage in Settings → Storage, warns from 80% and explains a refused upload.
+
+| RPC                                                 | Role | Does                                                                                                                               |
+| --------------------------------------------------- | ---- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `list_upload_usage(p_limit)`                        | ops  | The people using the most storage (default 50, at most 500): bytes, files, limit and any override.                                 |
+| `set_upload_quota(p_user, p_quota_bytes, p_reason)` | ops  | Sets someone's limit in bytes, with a reason. `p_quota_bytes = null` clears it back to the default. Audited as `upload_quota.set`. |
+
+The default limit and the warning share are `platform_settings` keys: `upload_quota_bytes` (1073741824, 1 GB) and `upload_quota_warn_percent` (80). Per-person overrides live in `public.user_upload_quotas`, which is also where plan tiers would plug in.
+
 ## Setup
 
 ### 1. Expose the `admin` schema to the API
