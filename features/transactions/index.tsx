@@ -15,6 +15,7 @@ import { Text } from '@/components/ui/text/base-text'
 import { formatPrice } from '@/components/utils'
 import { FEATURES } from '@/constants/features'
 import { OfferItemRow } from '@/features/offers/ui'
+import { useWorkflowRun } from '@/lib/analytics/workflow'
 import { useRefresh } from '@/lib/hooks/useRefresh'
 import { useUserStore } from '@/lib/store/useUserStore'
 import { useRouter } from 'expo-router'
@@ -55,6 +56,8 @@ export function TransactionScreen({ offerId }: { offerId: string }) {
   const { refetch: refetchMessages } = useTransactionMessages(data?.id)
   const { mutate: updateStatus, isPending } = useUpdateTransactionStatus()
   const [shipSheetOpen, setShipSheetOpen] = useState(false)
+  // Drop-off tracking (ITS-176): one run per time the seller opens the Ship sheet.
+  const shipRun = useWorkflowRun('ship', shipSheetOpen)
 
   // Realtime subscriptions
   useTransactionStatusRealtime(offerId)
@@ -220,15 +223,18 @@ export function TransactionScreen({ offerId }: { offerId: string }) {
         visible={shipSheetOpen}
         isPending={isPending}
         onDismiss={() => setShipSheetOpen(false)}
-        onSubmit={(shipment) =>
+        onSubmit={(shipment) => {
+          shipRun.step('submit')
           updateStatus(
             { offerId, status: 'shipped', shipment },
             {
               onSuccess: () => {
+                shipRun.complete({ carrier: shipment.carrier ?? null })
                 setShipSheetOpen(false)
                 showToast({ title: 'Marked as Shipped', message: '' })
               },
               onError: (err) => {
+                shipRun.fail(err)
                 // The RPC's own wording for a bad carrier or tracking number (PostgrestError
                 // isn't an Error instance, so read .message directly).
                 const msg = (err as { message?: string } | null)?.message ?? ''
@@ -241,7 +247,7 @@ export function TransactionScreen({ offerId }: { offerId: string }) {
               },
             }
           )
-        }
+        }}
       />
     </KeyboardAvoidingView>
   )

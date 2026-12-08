@@ -11,6 +11,7 @@ import type { CartItem } from '@/features/cart/types'
 import { OnboardingTarget, useOffersTourTrigger, useOnboardingStore } from '@/features/onboarding'
 import { PriceModifiedBadge, pricesMatch } from '@/features/offers/ui'
 import { useEffectiveColorScheme } from '@/features/settings/hooks/effective-color-scheme'
+import { useWorkflowRun } from '@/lib/analytics/workflow'
 import { useProfiles } from '@/features/users/client/load-user'
 import { UserContact } from '@/features/users/components/UserAvatars'
 import { useRouter } from 'expo-router'
@@ -83,6 +84,10 @@ export function CartSheetInner() {
   const clearCart = useClearCart()
   const router = useRouter()
   const items = useCartItems()
+  // Drop-off tracking (ITS-176): one checkout run per time the cart opens with something in it.
+  const checkoutRun = useWorkflowRun('checkout', items.length > 0, {
+    meta: { items: items.length },
+  })
   const computedTotal = useCartTotal()
   const totalOverride = useTotalOverride()
   const setTotalOverride = useSetTotalOverride()
@@ -365,6 +370,7 @@ export function CartSheetInner() {
                           // Total override only applies cleanly to a single-seller cart.
                           // For multi-seller, each offer gets its own computed total.
                           const isSingleSeller = bySeller.size === 1
+                          checkoutRun.step('submit')
 
                           try {
                             await Promise.all(
@@ -396,6 +402,7 @@ export function CartSheetInner() {
                             // ITS-105 (also covers a seller receiving an offer), so this is a
                             // bonus immediate-feedback path, same pattern as offers-add-to-deal.
                             useOnboardingStore.getState().advanceIfCurrentStep('offers-send-offer')
+                            checkoutRun.complete({ sellers: bySeller.size, items: items.length })
                             dismiss()
                             setTimeout(
                               () =>
@@ -409,6 +416,7 @@ export function CartSheetInner() {
                             )
                           } catch (err) {
                             console.error('[CartSheet] submitOffer error', err)
+                            checkoutRun.fail(err)
                             showToast({
                               autoDismiss: 5000,
                               title: 'Error',

@@ -5,6 +5,7 @@
 // until the server has the offer. A trade is an offer with the buyer's card named in its note
 // (offers only hold the seller's items) and any cash on top as its total.
 import { useSubmitOffer } from '@/client/offers'
+import { useWorkflowRun } from '@/lib/analytics/workflow'
 import { formatCents, parseAmountCents, Post, PostableItem, tradeNote } from '@/client/posts'
 import { useToast } from '@/components/Toast'
 import { HeaderTitle } from '@/components/ui/header-title'
@@ -55,6 +56,8 @@ export function OfferSheet({
   const [note, setNote] = useState('')
   const [myCard, setMyCard] = useState<PostableItem | null>(null)
   const [pickerOpen, setPickerOpen] = useState(false)
+  // Drop-off tracking (ITS-176): one run per time the sheet opens.
+  const run = useWorkflowRun('make_offer', visible, { meta: { mode } })
 
   const cents = parseAmountCents(amount)
   // A trade needs your card; cash on top is optional. An offer needs an amount.
@@ -64,6 +67,7 @@ export function OfferSheet({
 
   const send = () => {
     if (!canSend) return
+    run.step('submit')
     submit.mutate(
       {
         seller_id: post.user_id,
@@ -85,6 +89,7 @@ export function OfferSheet({
       },
       {
         onSuccess: () => {
+          run.complete({ mode })
           onDismiss()
           // The toast is its own modal: iOS won't show it while this sheet is still closing
           // (the cart's Send Offer waits the same way).
@@ -98,14 +103,16 @@ export function OfferSheet({
             1500
           )
         },
-        onError: (err) =>
+        onError: (err) => {
+          run.fail(err)
           showToast({
             title: "Couldn't send",
             // create_offer's validation errors are written for the buyer.
             message: ['22023', 'P0002'].includes((err as { code?: string })?.code ?? '')
               ? (err as Error).message
               : 'Please try again.',
-          }),
+          })
+        },
       }
     )
   }
@@ -219,7 +226,10 @@ export function OfferSheet({
                   </Text>
                   <TextInput
                     value={amount}
-                    onChangeText={setAmount}
+                    onChangeText={(v) => {
+                      setAmount(v)
+                      run.step('amount')
+                    }}
                     keyboardType="decimal-pad"
                     placeholder="0"
                     placeholderTextColor={Colors.$textNeutralLight}
@@ -323,6 +333,7 @@ export function OfferSheet({
             onDismiss={() => setPickerOpen(false)}
             onPick={(picked) => {
               setMyCard(picked)
+              run.step('card_picked')
               setPickerOpen(false)
             }}
           />

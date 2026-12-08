@@ -195,6 +195,28 @@ The **Client errors** tab groups `public.client_errors` by `context` over 24 hou
 | `client_error_groups(hours)`                | ops  | One row per context: errors, users, first/last seen, latest message |
 | `list_client_errors(context, hours, limit)` | ops  | The errors themselves, newest first, with the user's email          |
 
+### Workflow drop-off (ITS-176)
+
+Where people give up in the core flows. Each time someone opens a flow the app records a **run**: `started`, the steps they reach, any failed submit (they may retry), then `completed` or `abandoned` (closed without finishing). A run with no ending, because the app was killed or left in the background, counts as **lost** once it's 30 minutes old (`public._workflow_lost_after()`). Runs younger than that with no ending are **open**.
+
+| Flow            | Starts when                                  | Completes when                                  | Steps                                       |
+| --------------- | -------------------------------------------- | ----------------------------------------------- | ------------------------------------------- |
+| `add_item`      | The card's Add to Collection page opens      | They leave it with a change saved               | `changed`                                   |
+| `list_for_sale` | The List for Sale sheet opens                | The listing is saved                            | `copy_group`, `quantity`, `price`, `submit` |
+| `make_offer`    | The Make Offer / Trade sheet on a post opens | The offer is sent (`meta.mode` = offer / trade) | `amount`, `card_picked`, `submit`           |
+| `checkout`      | The cart opens with items in it              | Make Offer from the cart succeeds               | `submit`                                    |
+| `ship`          | The seller opens the Ship sheet              | The order is marked shipped                     | `submit`                                    |
+
+`checkout` is the cart today; Buy Now (ITS-148) should report into the same flow when it lands.
+
+| RPC                                               | Role | Does                                                                                                                                           |
+| ------------------------------------------------- | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `workflow_funnel(hours)`                          | ops  | Per flow: started, completed, abandoned, lost, open, runs with a failed submit, completion rate over finished runs, median seconds to complete |
+| `workflow_dropoffs(flow, hours)`                  | ops  | Abandoned and lost runs of one flow grouped by the last step reached (null = closed right after opening), with the most common error           |
+| `list_workflow_runs(flow, outcome, hours, limit)` | ops  | Individual runs, newest first, with the person's email                                                                                         |
+
+`hours` defaults to 168 (7 days), max 2160 (90 days). The app sends events with `public.track_workflow_event`, fire-and-forget: bad input is dropped, never raised.
+
 ## Payouts (ITS-149, ITS-223)
 
 Read-only views for any admin member. How release works: `docs/payments/order-chain.md`.
