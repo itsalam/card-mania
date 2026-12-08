@@ -1,8 +1,10 @@
+import { useFeedbackSheet } from '@/client/feedback'
 import { useOnboardingStore } from '@/features/onboarding'
 import { router } from 'expo-router'
 import { SettingsLayoutSection } from '@/features/settings/types'
 import {
   Bell,
+  MessageSquareWarning,
   MapPin,
   MessageCircle,
   Monitor,
@@ -116,6 +118,14 @@ export const SETTINGS_SECTIONS: Record<string, SettingsLayoutSection> = {
           router.navigate('/(tabs)')
           setTimeout(() => useOnboardingStore.getState().start(), 400)
         },
+      },
+      // ITS-179: bug reports and ideas, triaged in the admin console.
+      feedback: {
+        key: 'send-feedback',
+        label: 'Send Feedback',
+        type: 'action',
+        Icon: MessageSquareWarning,
+        onPress: () => useFeedbackSheet.getState().open(),
       },
     },
   },
