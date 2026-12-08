@@ -1823,6 +1823,148 @@ export type Database = {
         }
         Relationships: []
       }
+      post_comments: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          post_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          post_id: string
+          user_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          post_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'post_comments_post_id_fkey'
+            columns: ['post_id']
+            isOneToOne: false
+            referencedRelation: 'posts'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      post_images: {
+        Row: {
+          height: number | null
+          id: string
+          position: number
+          post_id: string
+          storage_path: string
+          width: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          height?: number | null
+          id?: string
+          position?: number
+          post_id: string
+          storage_path: string
+          width?: number | null
+        }
+        Update: {
+          height?: number | null
+          id?: string
+          position?: number
+          post_id?: string
+          storage_path?: string
+          width?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'post_images_post_id_fkey'
+            columns: ['post_id']
+            isOneToOne: false
+            referencedRelation: 'posts'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      post_likes: {
+        Row: {
+          created_at: string
+          post_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          post_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          post_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'post_likes_post_id_fkey'
+            columns: ['post_id']
+            isOneToOne: false
+            referencedRelation: 'posts'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      posts: {
+        Row: {
+          caption: string
+          card_id: string | null
+          collection_item_id: string | null
+          created_at: string
+          grade_label: string | null
+          id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          caption?: string
+          card_id?: string | null
+          collection_item_id?: string | null
+          created_at?: string
+          grade_label?: string | null
+          id?: string
+          user_id: string
+        }
+        Update: {
+          caption?: string
+          card_id?: string | null
+          collection_item_id?: string | null
+          created_at?: string
+          grade_label?: string | null
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'posts_card_id_fkey'
+            columns: ['card_id']
+            isOneToOne: false
+            referencedRelation: 'cards'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'posts_collection_item_id_fkey'
+            columns: ['collection_item_id']
+            isOneToOne: false
+            referencedRelation: 'collection_items'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       price_cache: {
         Row: {
           data: NonNullable<Json>
@@ -2777,6 +2919,49 @@ export type Database = {
           },
         ]
       }
+      transaction_reviews: {
+        Row: {
+          comment: string | null
+          created_at: string
+          id: string
+          rating: number
+          reviewee_id: string
+          reviewer_id: string
+          reviewer_role: string
+          transaction_id: string
+          _review_is_revealed: boolean | null
+        }
+        ComputedFields: '_review_is_revealed'
+        Insert: {
+          comment?: string | null
+          created_at?: string
+          id?: string
+          rating: number
+          reviewee_id: string
+          reviewer_id: string
+          reviewer_role: string
+          transaction_id: string
+        }
+        Update: {
+          comment?: string | null
+          created_at?: string
+          id?: string
+          rating?: number
+          reviewee_id?: string
+          reviewer_id?: string
+          reviewer_role?: string
+          transaction_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'transaction_reviews_transaction_id_fkey'
+            columns: ['transaction_id']
+            isOneToOne: false
+            referencedRelation: 'transactions'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       transactions: {
         Row: {
           auto_confirm_at: string | null
@@ -3602,6 +3787,16 @@ export type Database = {
         }
         Returns: string
       }
+      _review_is_revealed: {
+        Args: {
+          p_review: Omit<
+            Database['public']['Tables']['transaction_reviews']['Row'],
+            Database['public']['Tables']['transaction_reviews']['ComputedFields']
+          >
+        }
+        Returns: boolean
+      }
+      _review_reveal_days: { Args: Record<PropertyKey, never>; Returns: number }
       _tracking_url: {
         Args: { p_carrier: string; p_tracking_number: string }
         Returns: string
@@ -3690,6 +3885,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      add_post_comment: {
+        Args: { p_body: string; p_post_id: string }
+        Returns: string
+      }
       add_to_collection: {
         Args: {
           p_collection_id: string
@@ -3759,6 +3958,15 @@ export type Database = {
       card_prices_as_of: {
         Args: { p_last_updated: string; p_prices_refreshed_at: string }
         Returns: string
+      }
+      card_year: {
+        Args: {
+          p_name: string
+          p_release: string
+          p_set: string
+          p_year: number
+        }
+        Returns: number
       }
       check_email_registered: { Args: { p_email: string }; Returns: boolean }
       claim_cards_for_backfill_enrichment: {
@@ -3889,6 +4097,7 @@ export type Database = {
         }
         Returns: Json
       }
+      collection_item_root: { Args: { p_item_id: string }; Returns: string }
       collection_items_by_ref: {
         Args: {
           p_collection_id: string
@@ -4096,6 +4305,14 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      create_post: {
+        Args: {
+          p_caption: string
+          p_collection_item_id?: string
+          p_images?: Json
+        }
+        Returns: string
       }
       curated_tag_upsert: {
         Args: { p_name: string; p_slug: string; p_weight?: number }
@@ -4305,6 +4522,10 @@ export type Database = {
           title: string
         }[]
       }
+      get_marketplace_filter_options: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       get_marketplace_sections: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -4325,6 +4546,51 @@ export type Database = {
           quantity_total: number
           snapshotted_at: string
           total_cents: number
+        }[]
+      }
+      get_post_comments: {
+        Args: { p_after?: string; p_limit?: number; p_post_id: string }
+        Returns: {
+          author: Json
+          body: string
+          created_at: string
+          id: string
+          user_id: string
+        }[]
+      }
+      get_postable_items: {
+        Args: { p_item_id?: string; p_search?: string }
+        Returns: {
+          asking_price_cents: number
+          card_id: string
+          collection_item_id: string
+          collection_name: string
+          for_sale: boolean
+          grade_label: string
+          name: string
+          quantity: number
+          set_name: string
+        }[]
+      }
+      get_posts: {
+        Args: {
+          p_before?: string
+          p_following?: boolean
+          p_limit?: number
+          p_post_id?: string
+          p_user_id?: string
+        }
+        Returns: {
+          author: Json
+          caption: string
+          card: Json
+          comment_count: number
+          created_at: string
+          id: string
+          images: Json
+          like_count: number
+          liked_by_me: boolean
+          user_id: string
         }[]
       }
       get_promo_preview: {
@@ -4455,6 +4721,30 @@ export type Database = {
           source: string
         }[]
       }
+      get_transaction_review_state: {
+        Args: { p_transaction_id: string }
+        Returns: Json
+      }
+      get_user_review_summary: { Args: { p_user_id: string }; Returns: Json }
+      get_user_reviews: {
+        Args: {
+          p_limit?: number
+          p_offset?: number
+          p_role?: string
+          p_user_id: string
+        }
+        Returns: {
+          comment: string
+          created_at: string
+          id: string
+          rating: number
+          reviewee_role: string
+          reviewer_avatar_url: string
+          reviewer_display_name: string
+          reviewer_id: string
+          reviewer_username: string
+        }[]
+      }
       get_wishlist_hits: {
         Args: { p_limit?: number }
         Returns: {
@@ -4500,6 +4790,7 @@ export type Database = {
           unrealized_cents: number
         }[]
       }
+      like_escape: { Args: { p: string }; Returns: string }
       list_card_genres: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -4763,6 +5054,86 @@ export type Database = {
           snippet: string
         }[]
       }
+      search_collections: {
+        Args: { p_limit?: number; p_q?: string }
+        Returns: {
+          accent_color: string
+          collection_id: string
+          description: string
+          item_count: number
+          name: string
+          owner_avatar_url: string
+          owner_display_name: string
+          owner_id: string
+          owner_username: string
+          preview_card_ids: string[]
+        }[]
+      }
+      search_marketplace_listings: {
+        Args: {
+          p_companies?: string[]
+          p_genres?: string[]
+          p_grade_min?: number
+          p_grading?: string
+          p_limit?: number
+          p_offset?: number
+          p_player?: string
+          p_price_max_cents?: number
+          p_price_min_cents?: number
+          p_serial_only?: boolean
+          p_sets?: string[]
+          p_sort?: string
+          p_within_km?: number
+          p_year_max?: number
+          p_year_min?: number
+        }
+        Returns: {
+          asking_price_cents: number
+          back_id: string
+          collection_id: string
+          collection_item_id: string
+          front_id: string
+          genre: string
+          grade_condition_id: string
+          grade_value: number
+          grades_prices: Json
+          grading_company: string
+          item_kind: Database['public']['Enums']['item_kind']
+          latest_price: number
+          listed_at: string
+          market_value: number
+          name: string
+          player: string
+          popularity_score: number
+          price_cents: number
+          price_key: string
+          quantity: number
+          ref_id: string
+          sealed: boolean
+          seller_avatar_url: string
+          seller_display_name: string
+          seller_id: string
+          seller_username: string
+          serial_number: string
+          set_name: string
+          storefront_id: string
+          total_count: number
+          variants: string[]
+          year: number
+        }[]
+      }
+      search_people: {
+        Args: { p_limit?: number; p_q?: string }
+        Returns: {
+          avatar_url: string
+          display_name: string
+          follower_count: number
+          is_following: boolean
+          is_seller: boolean
+          user_id: string
+          username: string
+        }[]
+      }
       search_storefront_items: {
         Args: {
           p_genre?: string
@@ -4789,6 +5160,20 @@ export type Database = {
           seller_username: string
           set_name: string
           snippet: string
+        }[]
+      }
+      search_storefronts: {
+        Args: { p_limit?: number; p_q?: string }
+        Returns: {
+          item_count: number
+          matched_item_count: number
+          preview_card_ids: string[]
+          seller_avatar_url: string
+          seller_display_name: string
+          seller_id: string
+          seller_username: string
+          storefront_id: string
+          title: string
         }[]
       }
       seller_payouts_ready: { Args: { p_user_id: string }; Returns: boolean }
@@ -4938,6 +5323,26 @@ export type Database = {
       }
       show_limit: { Args: Record<PropertyKey, never>; Returns: number }
       show_trgm: { Args: { '': string }; Returns: string[] }
+      social_display_name: { Args: { p_user_id: string }; Returns: string }
+      submit_transaction_review: {
+        Args: { p_comment?: string; p_rating: number; p_transaction_id: string }
+        Returns: {
+          comment: string | null
+          created_at: string
+          id: string
+          rating: number
+          reviewee_id: string
+          reviewer_id: string
+          reviewer_role: string
+          transaction_id: string
+        }
+        SetofOptions: {
+          from: '*'
+          to: 'transaction_reviews'
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       suggest_tags: {
         Args: {
           category_ids?: string[]
@@ -4976,6 +5381,13 @@ export type Database = {
           id: string
           name: string
           score: number
+        }[]
+      }
+      toggle_post_like: {
+        Args: { p_post_id: string }
+        Returns: {
+          like_count: number
+          liked: boolean
         }[]
       }
       toggle_seller_follow: {
