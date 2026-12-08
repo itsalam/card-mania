@@ -12,7 +12,7 @@ import { useMeasure } from '@/components/hooks/useMeasure'
 import { cardArtRadius, CARD_WIDTH_RATIO } from '@/components/tcg-card/consts'
 import { LiquidGlassCard } from '@/components/tcg-card/GlassCard'
 import { useInvalidateOnFocus } from '@/components/tcg-card/helpers'
-import { getDefaultCardPlaceholderSource } from '@/components/tcg-card/placeholders'
+import { CardShimmer, ShadowBxCardArt } from '@/components/tcg-card/ShadowBxCardArt'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Text } from '@/components/ui/text/base-text'
@@ -535,7 +535,7 @@ const CardDetailContainer = ({
   // query and the carousel's first slide had different cache keys for the same preferred
   // photo — the carousel had to refetch from scratch, showing a blank slide right as the
   // entrance animation played instead of the already-resolved image.
-  const { data: imageResult } = useImageProxy(
+  const { data: imageResult, isLoading: isImageLoading } = useImageProxy(
     displayData?.imageProxyArgs.imageId
       ? {
           imageId: displayData.imageProxyArgs.imageId,
@@ -557,11 +557,19 @@ const CardDetailContainer = ({
   // W/H pixel aspect ratio — prefer live image-proxy result, then displayData (pre-computed
   // from card.image dimensions returned by fetch-card), then standard card ratio as final fallback.
   const cardAspectRatio = imageResult?.aspectRatio ?? displayData?.aspectRatio ?? 5 / 7
-  const { data: thumbnailImageResult } = useImageProxy({
+  const { data: thumbnailImageResult, isLoading: isThumbnailLoading } = useImageProxy({
     ...displayData?.imageProxyArgs,
     variant: 'tiny',
   })
   const thumbnailImage = thumbnailImageResult?.url
+  // ITS-111: until either image URL arrives the hero shows the loading shimmer; if neither
+  // exists once both have resolved, the ShadowBX placeholder art.
+  const heroImageState: 'image' | 'loading' | 'none' =
+    image || thumbnailImage
+      ? 'image'
+      : isImageLoading || isThumbnailLoading || !displayData
+        ? 'loading'
+        : 'none'
 
   // Swiping between photos only makes sense once the card has actually reached its
   // resting position — see the `onOpen` callback passed to useTransitionAnimation below.
@@ -959,6 +967,29 @@ const CardDetailContainer = ({
                   </>
                 ) : (
                   <>
+                    {heroImageState !== 'image' && (
+                      <View
+                        style={{
+                          position: 'absolute',
+                          width: '100%',
+                          height: '100%',
+                          borderRadius: 6,
+                          overflow: 'hidden',
+                        }}
+                      >
+                        {heroImageState === 'loading' ? (
+                          <CardShimmer width={W * CARD_WIDTH_RATIO} />
+                        ) : (
+                          // Fills the hero, which grows to full width as the header collapses.
+                          <ShadowBxCardArt
+                            width={W * CARD_WIDTH_RATIO}
+                            height={(W * CARD_WIDTH_RATIO) / cardAspectRatio}
+                            radius={6}
+                            fill
+                          />
+                        )}
+                      </View>
+                    )}
                     <AImage
                       style={[
                         {
@@ -1004,17 +1035,7 @@ const CardDetailContainer = ({
                               width: W,
                               height: W / cardAspectRatio,
                             }
-                          : // Neither the thumbnail nor the detail image has a URL yet (both are
-                            // still waiting on their own useImageProxy fetch) — the generic card
-                            // placeholder, warmed into cache at app load (CardPlaceholderPrefetch,
-                            // app/_layout.tsx) at this exact width/height, so it's already there
-                            // instead of this being a cold fetch on first open. Whichever of
-                            // thumbnailImage/image resolves first still replaces it immediately,
-                            // same as always — this only fills the gap before either has.
-                            getDefaultCardPlaceholderSource(
-                              W * CARD_WIDTH_RATIO,
-                              (W * CARD_WIDTH_RATIO) / cardAspectRatio
-                            )
+                          : undefined
                       }
                       placeholderContentFit="cover"
                       cachePolicy="memory-disk"

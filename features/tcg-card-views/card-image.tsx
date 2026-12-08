@@ -5,7 +5,7 @@ import { StyleProp, ViewStyle } from 'react-native'
 import { useCardBorderStyle } from '../../components/tcg-card/CardFrame'
 import { cardArtRadius, THUMBNAIL_HEIGHT, THUMBNAIL_WIDTH } from '../../components/tcg-card/consts'
 import { LiquidGlassCard, LiquidGlassCardProps } from '../../components/tcg-card/GlassCard'
-import { LoadingImagePlaceholder } from '../../components/tcg-card/placeholders'
+import { CardPlaceholderImage } from '../../components/tcg-card/placeholders'
 import { buildThumbCacheKey } from './helpers'
 import { DisplayData } from './types'
 
@@ -66,7 +66,7 @@ export function CardImage(props: {
       ]}
       {...imageProps}
     >
-      <LoadingImagePlaceholder
+      <CardPlaceholderImage
         key={thumbnailImg}
         source={{
           uri: thumbnailImg,
