@@ -1,4 +1,5 @@
 import { useViewCollectionsForCard } from '@/client/collections/query'
+import { useWorkflowRun } from '@/lib/analytics/workflow'
 import { CollectionItem, CollectionLike } from '@/client/collections/types'
 import { CollectionGroupLabel, CollectionGroupList } from '@/components/collections/group-label'
 import { ExpandableCollectionEntryListItem } from '@/components/collections/items/expandable-entry-item'
@@ -81,6 +82,14 @@ export const AddToCollectionsView = () => {
   // event → recompute → Zustand … infinite loop).
   const executeRef = useRef<(() => Promise<void>) | null>(null)
   const lastCountRef = useRef<number | null>(null)
+
+  // Drop-off tracking (ITS-176). Changes here save as they're made (with undo), so there's no
+  // submit: the run counts as completed if the person leaves with a change in place.
+  // madeChangeRef isn't cleared by the effect cleanup below, so it's still set when the run ends.
+  const madeChangeRef = useRef(false)
+  const run = useWorkflowRun('add_item', true, { isComplete: () => madeChangeRef.current })
+  const stepRef = useRef(run.step)
+  stepRef.current = run.step
 
   // Effect 3 — subscribe to QueryCache; recompute diff and register rollback on data changes
   useEffect(() => {
@@ -187,6 +196,8 @@ export const AddToCollectionsView = () => {
       // setPendingRollback → re-render → observer event → recompute → repeat loop.
       if (totalCount === lastCountRef.current) return
       lastCountRef.current = totalCount
+      madeChangeRef.current = totalCount > 0
+      if (totalCount > 0) stepRef.current('changed')
 
       if (totalCount === 0) {
         setPendingRollback(null)

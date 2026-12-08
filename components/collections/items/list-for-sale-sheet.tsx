@@ -9,6 +9,7 @@
 // Listing and repricing are one-time commits (CLAUDE.md): the button shows a pending state
 // from the tap and the sheet only closes once the server confirms.
 
+import { useWorkflowRun } from '@/lib/analytics/workflow'
 import {
   availableQuantity,
   useListForSale,
@@ -178,6 +179,8 @@ export function ListForSaleModal({
   const [quantity, setQuantity] = useState(1)
   const [priceDraft, setPriceDraft] = useState('')
   const list = useListForSale()
+  // Drop-off tracking (ITS-176): one run per time the sheet opens.
+  const run = useWorkflowRun('list_for_sale', visible)
 
   // Fresh defaults whenever the sheet opens or the copy group changes.
   useEffect(() => {
@@ -198,14 +201,24 @@ export function ListForSaleModal({
           title="List for Sale"
           subtitle="Moves these copies from your PC into For Sale, on your storefront and the marketplace."
         />
-        <EntryPicker entries={entries} selected={selected} onSelect={setSelected} />
+        <EntryPicker
+          entries={entries}
+          selected={selected}
+          onSelect={(i) => {
+            setSelected(i)
+            run.step('copy_group')
+          }}
+        />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <Text variant="default">Copies</Text>
           <NumberTicker
             min={1}
             max={Math.max(1, entry?.quantity ?? 1)}
             initialNumber={quantity}
-            onChangeNumber={setQuantity}
+            onChangeNumber={(n) => {
+              setQuantity(n)
+              run.step('quantity')
+            }}
           />
           <Text variant="small" style={{ color: Colors.$textNeutral }}>
             of {entry?.quantity ?? 0}
@@ -213,7 +226,10 @@ export function ListForSaleModal({
         </View>
         <PriceField
           value={priceDraft}
-          onChange={setPriceDraft}
+          onChange={(v) => {
+            setPriceDraft(v)
+            run.step('price')
+          }}
           hint={
             market > 0
               ? `Market price for this grade: ${formatPrice(market)}`
@@ -227,9 +243,16 @@ export function ListForSaleModal({
           disabled={!valid || list.isPending}
           onPress={() => {
             if (!valid || !entry?.id || cents == null) return
+            run.step('submit')
             list.mutate(
               { itemId: entry.id, quantity, askingPriceCents: cents },
-              { onSuccess: onDismiss }
+              {
+                onSuccess: () => {
+                  run.complete({ quantity, priced_at_market: cents === market })
+                  onDismiss()
+                },
+                onError: (err) => run.fail(err),
+              }
             )
           }}
         />
