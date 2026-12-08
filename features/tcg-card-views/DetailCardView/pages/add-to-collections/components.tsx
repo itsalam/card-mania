@@ -391,7 +391,7 @@ export const CollectionCardItemEntries = ({
                 accessibilityRole="button"
               >
                 <Tag size={18} color={Colors.$iconGeneral} style={{ marginRight: 8 }} />
-                <Text variant="default">List for sale</Text>
+                <Text variant="default">List for Sale</Text>
               </TouchableOpacity>
             )}
             {canManageListing && (

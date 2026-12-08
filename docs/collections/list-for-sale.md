@@ -64,7 +64,7 @@ Quantities offered to buyers exclude copies on hold (`quantity - held_quantity`)
 
 In a collection row's **Options** menu:
 
-- **List for sale**: shown on Vault rows with PC copies. Pick the copy group, the number of
+- **List for Sale**: shown on Vault rows with PC copies. Pick the copy group, the number of
   copies and the price.
 - **Price & listing**: shown on listed copies. Change the price, or remove the copies from
   sale.

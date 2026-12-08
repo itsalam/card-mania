@@ -160,8 +160,8 @@ export const ADD_CARD_TOUR_STEPS: OnboardingStep[] = [
 export const OFFERS_TOUR_STEPS: OnboardingStep[] = [
   {
     id: 'offers-send-offer',
-    title: 'Send Your Offer',
-    description: 'Review the total, then tap Send Offer to submit it to the seller.',
+    title: 'Make Your Offer',
+    description: 'Review the total, then tap Make Offer to send it to the seller.',
     panelPosition: 'above',
     modalPresentation: true,
   },

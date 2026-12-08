@@ -424,7 +424,7 @@ export function CartSheetInner() {
                           }
                         }}
                       >
-                        <Text>{isPending ? 'Sending…' : 'Send Offer'}</Text>
+                        <Text>{isPending ? 'Sending…' : 'Make Offer'}</Text>
                       </Button>
                     </OnboardingTarget>
                   </View>

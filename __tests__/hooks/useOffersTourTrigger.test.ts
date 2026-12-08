@@ -48,7 +48,7 @@ describe('useOffersTourTrigger', () => {
       waitingForTarget: false,
       skippedSteps: [],
     })
-    // The cart's Send Offer button is on screen — the tour only starts against a real target.
+    // The cart's Make Offer button is on screen — the tour only starts against a real target.
     useOnboardingStore.getState().registerTarget('offers-send-offer', { current: null })
     useUserStore.setState({
       user: { id: 'user-1' } as any,
@@ -70,7 +70,7 @@ describe('useOffersTourTrigger', () => {
     expect(useOnboardingStore.getState().tourId).toBe('offers')
   })
 
-  it('does not start when the Send Offer button is not on screen', async () => {
+  it('does not start when the Make Offer button is not on screen', async () => {
     mockActivationStatus(false)
     useOnboardingStore.getState().unregisterTarget('offers-send-offer')
     const { wrapper } = createWrapper()

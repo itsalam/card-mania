@@ -195,7 +195,7 @@ export function ListForSaleModal({
     <Modal visible={visible} onDismiss={onDismiss}>
       <View style={{ width: '100%', paddingVertical: 16, gap: 12 }}>
         <SheetTitle
-          title="List for sale"
+          title="List for Sale"
           subtitle="Moves these copies from your PC into For Sale, on your storefront and the marketplace."
         />
         <EntryPicker entries={entries} selected={selected} onSelect={setSelected} />

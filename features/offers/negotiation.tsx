@@ -375,7 +375,7 @@ function CounterComposer({ offer, onDone }: { offer: Offer; onDone: () => void }
         </Text>
       ) : null}
       <Button variant="primary" size="sm" disabled={isPending} onPress={submit}>
-        <Text>{isPending ? 'Sending…' : 'Send Counteroffer'}</Text>
+        <Text>{isPending ? 'Sending…' : 'Counter'}</Text>
       </Button>
     </View>
   )

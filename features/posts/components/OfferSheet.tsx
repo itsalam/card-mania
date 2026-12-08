@@ -110,7 +110,8 @@ export function OfferSheet({
     )
   }
 
-  const label = isTrade ? 'Send trade offer' : cents ? `Offer ${formatCents(cents)}` : 'Send offer'
+  // ITS-172: the standard action labels, Make Offer and Trade.
+  const label = isTrade ? 'Trade' : cents ? `Make Offer · ${formatCents(cents)}` : 'Make Offer'
 
   return (
     <Modal
@@ -152,7 +153,7 @@ export function OfferSheet({
             <HeaderTitle
               style={{ flex: 1 }}
               caption={post.author.username ? `@${post.author.username}` : 'Offer'}
-              title={isTrade ? 'Propose a trade' : 'Make an offer'}
+              title={isTrade ? 'Trade' : 'Make Offer'}
             />
             <View style={{ width: 32 }} />
           </View>
