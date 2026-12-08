@@ -20,6 +20,7 @@ import { stripeFromEnv, StripeError } from '@stripe'
 import { json } from '@utils'
 import { createClient } from 'npm:@supabase/supabase-js'
 import { Deps, HeldTransaction, Outcome, releaseOne, retryAfter } from './release.ts'
+import { reportError, withSentry } from '@sentry-report'
 
 const admin = createClient(
   Deno.env.get('SUPABASE_URL')!,
@@ -108,6 +109,7 @@ async function attempt(
           ? e.message
           : String(e)
     console.error('stripe-payout-release:', txId, error)
+    await reportError(e, { fn: 'stripe-payout-release', extra: { transaction_id: txId } })
     result = { status: 'error', error }
   }
 
@@ -119,39 +121,52 @@ async function attempt(
     p_detail: detail,
     p_retry_after: retry?.toISOString() ?? undefined,
   })
-  if (error) console.error('stripe-payout-release: ledger write failed', txId, error.message)
+  if (error) {
+    console.error('stripe-payout-release: ledger write failed', txId, error.message)
+    await reportError(new Error(`ledger write failed: ${error.message}`), {
+      fn: 'stripe-payout-release',
+      extra: { transaction_id: txId },
+    })
+  }
   return result
 }
 
-Deno.serve(async (req) => {
-  if (!isServiceRequest(req)) return new Response('Unauthorized', { status: 401 })
-  if (req.method !== 'POST') return json({ error: 'method' }, { status: 405 })
+Deno.serve(
+  withSentry('stripe-payout-release', async (req) => {
+    if (!isServiceRequest(req)) return new Response('Unauthorized', { status: 401 })
+    if (req.method !== 'POST') return json({ error: 'method' }, { status: 405 })
 
-  const { transaction_id } = (await req.json().catch(() => ({}))) as { transaction_id?: string }
-  const d = deps()
+    const { transaction_id } = (await req.json().catch(() => ({}))) as { transaction_id?: string }
+    const d = deps()
 
-  if (transaction_id) {
-    const result = await attempt(transaction_id, d)
-    switch (result.status) {
-      case 'released':
-      case 'already_released':
-        return json(result)
-      case 'not_found':
-        return json(result, { status: 404 })
-      case 'error':
-        return json({ error: 'Payout release failed' }, { status: 502 })
-      default:
-        return json(result, { status: 409 })
+    if (transaction_id) {
+      const result = await attempt(transaction_id, d)
+      switch (result.status) {
+        case 'released':
+        case 'already_released':
+          return json(result)
+        case 'not_found':
+          return json(result, { status: 404 })
+        case 'error':
+          return json({ error: 'Payout release failed' }, { status: 502 })
+        default:
+          return json(result, { status: 409 })
+      }
     }
-  }
 
-  const { data: ids, error } = await admin.rpc('claim_due_payout_releases', { p_limit: 50 })
-  if (error) return json({ error: error.message }, { status: 500 })
+    const { data: ids, error } = await admin.rpc('claim_due_payout_releases', { p_limit: 50 })
+    if (error) {
+      await reportError(new Error(`claim failed: ${error.message}`), {
+        fn: 'stripe-payout-release',
+      })
+      return json({ error: error.message }, { status: 500 })
+    }
 
-  const results: Array<{ transaction_id: string; status: string }> = []
-  for (const id of (ids ?? []) as string[]) {
-    const r = await attempt(id, d)
-    results.push({ transaction_id: id, status: r.status })
-  }
-  return json({ claimed: results.length, results })
-})
+    const results: Array<{ transaction_id: string; status: string }> = []
+    for (const id of (ids ?? []) as string[]) {
+      const r = await attempt(id, d)
+      results.push({ transaction_id: id, status: r.status })
+    }
+    return json({ claimed: results.length, results })
+  })
+)

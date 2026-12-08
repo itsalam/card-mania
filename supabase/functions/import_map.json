@@ -17,6 +17,7 @@
     "@expo-push": "./_shared/expo-push.ts",
     "@promo-asset": "./_shared/promo-asset.ts",
     "@supabase/supabase-js": "npm:@supabase/supabase-js@2.56.0",
-    "@stripe": "./_shared/stripe.ts"
+    "@stripe": "./_shared/stripe.ts",
+    "@sentry-report": "./_shared/sentry.ts"
   }
 }
