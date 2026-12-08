@@ -2,7 +2,7 @@ import { getSupabase } from '@/lib/store/client'
 import { qk, requireUser } from '@/lib/store/functions/helpers'
 import { useUserStore } from '@/lib/store/useUserStore'
 import { reportError } from '@/lib/utils/report-error'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useClearCart } from '@/features/cart/hooks'
 import { isPayoutsRequiredError, promptPayoutSetup } from '@/client/payments/payouts'
 import { Offer, OfferStatus, SubmitOfferPayload } from './types'
@@ -53,8 +53,9 @@ export function useSubmitOffer({ keepCart = false }: { keepCart?: boolean } = {}
   })
 }
 
-export function useMyOffers(role: 'buyer' | 'seller') {
-  return useQuery({
+/** Shared by useMyOffers and the tab prefetch (ITS-103), so both use one cache entry. */
+export function myOffersQueryOptions(role: 'buyer' | 'seller') {
+  return queryOptions({
     queryKey: offersQk(role),
     queryFn: async () => {
       const user = await requireUser()
@@ -73,6 +74,10 @@ export function useMyOffers(role: 'buyer' | 'seller') {
       return (data ?? []) as unknown as Offer[]
     },
   })
+}
+
+export function useMyOffers(role: 'buyer' | 'seller') {
+  return useQuery(myOffersQueryOptions(role))
 }
 
 export function useUpdateOfferStatus() {

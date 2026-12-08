@@ -4,7 +4,7 @@ import { ShippingAddress } from '@/client/transactions/types'
 import { getSupabase } from '@/lib/store/client'
 import { qk, requireUser } from '@/lib/store/functions/helpers'
 import { reportError } from '@/lib/utils/report-error'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
 
 export function useTransaction(offerId: string | undefined) {
@@ -97,8 +97,9 @@ export function useConfirmShippingAddress() {
   })
 }
 
-export function useMyTransactions(role: 'buyer' | 'seller') {
-  return useQuery({
+/** Shared by useMyTransactions and the tab prefetch (ITS-103), so both use one cache entry. */
+export function myTransactionsQueryOptions(role: 'buyer' | 'seller') {
+  return queryOptions({
     queryKey: ['transactions', role] as const,
     queryFn: async (): Promise<TransactionWithOffer[]> => {
       const user = await requireUser()
@@ -113,6 +114,10 @@ export function useMyTransactions(role: 'buyer' | 'seller') {
       return (data ?? []) as unknown as TransactionWithOffer[]
     },
   })
+}
+
+export function useMyTransactions(role: 'buyer' | 'seller') {
+  return useQuery(myTransactionsQueryOptions(role))
 }
 
 export function useTransactionStatusRealtime(offerId: string | undefined) {

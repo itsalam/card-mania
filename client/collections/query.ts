@@ -121,10 +121,18 @@ export const DEFAULT_INF_Q_OPTIONS: InfQueryOptions<CollectionItemRow> = {
   kind: 'card',
 }
 
+/** The user's collections, shared by useViewCollectionForUser and the tab prefetch (ITS-103). */
+export function userCollectionsQueryKey(hideDefaults = false) {
+  return [...qk.userCollections, hideDefaults ? 'hide-defaults' : 'all']
+}
+export function userCollectionsQueryFn(hideDefaults = false) {
+  return viewCollectionItemsForUser(hideDefaults)
+}
+
 export function useViewCollectionForUser(hideDefaults = false) {
   return useQuery<{}, DefaultError, CollectionRow[]>({
-    queryKey: [...qk.userCollections, hideDefaults ? 'hide-defaults' : 'all'],
-    queryFn: viewCollectionItemsForUser(hideDefaults),
+    queryKey: userCollectionsQueryKey(hideDefaults),
+    queryFn: userCollectionsQueryFn(hideDefaults),
     placeholderData: keepPreviousData,
     initialData: [],
   })
