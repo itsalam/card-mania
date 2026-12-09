@@ -34,7 +34,7 @@ export function useUpdateTransactionStatus() {
       shipment,
     }: {
       offerId: string
-      status: Exclude<TransactionStatus, 'pending'>
+      status: Exclude<TransactionStatus, 'pending' | 'canceled'>
       /** ITS-225: carrier and tracking when marking shipped. Both optional. */
       shipment?: { carrier: Carrier | null; trackingNumber: string }
     }) => {
@@ -111,9 +111,19 @@ export function myTransactionsQueryOptions(role: 'buyer' | 'seller') {
         .eq(`offer.${column}`, user.id)
         .order('created_at', { ascending: false })
       if (error) throw error
-      return (data ?? []) as unknown as TransactionWithOffer[]
+      const rows = (data ?? []) as unknown as TransactionWithOffer[]
+      // ITS-148: a seller only hears about a Buy Now once it's paid, so hide it until then.
+      return role === 'seller' ? rows.filter((t) => !hiddenFromSeller(t)) : rows
     },
   })
+}
+
+/** An unpaid (or never-paid) Buy Now order: the seller isn't part of it yet. */
+export function hiddenFromSeller(t: Pick<TransactionWithOffer, 'payment_status' | 'offer'>) {
+  return (
+    t.offer.kind === 'buy_now' &&
+    (t.payment_status === 'awaiting_payment' || t.payment_status === 'expired')
+  )
 }
 
 export function useMyTransactions(role: 'buyer' | 'seller') {

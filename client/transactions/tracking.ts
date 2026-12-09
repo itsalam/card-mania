@@ -50,10 +50,18 @@ type TimelineInput = Pick<
 /**
  * Accepted → Shipped → Delivered → Completed. Steps the order has reached are done; the next one
  * is current (what's being waited on). A completed order that was never marked delivered shows
- * Delivered as done with no date. Disputed orders have no timeline (the screen shows a banner).
+ * Delivered as done with no date. Disputed and canceled orders have no timeline (the screen shows
+ * a banner).
  */
 export function timelineSteps(tx: TimelineInput): TimelineStep[] {
-  const reached = { pending: 0, shipped: 1, delivered: 2, completed: 3, disputed: -1 }[tx.status]
+  const reached = {
+    pending: 0,
+    shipped: 1,
+    delivered: 2,
+    completed: 3,
+    disputed: -1,
+    canceled: -1,
+  }[tx.status]
   const steps: Omit<TimelineStep, 'state'>[] = [
     { key: 'accepted', label: 'Accepted', at: tx.created_at },
     { key: 'shipped', label: 'Shipped', at: tx.shipped_at ?? null },

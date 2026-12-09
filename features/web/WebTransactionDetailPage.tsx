@@ -11,13 +11,15 @@ import {
 } from '@/client/transactions/messages'
 import { useToast } from '@/components/Toast'
 import { HeaderTitle } from '@/components/ui/header-title'
+import { PaymentNotice } from '@/features/checkout/PaymentNotice'
 import { FEATURES } from '@/constants/features'
 import { AutoConfirmNotice, ShipDialog, ShipmentDetails } from '@/features/transactions/shipment'
 import { ShippingAddressSection } from '@/features/transactions/shipping-address'
 import { Text } from '@/components/ui/text/base-text'
 import { formatPrice } from '@/components/utils'
 import {
-  ORDER_STATUS_CAPTION,
+  orderCaption,
+  orderStarted,
   TransactionActionButtons,
   TransactionParties,
   TransactionStatusTimeline,
@@ -159,20 +161,32 @@ export default function WebTransactionDetailPage() {
               <HeaderTitle
                 size="page"
                 title={`Order #${transaction.id.slice(0, 8).toUpperCase()}`}
-                caption={ORDER_STATUS_CAPTION[transaction.status]}
+                caption={orderCaption(transaction)}
               />
 
-              {/* Status timeline, tracking and the auto-confirm date */}
-              <SectionCard label="Status">
-                <TransactionStatusTimeline transaction={transaction} />
-                <View style={{ marginHorizontal: -16, marginBottom: -12 }}>
-                  <ShipmentDetails transaction={transaction} />
-                  <AutoConfirmNotice
-                    transaction={transaction}
-                    isBuyer={transaction.offer.buyer_id === userId}
-                  />
-                </View>
-              </SectionCard>
+              {/* ITS-148: pay now / waiting for payment / canceled. */}
+              <View style={{ marginHorizontal: -16, marginVertical: -12 }}>
+                <PaymentNotice
+                  transaction={transaction}
+                  offerId={transaction.offer_id}
+                  isBuyer={transaction.offer.buyer_id === userId}
+                  totalCents={Math.round(transaction.offer.total_amount)}
+                />
+              </View>
+
+              {/* Status timeline, tracking and the auto-confirm date (none until paid, ITS-148) */}
+              {orderStarted(transaction) ? (
+                <SectionCard label="Status">
+                  <TransactionStatusTimeline transaction={transaction} />
+                  <View style={{ marginHorizontal: -16, marginBottom: -12 }}>
+                    <ShipmentDetails transaction={transaction} />
+                    <AutoConfirmNotice
+                      transaction={transaction}
+                      isBuyer={transaction.offer.buyer_id === userId}
+                    />
+                  </View>
+                </SectionCard>
+              ) : null}
 
               {/* Parties */}
               <SectionCard label="Parties">
@@ -244,6 +258,7 @@ export default function WebTransactionDetailPage() {
                 isPending={updateStatus.isPending || confirmShipping.isPending}
                 showDispute={FEATURES.disputes}
                 hasTracking={Boolean(transaction.tracking_number)}
+                unpaid={transaction.payment_status === 'awaiting_payment'}
                 onMarkShipped={() => {
                   setShipError(null)
                   setShipDialogOpen(true)

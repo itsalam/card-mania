@@ -31,14 +31,15 @@ import {
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { BorderRadiuses, Colors, TouchableOpacity } from 'react-native-ui-lib'
-import { TransactionStatus } from '@/client/offers/types'
+import { PaymentNotice } from '@/features/checkout/PaymentNotice'
 import { ChatInputBar, TransactionChatSection } from './chat'
 import { AutoConfirmNotice, ShipmentDetails, ShipSheet } from './shipment'
 import { TransactionReviewSection } from './review'
 import { ShippingAddressSection } from './shipping-address'
 import {
   CollectionTransferStatus,
-  ORDER_STATUS_CAPTION,
+  orderCaption,
+  orderStarted,
   TransactionActionButtons,
   TransactionParties,
   TransactionSkeletonCard,
@@ -101,7 +102,7 @@ export function TransactionScreen({ offerId }: { offerId: string }) {
             <ChevronLeft size={24} color={Colors.$iconDefault} />
           </TouchableOpacity>
           <HeaderTitle
-            caption={data ? ORDER_STATUS_CAPTION[data.status] : undefined}
+            caption={data ? orderCaption(data) : undefined}
             title={data ? `Order #${data.id.slice(0, 8).toUpperCase()}` : 'Order'}
           />
           <View style={styles.backButton} />
@@ -121,6 +122,14 @@ export function TransactionScreen({ offerId }: { offerId: string }) {
               contentContainerStyle={styles.content}
               refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
             >
+              {/* ITS-148: pay now / waiting for payment / canceled. */}
+              <PaymentNotice
+                transaction={data}
+                offerId={offerId}
+                isBuyer={!isSeller}
+                totalCents={Math.round(offer.total_amount)}
+              />
+
               {/* Parties */}
               <CollapsibleSection title="Parties">
                 <TransactionParties
@@ -132,14 +141,17 @@ export function TransactionScreen({ offerId }: { offerId: string }) {
 
               <Separator orientation="horizontal" />
 
-              {/* Status timeline */}
-              <CollapsibleSection title="Status">
-                <TransactionStatusTimeline transaction={data} />
-                <ShipmentDetails transaction={data} />
-                <AutoConfirmNotice transaction={data} isBuyer={!isSeller} />
-              </CollapsibleSection>
-
-              <Separator orientation="horizontal" />
+              {/* Status timeline (none until the order is paid, ITS-148) */}
+              {orderStarted(data) ? (
+                <>
+                  <CollapsibleSection title="Status">
+                    <TransactionStatusTimeline transaction={data} />
+                    <ShipmentDetails transaction={data} />
+                    <AutoConfirmNotice transaction={data} isBuyer={!isSeller} />
+                  </CollapsibleSection>
+                  <Separator orientation="horizontal" />
+                </>
+              ) : null}
 
               {/* Review the other party once the deal is complete (ITS-153). */}
               {data.status === 'completed' && otherUserId ? (
@@ -204,6 +216,7 @@ export function TransactionScreen({ offerId }: { offerId: string }) {
                 isPending={isPending}
                 showDispute={FEATURES.disputes}
                 hasTracking={Boolean(data.tracking_number)}
+                unpaid={data.payment_status === 'awaiting_payment'}
                 onMarkShipped={() => setShipSheetOpen(true)}
                 onMarkDelivered={() => handleUpdate('delivered', 'Marked as Delivered')}
                 onConfirmReceipt={() => handleUpdate('completed', 'Deal Complete!')}

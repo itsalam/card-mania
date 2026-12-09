@@ -63,6 +63,8 @@ const config = {
       ],
       'expo-font',
       'expo-web-browser',
+      // ITS-148: Payment Sheet. Card only for now; Apple/Google Pay need a merchant id first.
+      ['@stripe/stripe-react-native', { enableGooglePay: false }],
       [
         'expo-notifications',
         {
