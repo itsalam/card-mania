@@ -248,6 +248,17 @@ Read-only views for any admin member. How release works: `docs/payments/order-ch
 
 The `order-auto-confirm` and `payout-release` jobs show in **Scheduled jobs** like any other.
 
+## Fees (ITS-150)
+
+The fee settings and the per-order ledger: what each setting means and how an order is priced is in `docs/payments/fees.md`.
+
+| RPC                                       | Role       | Does                                                                                                                       |
+| ----------------------------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `pricing_settings()`                      | any member | Fee settings: platform fee, who pays it and its base, who covers Stripe's costs, and Stripe's rates.                       |
+| `set_pricing_setting(key, value, reason)` | owner      | Changes one fee setting for orders priced afterwards. Validated; a reason is required. Audited as `pricing_setting.set`.   |
+| `fee_ledger(from, to, limit)`             | any member | Paid orders in the period with every amount and the platform's net.                                                        |
+| `fee_summary(from, to)`                   | any member | Paid orders grouped by fee option, to compare the options: GMV, fees, Stripe costs (actual where known) and net per order. |
+
 ## Upload storage (ITS-101)
 
 Everyone's uploads (item photos, collection backgrounds, post photos) share one storage limit per person. Profile photos don't count and can always be replaced. Once someone reaches their limit, Storage refuses new uploads; they can end up over by at most one file, because Storage records a file's size only after the check. The app shows usage in Settings → Storage, warns from 80% and explains a refused upload.

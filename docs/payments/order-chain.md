@@ -33,10 +33,10 @@ Migration: `supabase/migrations/20261205000000_its227_order_tracking.sql`. Tests
 
 Both lengths are stored in `public.platform_settings` (read with `platform_setting_int`). Change them with SQL; no app release is needed.
 
-| Key                       | Value | Note                                             |
-| ------------------------- | ----- | ------------------------------------------------ |
-| `resolution_window_days`  | 3     | Placeholder until the founders decide (ITS-207). |
-| `delivery_allowance_days` | 14    |                                                  |
+| Key                       | Value | Note                                                           |
+| ------------------------- | ----- | -------------------------------------------------------------- |
+| `resolution_window_days`  | 3     | Placeholder; the founders are deciding it (Basecamp, ITS-207). |
+| `delivery_allowance_days` | 14    |                                                                |
 
 The whole chain has to fit inside Stripe's 90-day manual-payout limit (see `payouts.md`).
 
