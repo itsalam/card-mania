@@ -1,5 +1,6 @@
 import { useCollectionTotal } from '@/client/collections/query'
 import { splitOwnedValue, useVaultFreshnessLine } from '@/client/collections/valuation'
+import { STAT_CARD_STYLE } from '@/components/ui/stat-card'
 import { Text } from '@/components/ui/text/base-text'
 import { formatCompactPrice } from '@/components/utils'
 import { useCollectionHistory } from '@/features/collection/hooks'
@@ -43,15 +44,6 @@ function trendStyle(trend?: number | null) {
           : Colors.$textDefault
   const Icon = trend == null || trend === 0 ? null : trend > 0 ? TrendingUp : TrendingDown
   return { color, Icon }
-}
-
-// Lighter than the Neutral fill they had, with a hairline edge so each stat reads as its own
-// tile inside the bordered summary card.
-const STAT_CARD_STYLE: ViewStyle = {
-  backgroundColor: Colors.$backgroundElevated,
-  borderRadius: 12,
-  borderWidth: 1,
-  borderColor: Colors.rgba(Colors.$outlineNeutral, 0.4),
 }
 
 // Layout: one wide Total Value card beside a stack of compact stats, so each card is only as
