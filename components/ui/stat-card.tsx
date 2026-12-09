@@ -3,12 +3,12 @@ import { ReactNode } from 'react'
 import { StyleProp, TouchableOpacity, View, ViewStyle } from 'react-native'
 import { Colors } from 'react-native-ui-lib'
 
-// A stat tile: an elevated fill with a hairline edge, so each stat reads as its own tile. Used by
-// the profile's follower/rating stats (ITS-230). (The home summary's cards moved to the
-// Collection tab's value-card style in ITS-231.)
+// A stat tile in the Collection tab's value-card look: a translucent elevated fill with a hairline
+// edge, so each stat reads as its own tile. Used by the home summary (ITS-231) and the profile's
+// follower/rating stats (ITS-230).
 export const STAT_CARD_STYLE: ViewStyle = {
-  backgroundColor: Colors.$backgroundElevated,
-  borderRadius: 12,
+  backgroundColor: Colors.rgba(Colors.$backgroundElevated, 0.6),
+  borderRadius: 16,
   borderWidth: 1,
   borderColor: Colors.rgba(Colors.$outlineNeutral, 0.4),
 }
@@ -34,7 +34,12 @@ export function StatCard({
       <Text variant="small" style={{ color: Colors.$textNeutral }}>
         {label}
       </Text>
-      <Text variant="h4" numberOfLines={1} adjustsFontSizeToFit>
+      <Text
+        variant="h3"
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        style={{ fontSize: 24, lineHeight: 30 }}
+      >
         {value}
       </Text>
     </>
