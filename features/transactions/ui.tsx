@@ -23,8 +23,9 @@ import { Colors } from 'react-native-ui-lib'
 // stepper, https://mobbin.com/screens/8daf3647-e09c-421f-9a8b-0695d61c243c
 
 export function TransactionStatusTimeline({ transaction }: { transaction: Transaction }) {
-  // ITS-148: a canceled order never started; PaymentNotice explains it.
-  if (transaction.status === 'canceled') return null
+  // ITS-148: an unpaid or canceled order hasn't started; PaymentNotice explains it.
+  if (transaction.status === 'canceled' || transaction.payment_status === 'awaiting_payment')
+    return null
   if (transaction.status === 'disputed') {
     return (
       <View style={timelineStyles.disputedBanner}>
@@ -449,6 +450,18 @@ export const ORDER_STATUS_CAPTION: Record<TransactionStatus, string> = {
   completed: 'Completed',
   disputed: 'Disputed',
   canceled: 'Canceled',
+}
+
+/** ITS-148: false for an order that's unpaid or canceled, which has no status timeline yet. */
+export function orderStarted(tx: Pick<Transaction, 'status' | 'payment_status'>) {
+  return tx.status !== 'canceled' && tx.payment_status !== 'awaiting_payment'
+}
+
+/** The header caption, with ITS-148's "Awaiting payment" for an order that isn't paid yet. */
+export function orderCaption(tx: Pick<Transaction, 'status' | 'payment_status'>) {
+  return tx.status === 'pending' && tx.payment_status === 'awaiting_payment'
+    ? 'Awaiting payment'
+    : ORDER_STATUS_CAPTION[tx.status]
 }
 
 const STATUS_LABEL: Record<TransactionStatus, string> = {

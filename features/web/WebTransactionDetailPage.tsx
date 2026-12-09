@@ -18,7 +18,8 @@ import { ShippingAddressSection } from '@/features/transactions/shipping-address
 import { Text } from '@/components/ui/text/base-text'
 import { formatPrice } from '@/components/utils'
 import {
-  ORDER_STATUS_CAPTION,
+  orderCaption,
+  orderStarted,
   TransactionActionButtons,
   TransactionParties,
   TransactionStatusTimeline,
@@ -160,7 +161,7 @@ export default function WebTransactionDetailPage() {
               <HeaderTitle
                 size="page"
                 title={`Order #${transaction.id.slice(0, 8).toUpperCase()}`}
-                caption={ORDER_STATUS_CAPTION[transaction.status]}
+                caption={orderCaption(transaction)}
               />
 
               {/* ITS-148: pay now / waiting for payment / canceled. */}
@@ -173,17 +174,19 @@ export default function WebTransactionDetailPage() {
                 />
               </View>
 
-              {/* Status timeline, tracking and the auto-confirm date */}
-              <SectionCard label="Status">
-                <TransactionStatusTimeline transaction={transaction} />
-                <View style={{ marginHorizontal: -16, marginBottom: -12 }}>
-                  <ShipmentDetails transaction={transaction} />
-                  <AutoConfirmNotice
-                    transaction={transaction}
-                    isBuyer={transaction.offer.buyer_id === userId}
-                  />
-                </View>
-              </SectionCard>
+              {/* Status timeline, tracking and the auto-confirm date (none until paid, ITS-148) */}
+              {orderStarted(transaction) ? (
+                <SectionCard label="Status">
+                  <TransactionStatusTimeline transaction={transaction} />
+                  <View style={{ marginHorizontal: -16, marginBottom: -12 }}>
+                    <ShipmentDetails transaction={transaction} />
+                    <AutoConfirmNotice
+                      transaction={transaction}
+                      isBuyer={transaction.offer.buyer_id === userId}
+                    />
+                  </View>
+                </SectionCard>
+              ) : null}
 
               {/* Parties */}
               <SectionCard label="Parties">

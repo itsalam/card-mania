@@ -1,5 +1,7 @@
 // Checkout (ITS-148): pay for a Buy Now order or an accepted offer. One screen for native and
-// web; only the pay control differs (PayButton.tsx / PayButton.web.tsx).
+// web; only the pay control differs (PayButton.tsx / PayButton.web.tsx). On native the Pay
+// button is pinned in the footer and opens the Payment Sheet; on web the card form needs room,
+// so it sits in the page as a Payment section (PAY_IN_BODY).
 //
 // Item → ship to → summary (item, buyer fee, tax, total) → buyer protection → Pay. Paying is a
 // one-time commit action: the button shows a pending state, and the order only shows as paid
@@ -48,7 +50,7 @@ import {
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Colors } from 'react-native-ui-lib'
-import { PayButton } from './PayButton'
+import { PAY_IN_BODY, PayButton } from './PayButton'
 
 /** How long to wait for the webhook before showing the order anyway. */
 const CONFIRM_TIMEOUT_MS = 30_000
@@ -138,6 +140,35 @@ export function CheckoutScreen({ offerId }: { offerId: string }) {
   const itemCents = pricing?.item_cents ?? Math.round(tx?.offer.total_amount ?? 0)
   const totalCents = pricing?.buyer_total_cents ?? null
 
+  const payControl = (
+    <>
+      {!address ? (
+        <Notice>Add a shipping address to see your total.</Notice>
+      ) : checkoutError ? (
+        <Notice danger>{CHECKOUT_ERROR_COPY[checkoutError].message}</Notice>
+      ) : payError ? (
+        <Notice danger>{payError}</Notice>
+      ) : null}
+      {confirming ? (
+        <View style={styles.confirming}>
+          <ActivityIndicator color={Colors.$iconNeutral} />
+          <Text style={{ color: Colors.$textNeutral }}>Confirming your payment…</Text>
+        </View>
+      ) : (
+        <PayButton
+          clientSecret={checkout.data?.client_secret ?? null}
+          label={totalCents != null ? `Pay ${formatCad(totalCents)}` : 'Pay'}
+          disabled={!countdown || cancel.isPending}
+          onPaid={() => {
+            setPayError(null)
+            setConfirming(true)
+          }}
+          onError={(message) => setPayError(message)}
+        />
+      )}
+    </>
+  )
+
   return (
     <View style={[styles.container, { paddingTop: Platform.OS === 'web' ? 0 : insets.top }]}>
       <View style={styles.header}>
@@ -214,6 +245,15 @@ export function CheckoutScreen({ offerId }: { offerId: string }) {
                 </View>
               </CollapsibleSection>
 
+              {PAY_IN_BODY ? (
+                <>
+                  <Separator orientation="horizontal" />
+                  <CollapsibleSection title="Payment">
+                    <View style={styles.payBody}>{payControl}</View>
+                  </CollapsibleSection>
+                </>
+              ) : null}
+
               <View style={styles.protection}>
                 <ShieldCheck size={18} color={Colors.$backgroundSuccessHeavy} />
                 <Text variant="small" style={{ flex: 1, color: Colors.$textNeutral }}>
@@ -231,30 +271,7 @@ export function CheckoutScreen({ offerId }: { offerId: string }) {
             ]}
           >
             <View style={[styles.page, { gap: 10 }]}>
-              {!address ? (
-                <Notice>Add a shipping address to see your total.</Notice>
-              ) : checkoutError ? (
-                <Notice danger>{CHECKOUT_ERROR_COPY[checkoutError].message}</Notice>
-              ) : payError ? (
-                <Notice danger>{payError}</Notice>
-              ) : null}
-              {confirming ? (
-                <View style={styles.confirming}>
-                  <ActivityIndicator color={Colors.$iconNeutral} />
-                  <Text style={{ color: Colors.$textNeutral }}>Confirming your payment…</Text>
-                </View>
-              ) : (
-                <PayButton
-                  clientSecret={checkout.data?.client_secret ?? null}
-                  label={totalCents != null ? `Pay ${formatCad(totalCents)}` : 'Pay'}
-                  disabled={!countdown || cancel.isPending}
-                  onPaid={() => {
-                    setPayError(null)
-                    setConfirming(true)
-                  }}
-                  onError={(message) => setPayError(message)}
-                />
-              )}
+              {PAY_IN_BODY ? null : payControl}
               <View style={styles.footerLinks}>
                 <View style={styles.secure}>
                   <Lock size={12} color={Colors.$iconNeutral} />
@@ -410,5 +427,6 @@ const styles = StyleSheet.create({
     paddingTop: 10,
   },
   secure: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  payBody: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 12, gap: 10 },
   closed: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10, padding: 32 },
 })

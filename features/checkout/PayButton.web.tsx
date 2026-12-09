@@ -12,6 +12,9 @@ import { PayButtonProps, STRIPE_PUBLISHABLE_KEY } from './config'
 let stripePromise: Promise<Stripe | null> | null = null
 const getStripe = () => (stripePromise ??= loadStripe(STRIPE_PUBLISHABLE_KEY))
 
+/** The card form needs room: the checkout page puts it in the page, not the footer. */
+export const PAY_IN_BODY = true
+
 export function PayButton(props: PayButtonProps) {
   const dark =
     typeof document !== 'undefined' && document.documentElement.classList.contains('dark')

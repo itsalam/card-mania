@@ -9,6 +9,9 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native'
 import { Colors } from 'react-native-ui-lib'
 import { MERCHANT_NAME, PayButtonProps, STRIPE_PUBLISHABLE_KEY } from './config'
 
+/** The Pay button lives in the pinned footer; the Payment Sheet opens over the screen. */
+export const PAY_IN_BODY = false
+
 export function PayButton({ clientSecret, label, disabled, onPaid, onError }: PayButtonProps) {
   const { initPaymentSheet, presentPaymentSheet } = useStripe()
   const [busy, setBusy] = useState(false)

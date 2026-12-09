@@ -38,7 +38,8 @@ import { TransactionReviewSection } from './review'
 import { ShippingAddressSection } from './shipping-address'
 import {
   CollectionTransferStatus,
-  ORDER_STATUS_CAPTION,
+  orderCaption,
+  orderStarted,
   TransactionActionButtons,
   TransactionParties,
   TransactionSkeletonCard,
@@ -101,7 +102,7 @@ export function TransactionScreen({ offerId }: { offerId: string }) {
             <ChevronLeft size={24} color={Colors.$iconDefault} />
           </TouchableOpacity>
           <HeaderTitle
-            caption={data ? ORDER_STATUS_CAPTION[data.status] : undefined}
+            caption={data ? orderCaption(data) : undefined}
             title={data ? `Order #${data.id.slice(0, 8).toUpperCase()}` : 'Order'}
           />
           <View style={styles.backButton} />
@@ -140,14 +141,17 @@ export function TransactionScreen({ offerId }: { offerId: string }) {
 
               <Separator orientation="horizontal" />
 
-              {/* Status timeline */}
-              <CollapsibleSection title="Status">
-                <TransactionStatusTimeline transaction={data} />
-                <ShipmentDetails transaction={data} />
-                <AutoConfirmNotice transaction={data} isBuyer={!isSeller} />
-              </CollapsibleSection>
-
-              <Separator orientation="horizontal" />
+              {/* Status timeline (none until the order is paid, ITS-148) */}
+              {orderStarted(data) ? (
+                <>
+                  <CollapsibleSection title="Status">
+                    <TransactionStatusTimeline transaction={data} />
+                    <ShipmentDetails transaction={data} />
+                    <AutoConfirmNotice transaction={data} isBuyer={!isSeller} />
+                  </CollapsibleSection>
+                  <Separator orientation="horizontal" />
+                </>
+              ) : null}
 
               {/* Review the other party once the deal is complete (ITS-153). */}
               {data.status === 'completed' && otherUserId ? (
