@@ -1,96 +1,134 @@
-import { Text } from '@/components/ui/text/base-text'
-import { useUserStore } from '@/lib/store/useUserStore'
-import { LucideIcon, Star, TrendingUp } from 'lucide-react-native'
-import React, { ReactNode } from 'react'
-import { FlatList, useWindowDimensions, View } from 'react-native'
+import { HeaderTitle } from '@/components/ui/header-title'
+import { SettingsRow, SettingsSection } from '@/components/ui/settings-row'
+import { useRouter } from 'expo-router'
+import { ChevronLeft, LogOut } from 'lucide-react-native'
+import React from 'react'
+import { ScrollView, TouchableOpacity, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-
-import { Separator } from '@rn-primitives/dropdown-menu'
 import { Colors } from 'react-native-ui-lib'
+
 import { FeedbackSheet } from '../components/FeedbackSheet'
-import { ProfileHeader } from '../components/profile-header'
-import { SettingsActionItem } from '../components/settings-action-item'
-import { SettingsItem } from '../components/settings-item'
-import { SettingsPageItem } from '../components/settings-page'
+import LocationPicker from '../components/location-picker'
+import { AccountCard, useConfirmSignOut } from '../components/profile-header'
+import { ToggleControl } from '../components/toggle-accessory'
 import { useEffectiveColorScheme } from '../hooks/effective-color-scheme'
+import { SettingKey } from '../registry'
+import { SettingsDisplay, SettingsLayoutSection } from '../types'
+import { DEVELOPER_SECTION, SETTINGS_SECTIONS } from './consts'
 
-import { SETTINGS_SECTIONS } from './consts'
+// Room for the floating tab bar under the last section.
+const TAB_BAR_CLEARANCE = 96
+const BACK_SIZE = 32
 
-export default function ProfilePageLayout() {
+/**
+ * ITS-229: Settings as grouped cards of one row type (components/ui/settings-row.tsx), under a
+ * compact account card. References are cited there and on AccountCard.
+ */
+export default function SettingsPage() {
   const insets = useSafeAreaInsets()
-  const { height } = useWindowDimensions()
-  const { user } = useUserStore()
+  const router = useRouter()
   const scheme = useEffectiveColorScheme()
-
-  const DUMMY_TAGS: { icon: LucideIcon; label: string; color?: string; disabled?: boolean }[] = [
-    { label: 'Hobbyist', icon: Star },
-    { label: 'Trader', icon: TrendingUp, disabled: false },
-  ]
+  const confirmSignOut = useConfirmSignOut()
 
   return (
     <>
-      <FlatList
-        style={{
-          height: '100%',
-          width: '100%',
-          backgroundColor: Colors.$backgroundDefault,
-        }}
-        contentContainerStyle={{
-          paddingTop: insets.top,
-          paddingBottom: insets.bottom,
-          paddingLeft: insets.left,
-          paddingRight: insets.right,
-        }}
-        data={Object.entries(SETTINGS_SECTIONS)}
-        keyExtractor={([key]) => key}
-        key={scheme}
-        renderItem={({ item: [path, section] }) => (
-          <SettingsContainer label={section.label}>
-            {Object.entries(section?.items).map(([key, setting]) =>
-              setting.element ? (
-                <React.Fragment key={key}>{setting.element}</React.Fragment>
-              ) : setting.type === 'page' ? (
-                <SettingsPageItem key={key} display={setting} />
-              ) : setting.type === 'action' ? (
-                <SettingsActionItem key={key} display={setting} />
-              ) : (
-                <SettingsItem key={key} settingKey={setting.key as any} display={setting} />
-              )
-            )}
-          </SettingsContainer>
-        )}
-        ItemSeparatorComponent={() => (
-          <Separator
-            key={scheme}
-            style={{
-              marginBottom: 12,
-              paddingVertical: 4,
-              width: '100%',
-              backgroundColor: Colors.$backgroundNeutral,
-            }}
-          />
-        )}
-        ListHeaderComponent={<ProfileHeader />}
-      />
+      <View style={{ flex: 1, backgroundColor: Colors.$backgroundDefault }}>
+        {/* Modal header: back, centred title, a spacer the back button's width. */}
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            paddingHorizontal: 16,
+            paddingTop: insets.top + 12,
+            paddingBottom: 8,
+          }}
+        >
+          <TouchableOpacity
+            onPress={() => router.back()}
+            accessibilityRole="button"
+            accessibilityLabel="Back"
+            style={{ width: BACK_SIZE, height: BACK_SIZE, justifyContent: 'center' }}
+          >
+            <ChevronLeft size={24} color={Colors.$iconDefault} />
+          </TouchableOpacity>
+          <HeaderTitle style={{ flex: 1 }} caption="Profile" title="Settings" />
+          <View style={{ width: BACK_SIZE }} />
+        </View>
+
+        <ScrollView
+          // Re-render rows on theme change; their colours are read at render.
+          key={scheme}
+          contentContainerStyle={{
+            gap: 22,
+            paddingHorizontal: 16,
+            paddingTop: 8,
+            paddingBottom: insets.bottom + TAB_BAR_CLEARANCE,
+          }}
+        >
+          <AccountCard />
+          {Object.entries(SETTINGS_SECTIONS).map(([key, section]) => (
+            <Section key={key} section={section} />
+          ))}
+          <SettingsSection>
+            <SettingsRow
+              Icon={LogOut}
+              label="Sign out"
+              tone="danger"
+              chevron={false}
+              onPress={confirmSignOut}
+            />
+          </SettingsSection>
+          {DEVELOPER_SECTION ? <Section section={DEVELOPER_SECTION} /> : null}
+        </ScrollView>
+      </View>
       <FeedbackSheet />
     </>
   )
 }
 
-function SettingsContainer({ label, children }: { label: string; children?: ReactNode }) {
+function Section({ section }: { section: SettingsLayoutSection }) {
   return (
-    <View
-      style={{
-        paddingLeft: 20,
-        paddingBottom: 20,
-      }}
-    >
-      <View style={{ paddingVertical: 8, paddingBottom: 12 }}>
-        <Text variant={'small'} style={{ fontSize: 16 }}>
-          {label}
-        </Text>
-      </View>
-      {children}
-    </View>
+    <SettingsSection label={section.label}>
+      {Object.entries(section.items).map(([key, setting]) => (
+        <Row key={key} setting={setting} />
+      ))}
+    </SettingsSection>
   )
+}
+
+function Row({ setting }: { setting: SettingsDisplay }) {
+  const router = useRouter()
+  if (setting.element) return <>{setting.element}</>
+  const { Icon, label } = setting
+  switch (setting.type) {
+    case 'page': {
+      const { route } = setting
+      return route ? (
+        <SettingsRow Icon={Icon} label={label} onPress={() => router.push(route as any)} />
+      ) : null
+    }
+    case 'action':
+      return <SettingsRow Icon={Icon} label={label} onPress={setting.onPress} />
+    case 'toggle':
+      return (
+        <SettingsRow
+          Icon={Icon}
+          label={label}
+          accessory={<ToggleControl settingKey={setting.key as SettingKey} display={setting} />}
+        />
+      )
+    case 'custom':
+      if (setting.key === 'location') {
+        return (
+          <LocationPicker
+            renderTrigger={(open, city) => (
+              <SettingsRow Icon={Icon} label={label} value={city ?? 'Not set'} onPress={open} />
+            )}
+          />
+        )
+      }
+      return null
+    default:
+      return null
+  }
 }

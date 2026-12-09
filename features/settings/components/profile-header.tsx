@@ -1,31 +1,63 @@
-import { Button } from '@/components/ui/button'
-import { Separator } from '@/components/ui/separator'
 import { Text } from '@/components/ui/text/base-text'
-import { useFollowCounts } from '@/features/users/client/follow'
 import { UserAvatar } from '@/features/users/components/UserAvatars'
 import { useUserStore } from '@/lib/store/useUserStore'
 import { useRouter } from 'expo-router'
-import { LogOut } from 'lucide-react-native'
-import React from 'react'
-import { Alert, FlatList, TouchableOpacity, useWindowDimensions, View } from 'react-native'
+import { ChevronRight } from 'lucide-react-native'
+import { Alert, TouchableOpacity } from 'react-native'
 import { Colors } from 'react-native-ui-lib'
+import { View } from 'react-native'
 
-export function ProfileHeader() {
-  const { height } = useWindowDimensions()
-  const { user, profile, signOut } = useUserStore()
+/**
+ * ITS-229: who's signed in, as one compact card that opens Edit Profile (Apple's Settings account
+ * row; Believe's profile row over its settings list,
+ * https://mobbin.com/screens/6c541d8e-d6a7-48ff-8609-78df2223e82b). Follower counts live on the
+ * profile itself.
+ */
+export function AccountCard() {
+  const { user, profile } = useUserStore()
   const router = useRouter()
-
-  // Resolve display name and handle from profile, falling back to auth data
   const displayName = profile?.display_name ?? profile?.username ?? 'CardMania User'
   const handle = profile?.username ?? user?.email?.split('@')[0] ?? 'username'
 
-  const { data: counts } = useFollowCounts(user?.id)
-  const stats = [
-    { label: 'Followers', value: counts?.followers ?? '–' },
-    { label: 'Following', value: counts?.following ?? '–' },
-  ]
+  return (
+    <TouchableOpacity
+      onPress={() => router.push('/(tabs)/profile/edit')}
+      activeOpacity={0.6}
+      accessibilityRole="button"
+      accessibilityLabel={`${displayName}, edit profile`}
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+        padding: 14,
+        borderRadius: 16,
+        borderWidth: 1,
+        borderColor: Colors.rgba(Colors.$outlineNeutral, 0.4),
+        backgroundColor: Colors.$backgroundElevated,
+      }}
+    >
+      <UserAvatar size="lg" user={profile} fallbackId={user?.id} />
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text
+          numberOfLines={1}
+          style={{ fontFamily: 'Montserrat_600SemiBold', fontSize: 17, lineHeight: 22 }}
+        >
+          {displayName}
+        </Text>
+        <Text numberOfLines={1} style={{ fontSize: 14, color: Colors.$textNeutral }}>
+          @{handle} · Edit profile
+        </Text>
+      </View>
+      <ChevronRight size={18} color={Colors.$iconNeutral} />
+    </TouchableOpacity>
+  )
+}
 
-  const handleSignOut = () => {
+/** Asks before signing out, then leaves any open sheets. */
+export function useConfirmSignOut() {
+  const { signOut } = useUserStore()
+  const router = useRouter()
+  return () =>
     Alert.alert(
       'Sign out',
       'Are you sure you want to sign out?',
@@ -42,95 +74,4 @@ export function ProfileHeader() {
       ],
       { cancelable: true }
     )
-  }
-
-  return (
-    <View
-      style={{
-        paddingTop: Math.round(height * 0.15),
-        justifyContent: 'center',
-        alignItems: 'center',
-        paddingBottom: 20,
-      }}
-    >
-      <UserAvatar size="2xl" user={profile} fallbackId={user?.id} />
-      <View
-        style={{
-          paddingTop: 20,
-          justifyContent: 'center',
-          alignItems: 'center',
-        }}
-      >
-        <Text variant={'h4'}>{displayName}</Text>
-        <Text variant={'large'}>@{handle}</Text>
-      </View>
-      <FlatList
-        contentContainerStyle={{
-          flexDirection: 'row',
-          justifyContent: 'center',
-          alignItems: 'stretch',
-        }}
-        horizontal
-        data={stats}
-        renderItem={({ item }) => {
-          const { label, value } = item
-          return (
-            <View
-              style={{
-                justifyContent: 'center',
-                alignItems: 'center',
-                paddingHorizontal: 12,
-                paddingVertical: 8,
-              }}
-            >
-              <Text style={{ color: Colors.$iconDefault }}>{label}</Text>
-              <Text variant={'large'}>{value}</Text>
-            </View>
-          )
-        }}
-        ItemSeparatorComponent={(props) => <Separator orientation="vertical" {...props} />}
-      />
-
-      <Button style={{ marginVertical: 12 }}>
-        <Text variant={'large'}>View Profile</Text>
-      </Button>
-
-      <Separator
-        style={{
-          paddingVertical: 4,
-          width: '100%',
-          backgroundColor: Colors.$backgroundNeutral,
-        }}
-      />
-
-      <TouchableOpacity
-        onPress={handleSignOut}
-        accessibilityLabel="Sign out"
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 10,
-          paddingHorizontal: 20,
-          paddingVertical: 16,
-          width: '100%',
-        }}
-      >
-        <LogOut size={22} color={Colors.$iconDangerLight ?? Colors.red30} />
-        <Text
-          variant={'large'}
-          style={{ fontSize: 18, color: Colors.$iconDangerLight ?? Colors.red30 }}
-        >
-          Sign out
-        </Text>
-      </TouchableOpacity>
-
-      <Separator
-        style={{
-          paddingVertical: 4,
-          width: '100%',
-          backgroundColor: Colors.$backgroundNeutral,
-        }}
-      />
-    </View>
-  )
 }

@@ -1,32 +1,31 @@
 import { useFeedbackSheet } from '@/client/feedback'
 import { PhotoStorageSettingsRow } from '@/components/storage/upload-usage'
-import { createElement } from 'react'
 import { useOnboardingStore } from '@/features/onboarding'
-import { router } from 'expo-router'
 import { SettingsLayoutSection } from '@/features/settings/types'
+import { router } from 'expo-router'
 import {
   Bell,
-  MessageSquareWarning,
+  HardDrive,
   MapPin,
-  MessageCircle,
+  MessageSquareWarning,
   Monitor,
   Moon,
-  PersonStanding,
-  HardDrive,
   Route,
-  ShieldBan,
   Square,
   SquareDashed,
   Sun,
   SunMoon,
-  UserPen,
   Truck,
   Wallet,
 } from 'lucide-react-native'
+import { createElement } from 'react'
 
+// ITS-229: sections in the order they show. Placeholder rows that led to empty pages (Account
+// Settings, Messages, Blocked) are gone until those pages exist; the profile is edited from the
+// account card at the top. Sign out is drawn by the page, after these and before Developer.
 export const SETTINGS_SECTIONS: Record<string, SettingsLayoutSection> = {
-  general: {
-    label: 'General & Local info',
+  preferences: {
+    label: 'Preferences',
     items: {
       location: {
         label: 'Location',
@@ -40,56 +39,31 @@ export const SETTINGS_SECTIONS: Record<string, SettingsLayoutSection> = {
         type: 'toggle',
         Icon: SunMoon,
         values: [
-          {
-            Icon: Sun,
-            value: 'light',
-          },
-          {
-            Icon: Moon,
-            value: 'dark',
-          },
-          {
-            Icon: Monitor,
-            value: 'system',
-          },
+          { Icon: Sun, value: 'light' },
+          { Icon: Moon, value: 'dark' },
+          { Icon: Monitor, value: 'system' },
         ],
-      },
-      account: {
-        key: 'account-settings',
-        label: 'Account Settings',
-        type: 'page',
-        Icon: PersonStanding,
-        page: {
-          label: 'Account Settings',
-          items: {},
-        },
-      },
-      profile: {
-        key: 'profile-settings',
-        label: 'Public Profile Settings',
-        type: 'page',
-        Icon: UserPen,
-        route: '/(tabs)/profile/edit',
-        page: {
-          label: 'Profile Settings',
-          items: {},
-        },
       },
     },
   },
-  buying: {
-    label: 'Buying',
+  trading: {
+    label: 'Buying & selling',
     items: {
       addresses: {
         key: 'shipping-addresses',
-        label: 'Shipping Addresses',
+        label: 'Shipping addresses',
         type: 'page',
         Icon: Truck,
         route: '/(tabs)/profile/addresses',
-        page: {
-          label: 'Shipping Addresses',
-          items: {},
-        },
+        page: { label: 'Shipping addresses', items: {} },
+      },
+      payouts: {
+        key: 'payout-settings',
+        label: 'Payouts',
+        type: 'page',
+        Icon: Wallet,
+        route: '/(tabs)/profile/payouts',
+        page: { label: 'Payouts', items: {} },
       },
     },
   },
@@ -106,28 +80,25 @@ export const SETTINGS_SECTIONS: Record<string, SettingsLayoutSection> = {
       },
     },
   },
-  selling: {
-    label: 'Selling',
+  social: {
+    label: 'Notifications & social',
     items: {
-      payouts: {
-        key: 'payout-settings',
-        label: 'Payouts',
+      notifications: {
+        key: 'notification-settings',
+        label: 'Notifications',
         type: 'page',
-        Icon: Wallet,
-        route: '/(tabs)/profile/payouts',
-        page: {
-          label: 'Payouts',
-          items: {},
-        },
+        Icon: Bell,
+        route: '/(tabs)/profile/notification-settings',
+        page: { label: 'Notifications', items: {} },
       },
     },
   },
-  onboarding: {
-    label: 'Help & Onboarding',
+  help: {
+    label: 'Help',
     items: {
       replayTour: {
         key: 'replay-onboarding',
-        label: 'Replay App Tour',
+        label: 'Replay app tour',
         type: 'action',
         Icon: Route,
         onPress: () => {
@@ -138,66 +109,31 @@ export const SETTINGS_SECTIONS: Record<string, SettingsLayoutSection> = {
       // ITS-179: bug reports and ideas, triaged in the admin console.
       feedback: {
         key: 'send-feedback',
-        label: 'Send Feedback',
+        label: 'Send feedback',
         type: 'action',
         Icon: MessageSquareWarning,
         onPress: () => useFeedbackSheet.getState().open(),
       },
     },
   },
-  ...(process.env.NODE_ENV !== 'production'
+}
+
+/** Dev builds only, shown last. */
+export const DEVELOPER_SECTION: SettingsLayoutSection | null =
+  process.env.NODE_ENV !== 'production'
     ? {
-        developer: {
-          label: 'Developer',
-          items: {
-            cardBorders: {
-              key: 'cardBorders',
-              label: 'Card borders',
-              type: 'toggle',
-              Icon: Square,
-              values: [
-                { Icon: Square, value: 'on' },
-                { Icon: SquareDashed, value: 'off' },
-              ],
-            },
+        label: 'Developer',
+        items: {
+          cardBorders: {
+            key: 'cardBorders',
+            label: 'Card borders',
+            type: 'toggle',
+            Icon: Square,
+            values: [
+              { Icon: Square, value: 'on' },
+              { Icon: SquareDashed, value: 'off' },
+            ],
           },
         },
       }
-    : {}),
-  social: {
-    label: 'Socials and Interactions',
-    items: {
-      messages: {
-        key: 'message-settings',
-        label: 'Messages',
-        type: 'page',
-        Icon: MessageCircle,
-        page: {
-          label: 'Account Settings',
-          items: {},
-        },
-      },
-      notifications: {
-        key: 'notification-settings',
-        label: 'Notifications',
-        type: 'page',
-        Icon: Bell,
-        route: '/(tabs)/profile/notification-settings',
-        page: {
-          label: 'Notifications',
-          items: {},
-        },
-      },
-      blocked: {
-        key: 'blocked-list',
-        label: 'Blocked',
-        type: 'page',
-        Icon: ShieldBan,
-        page: {
-          label: 'Account Settings',
-          items: {},
-        },
-      },
-    },
-  },
-}
+    : null

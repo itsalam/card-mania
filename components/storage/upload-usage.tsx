@@ -12,6 +12,7 @@ import {
   usageLevel,
   useUploadUsage,
 } from '@/client/upload-quota'
+import { SettingsRow } from '@/components/ui/settings-row'
 import { Text } from '@/components/ui/text/base-text'
 import { AlertTriangle, HardDrive } from 'lucide-react-native'
 import { View } from 'react-native'
@@ -107,31 +108,30 @@ export function UploadUsageNotice({ usage }: { usage?: UploadUsage }) {
   )
 }
 
-/** The Settings row: label, meter and a note when near or at the limit. */
+/** The Settings row: label and share used, then the meter and a note when near or at the limit. */
 export function PhotoStorageSettingsRow() {
   const { data: usage, isError } = useUploadUsage()
   return (
-    <View style={{ paddingVertical: 10, paddingRight: 20, gap: 8 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-        <HardDrive size={26} color={Colors.$iconDefault} />
-        <Text variant={'large'} style={{ fontSize: 18 }}>
-          Photo storage
-        </Text>
-      </View>
-      {usage ? (
-        <>
-          <UploadUsageMeter usage={usage} />
-          <Text style={{ fontSize: 12, color: Colors.$textNeutral }}>
-            Item photos, collection backgrounds and post photos count toward this. Your profile
-            photo doesn&apos;t.
+    <SettingsRow
+      Icon={HardDrive}
+      label="Photo storage"
+      value={usage || isError ? undefined : 'Loading…'}
+      below={
+        usage ? (
+          <View style={{ gap: 8 }}>
+            <UploadUsageMeter usage={usage} />
+            <Text style={{ fontSize: 12, color: Colors.$textNeutral }}>
+              Item photos, collection backgrounds and post photos count toward this. Your profile
+              photo doesn&apos;t. Each card&apos;s photos can use up to 5 MB.
+            </Text>
+            <UploadUsageNotice usage={usage} />
+          </View>
+        ) : isError ? (
+          <Text style={{ fontSize: 13, color: Colors.$textNeutral }}>
+            Couldn&apos;t load your storage usage.
           </Text>
-          <UploadUsageNotice usage={usage} />
-        </>
-      ) : (
-        <Text style={{ fontSize: 14, color: Colors.$textNeutral }}>
-          {isError ? "Couldn't load your storage usage." : 'Loading…'}
-        </Text>
-      )}
-    </View>
+        ) : null
+      }
+    />
   )
 }
