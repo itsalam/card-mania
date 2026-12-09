@@ -102,14 +102,20 @@ async function openStripePage(url: string) {
  * Starts (or continues) Stripe-hosted onboarding. One-time commit action: the button shows a
  * pending state while the link is created, and the status is refreshed after the page closes.
  */
+/**
+ * Creates an onboarding link and opens Stripe. On native it resolves when the in-app browser
+ * closes; on web the page navigates away to Stripe, which returns to /settings/payouts.
+ */
+export async function startPayoutOnboarding() {
+  const res = await callConnect<PayoutStatus & { url: string }>('onboard')
+  await openStripePage(res.url)
+  return res
+}
+
 export function useStartPayoutOnboarding() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async () => {
-      const res = await callConnect<PayoutStatus & { url: string }>('onboard')
-      await openStripePage(res.url)
-      return res
-    },
+    mutationFn: startPayoutOnboarding,
     onSettled: () => qc.invalidateQueries({ queryKey: ['payouts'] }),
   })
 }
