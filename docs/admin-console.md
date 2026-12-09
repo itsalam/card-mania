@@ -254,7 +254,7 @@ The fee settings and the per-order ledger: what each setting means and how an or
 
 | RPC                                       | Role       | Does                                                                                                                       |
 | ----------------------------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `pricing_settings()`                      | any member | Fee settings: platform fee, who pays it and its base, who covers Stripe's costs, and Stripe's rates.                       |
+| `pricing_settings()`                      | any member | Fee settings: platform fee, who pays it and its base, who covers Stripe's costs, Stripe's rates, and tax collection.       |
 | `set_pricing_setting(key, value, reason)` | owner      | Changes one fee setting for orders priced afterwards. Validated; a reason is required. Audited as `pricing_setting.set`.   |
 | `fee_ledger(from, to, limit)`             | any member | Paid orders in the period with every amount and the platform's net.                                                        |
 | `fee_summary(from, to)`                   | any member | Paid orders grouped by fee option, to compare the options: GMV, fees, Stripe costs (actual where known) and net per order. |

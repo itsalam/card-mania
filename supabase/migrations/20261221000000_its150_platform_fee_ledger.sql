@@ -13,6 +13,12 @@
 --   processing_fee_fixed_cents 30        Stripe card processing, fixed part
 --   payout_fee_bps            25         Stripe Connect payout, percent part (0.25%)
 --   payout_fee_fixed_cents    25         Stripe Connect payout, fixed part
+--   collect_tax               true       collect sales tax at checkout (ITS-207: yes at beta)
+--   tax_fee_bps               50         Stripe Tax, percent part (0.5%), when tax is collected
+--   tax_fee_min_cents         50         Stripe Tax, minimum per order
+--
+-- Stripe Tax (ITS-148) costs 0.5% or 50¢ per order, whichever is more; it's estimated on the item
+-- and tax and counted with the other Stripe costs, so whoever covers processing covers it too.
 --
 -- Defaults match today's model (platform-owned pricing, docs/payments/provider-decision.md): the
 -- seller pays the 1.5% and the platform absorbs Stripe's costs. The starting option and the fee
@@ -50,7 +56,13 @@ insert into public.platform_settings (key, value, description) values
   ('payout_fee_bps', '25'::jsonb,
    'ITS-150: Stripe Connect payout fee, percent part, in basis points.'),
   ('payout_fee_fixed_cents', '25'::jsonb,
-   'ITS-150: Stripe Connect payout fee, fixed part, in cents.')
+   'ITS-150: Stripe Connect payout fee, fixed part, in cents.'),
+  ('collect_tax', 'true'::jsonb,
+   'ITS-207 / ITS-148: collect sales tax (Stripe Tax) at checkout. Decided: yes at beta.'),
+  ('tax_fee_bps', '50'::jsonb,
+   'ITS-148: Stripe Tax fee, percent part, in basis points. Only charged when tax is collected.'),
+  ('tax_fee_min_cents', '50'::jsonb,
+   'ITS-148: Stripe Tax fee, minimum per order, in cents.')
 on conflict (key) do nothing;
 
 create or replace function public.platform_setting_text(p_key text, p_default text)
@@ -86,6 +98,9 @@ declare
   v_proc_fixed  integer := public.platform_setting_int('processing_fee_fixed_cents', 30);
   v_po_bps      integer := public.platform_setting_int('payout_fee_bps', 25);
   v_po_fixed    integer := public.platform_setting_int('payout_fee_fixed_cents', 25);
+  v_tax_on      boolean := public.platform_setting_text('collect_tax', 'true') = 'true';
+  v_taxfee_bps  integer := public.platform_setting_int('tax_fee_bps', 50);
+  v_taxfee_min  integer := public.platform_setting_int('tax_fee_min_cents', 50);
 
   v_item     integer := coalesce(p_item_cents, 0);
   v_ship     integer := coalesce(p_shipping_cents, 0);
@@ -102,6 +117,7 @@ declare
   v_seller   integer;
   v_service  integer := 0;
   v_pre      integer;
+  v_taxfee   integer;
 begin
   if v_item <= 0 or v_ship < 0 or v_tax < 0 then
     raise exception 'item must be more than 0 cents; shipping and tax can''t be negative'
@@ -121,11 +137,14 @@ begin
   v_buyer_pf := case when v_fee_payer = 'buyer' then v_fee else 0 end;
   v_seller_pf := v_fee - v_buyer_pf;
   v_seller_gross := greatest(v_goods - v_seller_pf, 0);
+  v_taxfee := case when v_tax_on
+                   then greatest(round((v_goods + v_tax) * v_taxfee_bps / 10000.0)::integer, v_taxfee_min)
+                   else 0 end;
 
   if v_proc_payer = 'buyer' then
     v_seller := v_seller_gross;
     v_payout := round(v_seller * v_po_bps / 10000.0)::integer + v_po_fixed;
-    v_pre := v_goods + v_tax + v_buyer_pf + v_payout;
+    v_pre := v_goods + v_tax + v_buyer_pf + v_payout + v_taxfee;
     -- Smallest charge whose processing fee still leaves v_pre after Stripe's cut.
     v_charge := ceil((v_pre + v_proc_fixed) / (1 - v_proc_bps / 10000.0))::integer;
     v_proc := round(v_charge * v_proc_bps / 10000.0)::integer + v_proc_fixed;
@@ -133,8 +152,8 @@ begin
   elsif v_proc_payer = 'seller' then
     v_charge := v_goods + v_tax + v_buyer_pf;
     v_proc := round(v_charge * v_proc_bps / 10000.0)::integer + v_proc_fixed;
-    v_payout := round(greatest(v_seller_gross - v_proc, 0) * v_po_bps / 10000.0)::integer + v_po_fixed;
-    v_seller := greatest(v_seller_gross - v_proc - v_payout, 0);
+    v_payout := round(greatest(v_seller_gross - v_proc - v_taxfee, 0) * v_po_bps / 10000.0)::integer + v_po_fixed;
+    v_seller := greatest(v_seller_gross - v_proc - v_taxfee - v_payout, 0);
   else
     v_charge := v_goods + v_tax + v_buyer_pf;
     v_proc := round(v_charge * v_proc_bps / 10000.0)::integer + v_proc_fixed;
@@ -156,7 +175,8 @@ begin
     'application_fee_cents', v_charge - v_seller,
     'processing_fee_estimate_cents', v_proc,
     'payout_fee_estimate_cents', v_payout,
-    'platform_net_estimate_cents', v_charge - v_seller - v_tax - v_proc - v_payout,
+    'tax_fee_estimate_cents', v_taxfee,
+    'platform_net_estimate_cents', v_charge - v_seller - v_tax - v_proc - v_payout - v_taxfee,
     'settings', jsonb_build_object(
       'platform_fee_bps', v_fee_bps,
       'platform_fee_payer', v_fee_payer,
@@ -165,7 +185,10 @@ begin
       'processing_fee_bps', v_proc_bps,
       'processing_fee_fixed_cents', v_proc_fixed,
       'payout_fee_bps', v_po_bps,
-      'payout_fee_fixed_cents', v_po_fixed
+      'payout_fee_fixed_cents', v_po_fixed,
+      'collect_tax', v_tax_on,
+      'tax_fee_bps', v_taxfee_bps,
+      'tax_fee_min_cents', v_taxfee_min
     )
   );
 end;
@@ -188,6 +211,7 @@ alter table public.transactions
   add column if not exists application_fee_cents integer,
   add column if not exists processing_fee_estimate_cents integer,
   add column if not exists payout_fee_estimate_cents integer,
+  add column if not exists tax_fee_estimate_cents integer,
   add column if not exists stripe_fee_cents integer,
   add column if not exists pricing jsonb,
   add column if not exists priced_at timestamptz;
@@ -236,6 +260,7 @@ begin
     or new.application_fee_cents is distinct from old.application_fee_cents
     or new.processing_fee_estimate_cents is distinct from old.processing_fee_estimate_cents
     or new.payout_fee_estimate_cents is distinct from old.payout_fee_estimate_cents
+    or new.tax_fee_estimate_cents is distinct from old.tax_fee_estimate_cents
     or new.stripe_fee_cents is distinct from old.stripe_fee_cents
     or new.seller_amount_cents is distinct from old.seller_amount_cents
     or new.pricing is distinct from old.pricing
@@ -296,6 +321,7 @@ begin
     application_fee_cents         = (v_quote ->> 'application_fee_cents')::integer,
     processing_fee_estimate_cents = (v_quote ->> 'processing_fee_estimate_cents')::integer,
     payout_fee_estimate_cents     = (v_quote ->> 'payout_fee_estimate_cents')::integer,
+    tax_fee_estimate_cents        = (v_quote ->> 'tax_fee_estimate_cents')::integer,
     seller_amount_cents           = (v_quote ->> 'seller_amount_cents')::integer,
     pricing                       = v_quote,
     priced_at                     = now()
@@ -323,7 +349,8 @@ begin
       from public.platform_settings s
      where s.key in ('platform_fee_bps', 'platform_fee_payer', 'platform_fee_base',
                      'processing_fee_payer', 'processing_fee_bps', 'processing_fee_fixed_cents',
-                     'payout_fee_bps', 'payout_fee_fixed_cents')
+                     'payout_fee_bps', 'payout_fee_fixed_cents',
+                     'collect_tax', 'tax_fee_bps', 'tax_fee_min_cents')
      order by s.key;
 end;
 $$;
@@ -357,11 +384,15 @@ begin
     if jsonb_typeof(p_value) <> 'string' or v_text not in ('platform', 'buyer', 'seller') then
       raise exception 'processing_fee_payer must be "platform", "buyer" or "seller"' using errcode = '22023';
     end if;
-  elsif p_key in ('platform_fee_bps', 'processing_fee_bps', 'payout_fee_bps') then
+  elsif p_key = 'collect_tax' then
+    if jsonb_typeof(p_value) <> 'boolean' then
+      raise exception 'collect_tax must be true or false' using errcode = '22023';
+    end if;
+  elsif p_key in ('platform_fee_bps', 'processing_fee_bps', 'payout_fee_bps', 'tax_fee_bps') then
     if jsonb_typeof(p_value) <> 'number' or v_text !~ '^\d+$' or v_text::integer > 2000 then
       raise exception '% must be a whole number of basis points from 0 to 2000 (20%%)', p_key using errcode = '22023';
     end if;
-  elsif p_key in ('processing_fee_fixed_cents', 'payout_fee_fixed_cents') then
+  elsif p_key in ('processing_fee_fixed_cents', 'payout_fee_fixed_cents', 'tax_fee_min_cents') then
     if jsonb_typeof(p_value) <> 'number' or v_text !~ '^\d+$' or v_text::integer > 500 then
       raise exception '% must be a whole number of cents from 0 to 500', p_key using errcode = '22023';
     end if;
@@ -383,6 +414,7 @@ end;
 $$;
 
 -- One row per priced order in the period, newest first.
+drop function if exists admin.fee_ledger(timestamptz, timestamptz, integer);
 create or replace function admin.fee_ledger(
   p_from timestamptz default now() - interval '30 days',
   p_to timestamptz default now(),
@@ -406,6 +438,7 @@ returns table (
   stripe_fee_cents integer,
   processing_fee_estimate_cents integer,
   payout_fee_estimate_cents integer,
+  tax_fee_estimate_cents integer,
   platform_net_cents integer
 )
 language plpgsql
@@ -421,10 +454,11 @@ begin
            t.buyer_total_cents, t.buyer_fee_cents, t.platform_fee_cents,
            t.platform_fee_payer, t.processing_fee_payer,
            t.seller_amount_cents, t.application_fee_cents, t.stripe_fee_cents,
-           t.processing_fee_estimate_cents, t.payout_fee_estimate_cents,
+           t.processing_fee_estimate_cents, t.payout_fee_estimate_cents, t.tax_fee_estimate_cents,
            t.application_fee_cents - coalesce(t.tax_amount_cents, 0)
              - coalesce(t.stripe_fee_cents, t.processing_fee_estimate_cents, 0)
              - coalesce(t.payout_fee_estimate_cents, 0)
+             - coalesce(t.tax_fee_estimate_cents, 0)
       from public.transactions t
      where t.paid_at >= p_from and t.paid_at < p_to
      order by t.paid_at desc
@@ -434,6 +468,7 @@ $$;
 
 -- Paid orders in the period grouped by the fee option they were priced with, so the founders
 -- can compare options. Uses Stripe's actual fee where the webhook recorded it, else the estimate.
+drop function if exists admin.fee_summary(timestamptz, timestamptz);
 create or replace function admin.fee_summary(
   p_from timestamptz default now() - interval '30 days',
   p_to timestamptz default now()
@@ -450,6 +485,7 @@ returns table (
   platform_fees_cents bigint,
   stripe_fees_cents bigint,
   payout_fees_estimate_cents bigint,
+  tax_fees_estimate_cents bigint,
   platform_net_cents bigint,
   avg_net_per_order_cents numeric
 )
@@ -465,7 +501,8 @@ begin
       select t.*,
              t.application_fee_cents - coalesce(t.tax_amount_cents, 0)
                - coalesce(t.stripe_fee_cents, t.processing_fee_estimate_cents, 0)
-               - coalesce(t.payout_fee_estimate_cents, 0) as net
+               - coalesce(t.payout_fee_estimate_cents, 0)
+               - coalesce(t.tax_fee_estimate_cents, 0) as net
         from public.transactions t
        where t.paid_at >= p_from and t.paid_at < p_to
          and t.priced_at is not null
@@ -480,6 +517,7 @@ begin
            coalesce(sum(p.platform_fee_cents), 0)::bigint,
            coalesce(sum(coalesce(p.stripe_fee_cents, p.processing_fee_estimate_cents)), 0)::bigint,
            coalesce(sum(p.payout_fee_estimate_cents), 0)::bigint,
+           coalesce(sum(p.tax_fee_estimate_cents), 0)::bigint,
            coalesce(sum(p.net), 0)::bigint,
            round(avg(p.net), 1)
       from paid p

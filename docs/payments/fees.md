@@ -16,6 +16,11 @@ Migration: `supabase/migrations/20261221000000_its150_platform_fee_ledger.sql`. 
 | `processing_fee_fixed_cents` | `30`         | Stripe card processing, fixed part.                                                                                                                                |
 | `payout_fee_bps`             | `25`         | Stripe Connect payout, percent part.                                                                                                                               |
 | `payout_fee_fixed_cents`     | `25`         | Stripe Connect payout, fixed part.                                                                                                                                 |
+| `collect_tax`                | `true`       | Collect sales tax at checkout with Stripe Tax (ITS-148). Decided: yes at beta.                                                                                     |
+| `tax_fee_bps`                | `50`         | Stripe Tax fee, percent part (0.5%), charged only when tax is collected.                                                                                           |
+| `tax_fee_min_cents`          | `50`         | Stripe Tax fee, minimum per order.                                                                                                                                 |
+
+Stripe Tax's fee is estimated on the item and tax and counted with Stripe's other costs, so whoever covers processing covers it too.
 
 The defaults are today's model: the seller pays the 1.5% and the platform absorbs Stripe's costs. A setting with an unknown value falls back to its default instead of failing a checkout.
 
@@ -32,7 +37,7 @@ Tax goes to the platform, not the seller, because the platform collects and remi
 
 When the buyer covers processing, the charge is grossed up. Stripe takes its percentage of the whole charge, including the service fee, so the charge is the smallest amount that still covers the processing and payout costs after Stripe's cut.
 
-A $100 item, no shipping or tax:
+A $100 item, no shipping or tax, before the Stripe Tax fee (which takes another $0.50 from whoever covers processing):
 
 | Option                       | Buyer pays | Seller gets | Platform nets (est.) |
 | ---------------------------- | ---------- | ----------- | -------------------- |
@@ -50,7 +55,7 @@ A $100 item, no shipping or tax:
 
 ## Ledger columns on `transactions`
 
-`item_amount_cents`, `shipping_amount_cents`, `tax_amount_cents`, `platform_fee_cents`, `platform_fee_base_cents`, `platform_fee_payer`, `processing_fee_payer`, `buyer_fee_cents`, `buyer_total_cents`, `application_fee_cents`, `processing_fee_estimate_cents`, `payout_fee_estimate_cents`, `seller_amount_cents`, `pricing` (the whole quote) and `priced_at`.
+`item_amount_cents`, `shipping_amount_cents`, `tax_amount_cents`, `platform_fee_cents`, `platform_fee_base_cents`, `platform_fee_payer`, `processing_fee_payer`, `buyer_fee_cents`, `buyer_total_cents`, `application_fee_cents`, `processing_fee_estimate_cents`, `payout_fee_estimate_cents`, `tax_fee_estimate_cents`, `seller_amount_cents`, `pricing` (the whole quote) and `priced_at`.
 
 `stripe_fee_cents` is Stripe's **actual** processing fee, read from the charge's balance transaction by the payment webhook (ITS-148). Reports use it when it's set, and fall back to the estimate when it isn't.
 

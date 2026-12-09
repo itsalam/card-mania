@@ -7,7 +7,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(30);
+select plan(33);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, is_sso_user, is_anonymous, created_at, updated_at)
 values
@@ -47,6 +47,8 @@ create function pg_temp.set(p_key text, p_value jsonb) returns void language sql
 $$;
 
 -- ── Defaults: seller pays 1.5%, platform absorbs Stripe ───────────────────────────────────
+-- The cost table predates Stripe Tax, so compare without it first; it's checked further down.
+select pg_temp.set('collect_tax', 'false');
 select is(pg_temp.q(10000, 0, 0, 'buyer_total_cents'), 10000, 'default: buyer pays the item price');
 select is(pg_temp.q(10000, 0, 0, 'seller_amount_cents'), 9850, 'default: seller gets the price minus 1.5%');
 select is(pg_temp.q(10000, 0, 0, 'processing_fee_estimate_cents'), 320, 'default: card processing 2.9% + 30¢');
@@ -84,6 +86,15 @@ select is(pg_temp.q(10000, 0, 1300, 'seller_amount_cents'), 9850, 'tax: not paid
 select is(pg_temp.q(10000, 0, 1300, 'application_fee_cents'), 1450, 'tax: kept with the platform fee as the application fee');
 
 -- ── Input checks and access ───────────────────────────────────────────────────────────────
+-- ── Stripe Tax fee ────────────────────────────────────────────────────────────────────────
+select pg_temp.set('collect_tax', 'true');
+select is(pg_temp.q(2000, 0, 260, 'tax_fee_estimate_cents'), 50, 'tax fee: 50¢ minimum on a small order');
+select is(pg_temp.q(30000, 0, 0, 'tax_fee_estimate_cents'), 150, 'tax fee: 0.5% on a larger order');
+select pg_temp.set('processing_fee_payer', '"seller"');
+select is(pg_temp.q(10000, 0, 0, 'platform_net_estimate_cents'), 150, 'tax fee: covered by whoever covers processing');
+select pg_temp.set('processing_fee_payer', '"platform"');
+select pg_temp.set('collect_tax', 'false');
+
 select throws_ok($$ select public.quote_order_pricing(0) $$, '22023', null, 'item must be positive');
 select pg_temp.set('processing_fee_payer', '"nobody"');
 select is(pg_temp.q(10000, 0, 0, 'platform_net_estimate_cents'), -220, 'unknown setting value falls back to the default');
@@ -122,7 +133,7 @@ select throws_ok($$ select public._price_transaction('15000000-0000-0000-0000-00
 select pg_temp.act_as('15000000-0000-0000-0000-0000000000c2');
 select throws_ok($$ select admin.set_pricing_setting('processing_fee_payer', '"buyer"', 'try') $$,
                  '42501', null, 'ops can''t change pricing');
-select is((select count(*)::integer from admin.pricing_settings()), 8, 'any admin can read the pricing settings');
+select is((select count(*)::integer from admin.pricing_settings()), 11, 'any admin can read the pricing settings');
 
 select pg_temp.act_as('15000000-0000-0000-0000-0000000000c1');
 select throws_ok($$ select admin.set_pricing_setting('processing_fee_payer', '"everyone"', 'try') $$,
