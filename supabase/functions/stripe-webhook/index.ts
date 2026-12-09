@@ -1,4 +1,4 @@
-// Stripe webhook receiver (ITS-149; ITS-148/152 add payment and dispute handling).
+// Stripe webhook receiver (ITS-149 accounts and payouts; ITS-148 payments).
 //
 // One URL for both the platform endpoint and the Connect endpoint ("events on connected
 // accounts"): payout and account events come from sellers' accounts, charge/transfer/dispute
@@ -18,7 +18,7 @@ import {
 } from '@stripe'
 import { json } from '@utils'
 import { createClient } from 'npm:@supabase/supabase-js'
-import { Deps, handleEvent, StripeEvent } from './handle.ts'
+import { Deps, handleEvent, PaidOutcome, StripeEvent } from './handle.ts'
 import { reportError, withSentry } from '@sentry-report'
 
 const admin = createClient(
@@ -74,6 +74,74 @@ const deps: Deps = {
       .update({ payout_status: status })
       .eq('stripe_payout_id', payoutId)
     if (error) throw error
+  },
+
+  async fetchPaymentIntent(id) {
+    const pi = await stripeFromEnv().v1<{
+      id: string
+      status: string
+      amount: number
+      metadata: Record<string, string>
+      latest_charge?: { balance_transaction?: { fee?: number } | null } | null
+    }>('GET', `payment_intents/${id}`, { expand: ['latest_charge.balance_transaction'] })
+    return {
+      id: pi.id,
+      status: pi.status,
+      amount: pi.amount,
+      metadata: pi.metadata ?? {},
+      // Destination charges: Stripe's fee comes out of the platform balance.
+      stripe_fee_cents: pi.latest_charge?.balance_transaction?.fee ?? null,
+    }
+  },
+
+  async markPaid(paymentIntentId, transactionId, amountCents, stripeFeeCents) {
+    const { data, error } = await admin.rpc('_mark_transaction_paid', {
+      p_payment_intent_id: paymentIntentId,
+      p_transaction_id: transactionId,
+      p_amount_cents: amountCents,
+      p_stripe_fee_cents: stripeFeeCents,
+    })
+    if (error) throw error
+    return data as PaidOutcome
+  },
+
+  async recordTax(transactionId, calculationId) {
+    const { data } = await admin
+      .from('transactions')
+      .select('stripe_tax_transaction_id')
+      .eq('id', transactionId)
+      .maybeSingle()
+    if (data?.stripe_tax_transaction_id) return
+    const tax = await stripeFromEnv().v1<{ id: string }>(
+      'POST',
+      'tax/transactions/create_from_calculation',
+      { calculation: calculationId, reference: transactionId },
+      { idempotencyKey: `tax-${transactionId}` }
+    )
+    const { error } = await admin
+      .from('transactions')
+      .update({ stripe_tax_transaction_id: tax.id })
+      .eq('id', transactionId)
+    if (error) throw error
+  },
+
+  async refund(paymentIntentId, reason) {
+    await stripeFromEnv().v1(
+      'POST',
+      'refunds',
+      {
+        payment_intent: paymentIntentId,
+        reverse_transfer: true,
+        refund_application_fee: true,
+        metadata: { reason },
+      },
+      { idempotencyKey: `refund-${paymentIntentId}` }
+    )
+  },
+
+  async alert(message, extra) {
+    console.error('stripe-webhook:', message, extra)
+    await reportError(new Error(message), { fn: 'stripe-webhook', extra })
   },
 }
 

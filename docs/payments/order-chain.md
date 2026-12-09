@@ -56,7 +56,7 @@ Migration: `20261206000000_its223_auto_confirm_payout_release.sql`. Tests: `supa
   | `error` (Stripe or database)                  | 15 minutes, doubling each try, up to 24 hours |
 
 - **Where to look when payouts stall:** `payout_release_attempts`, or `admin.payout_releases_pending()` in Retool. `cron.job_run_details` reports `succeeded` even when the HTTP call fails.
-- **Before ITS-148:** every order has `payout_status = 'none'`, so nothing is released yet.
+- **Payments (ITS-148):** a paid order has `payout_status = 'held'` (see [checkout.md](./checkout.md)). Orders from before payments, or accepted while `require_payment` is off, stay `none`, so nothing is released for them.
 
 ## Notifications (ITS-224)
 

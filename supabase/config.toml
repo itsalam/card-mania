@@ -533,6 +533,12 @@ enabled = true
 verify_jwt = true
 entrypoint = "./functions/stripe-connect/index.ts"
 
+# ITS-148: checkout for an unpaid order (user JWT): Stripe Tax, pricing, PaymentIntent.
+[functions.checkout]
+enabled = true
+verify_jwt = true
+entrypoint = "./functions/checkout/index.ts"
+
 # ITS-149: Stripe webhooks. Stripe signs requests (no JWT); verified with the signing secrets.
 [functions.stripe-webhook]
 enabled = true
