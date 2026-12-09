@@ -47,7 +47,14 @@ function MapEmbed({ selected }: { selected: CitySuggestion }) {
   } as any)
 }
 
-const LocationPicker = ({ children }: { children?: ReactNode }) => {
+const LocationPicker = ({
+  children,
+  renderTrigger,
+}: {
+  children?: ReactNode
+  /** Draws the trigger in place of the default row (Settings uses its own row). */
+  renderTrigger?: (open: () => void, cityLabel?: string) => ReactNode
+}) => {
   const setting = useSetting('location')
   const queryClient = useQueryClient()
   const toast = useToast()
@@ -113,33 +120,37 @@ const LocationPicker = ({ children }: { children?: ReactNode }) => {
   return (
     <View>
       {/* ── Trigger row ─────────────────────────────────────────────────── */}
-      <Pressable
-        onPress={expanded ? handleClose : handleOpen}
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          paddingVertical: 10,
-          paddingHorizontal: 4,
-        }}
-      >
-        {children}
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          {cityLabel && !expanded && (
-            <Text style={{ fontSize: 15, color: Colors.$textNeutral }}>{cityLabel}</Text>
-          )}
-          <ChevronRight
-            size={18}
-            color={expanded ? Colors.$backgroundPrimaryHeavy : Colors.$iconDefault}
-            style={
-              {
-                transform: [{ rotate: expanded ? '90deg' : '0deg' }],
-                transition: 'transform 0.25s ease',
-              } as any
-            }
-          />
-        </View>
-      </Pressable>
+      {renderTrigger ? (
+        renderTrigger(expanded ? handleClose : handleOpen, cityLabel)
+      ) : (
+        <Pressable
+          onPress={expanded ? handleClose : handleOpen}
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            paddingVertical: 10,
+            paddingHorizontal: 4,
+          }}
+        >
+          {children}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            {cityLabel && !expanded && (
+              <Text style={{ fontSize: 15, color: Colors.$textNeutral }}>{cityLabel}</Text>
+            )}
+            <ChevronRight
+              size={18}
+              color={expanded ? Colors.$backgroundPrimaryHeavy : Colors.$iconDefault}
+              style={
+                {
+                  transform: [{ rotate: expanded ? '90deg' : '0deg' }],
+                  transition: 'transform 0.25s ease',
+                } as any
+              }
+            />
+          </View>
+        </Pressable>
+      )}
 
       {/* ── Accordion expansion panel ────────────────────────────────────── */}
       <View

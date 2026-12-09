@@ -36,7 +36,14 @@ function haversineDistance(lat1: number, lon1: number, lat2: number, lon2: numbe
   return 2 * R * Math.asin(Math.sqrt(a))
 }
 
-const LocationPicker = ({ children }: { children?: ReactNode }) => {
+const LocationPicker = ({
+  children,
+  renderTrigger,
+}: {
+  children?: ReactNode
+  /** Draws the trigger in place of the default row (Settings uses its own row). */
+  renderTrigger?: (open: () => void, cityLabel?: string) => ReactNode
+}) => {
   const setting = useSetting('location')
   const queryClient = useQueryClient()
   const mapRef = useRef<MapView>(null)
@@ -119,26 +126,30 @@ const LocationPicker = ({ children }: { children?: ReactNode }) => {
   return (
     <>
       {/* ── Trigger row ── */}
-      <TouchableOpacity
-        onPress={() => setShowModal(true)}
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          paddingVertical: 10,
-          paddingHorizontal: 4,
-        }}
-      >
-        {children}
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          {cityLabel && (
-            <Text variant="large" style={{ color: Colors.$textDefault }}>
-              {cityLabel}
-            </Text>
-          )}
-          <ChevronRight size={18} color={Colors.$iconDefault} />
-        </View>
-      </TouchableOpacity>
+      {renderTrigger ? (
+        renderTrigger(() => setShowModal(true), cityLabel)
+      ) : (
+        <TouchableOpacity
+          onPress={() => setShowModal(true)}
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            paddingVertical: 10,
+            paddingHorizontal: 4,
+          }}
+        >
+          {children}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            {cityLabel && (
+              <Text variant="large" style={{ color: Colors.$textDefault }}>
+                {cityLabel}
+              </Text>
+            )}
+            <ChevronRight size={18} color={Colors.$iconDefault} />
+          </View>
+        </TouchableOpacity>
+      )}
 
       <Modal
         visible={showModal}
