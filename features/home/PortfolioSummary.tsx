@@ -3,6 +3,7 @@ import { bucketChange, countChange, rangeStartMs } from '@/client/collections/va
 import { TIME_PERIODS_DURATION } from '@/components/graphs/constants'
 import { useTimeRange } from '@/components/graphs/hooks/useDateRange'
 import { DateRangeProvider } from '@/components/graphs/PriceGraph'
+import { STAT_CARD_STYLE } from '@/components/ui/stat-card'
 import { Text } from '@/components/ui/text/base-text'
 import { formatCompactPrice } from '@/components/utils'
 import { OnboardingTarget } from '@/features/onboarding/OnboardingTarget'
@@ -45,16 +46,8 @@ function deltaColor(n: number | null | undefined) {
   return n > 0 ? Colors.$textSuccess : Colors.$textDanger
 }
 
-// The Collection tab's value card (HOME_CARD_STYLE in CollectionPageLayout): translucent
-// elevated fill and a hairline edge. Not the shared STAT_CARD_STYLE tile (components/ui/stat-card),
-// which the profile's stats use.
-const SUMMARY_CARD_STYLE: ViewStyle = {
-  padding: 12,
-  borderRadius: 16,
-  borderWidth: 1,
-  borderColor: Colors.rgba(Colors.$outlineNeutral, 0.4),
-  backgroundColor: Colors.rgba(Colors.$backgroundElevated, 0.6),
-}
+// The shared stat tile (the Collection tab's value-card look), with room inside.
+const SUMMARY_CARD_STYLE: ViewStyle = { ...STAT_CARD_STYLE, padding: 12 }
 
 /** Label, value, then a delta line over the chosen range, as on the Collection tab's card. */
 function SummaryStatCard({
