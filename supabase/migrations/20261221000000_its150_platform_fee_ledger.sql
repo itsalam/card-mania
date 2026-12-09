@@ -303,7 +303,9 @@ begin
     raise exception 'order is already paid; its price is final' using errcode = '22023';
   end if;
 
-  select round(o.total_amount * 100)::integer into v_item
+  -- offers.total_amount is numeric(10,2) but holds cents: the app writes asking_price_cents
+  -- straight into it and formatPrice() divides by 100 (a $45 card is 4500.00).
+  select round(o.total_amount)::integer into v_item
     from public.offers o where o.id = v_txn.offer_id;
 
   v_quote := public.quote_order_pricing(v_item, p_shipping_cents, p_tax_cents);
