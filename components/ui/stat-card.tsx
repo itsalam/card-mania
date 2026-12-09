@@ -3,8 +3,9 @@ import { ReactNode } from 'react'
 import { StyleProp, TouchableOpacity, View, ViewStyle } from 'react-native'
 import { Colors } from 'react-native-ui-lib'
 
-// The stat tile from the home page's portfolio summary: an elevated fill with a hairline edge,
-// so each stat reads as its own tile. Shared with the profile's follower/rating stats (ITS-230).
+// A stat tile: an elevated fill with a hairline edge, so each stat reads as its own tile. Used by
+// the profile's follower/rating stats (ITS-230). (The home summary's cards moved to the
+// Collection tab's value-card style in ITS-231.)
 export const STAT_CARD_STYLE: ViewStyle = {
   backgroundColor: Colors.$backgroundElevated,
   borderRadius: 12,
