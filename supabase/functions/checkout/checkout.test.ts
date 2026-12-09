@@ -1,6 +1,7 @@
 import { assertEquals } from 'jsr:@std/assert@1'
 import {
   checkOrder,
+  customerSessionParams,
   intentAction,
   OrderRow,
   paymentIntentParams,
@@ -132,4 +133,18 @@ Deno.test('intentAction: create, reuse, update or already paid', () => {
   assertEquals(intentAction(intent, pricing), 'reuse')
   assertEquals(intentAction({ ...intent, amount: 4500 }, pricing), 'update')
   assertEquals(intentAction({ ...intent, status: 'succeeded' }, pricing), 'paid')
+})
+
+Deno.test('customerSessionParams: save, show and remove cards on both payment forms', () => {
+  const p = customerSessionParams('cus_1')
+  assertEquals(p.customer, 'cus_1')
+  for (const c of [p.components.payment_element, p.components.mobile_payment_element]) {
+    assertEquals(c.enabled, true)
+    assertEquals(c.features.payment_method_save, 'enabled')
+    assertEquals(c.features.payment_method_redisplay, 'enabled')
+    assertEquals(c.features.payment_method_remove, 'enabled')
+    // Only cards the buyer chose to save come back.
+    assertEquals(c.features.payment_method_allow_redisplay_filters, ['always'])
+  }
+  assertEquals(p.components.payment_element.features.payment_method_save_usage, 'on_session')
 })

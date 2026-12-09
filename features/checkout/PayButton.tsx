@@ -12,7 +12,14 @@ import { MERCHANT_NAME, PayButtonProps, STRIPE_PUBLISHABLE_KEY } from './config'
 /** The Pay button lives in the pinned footer; the Payment Sheet opens over the screen. */
 export const PAY_IN_BODY = false
 
-export function PayButton({ clientSecret, label, disabled, onPaid, onError }: PayButtonProps) {
+export function PayButton({
+  clientSecret,
+  customer,
+  label,
+  disabled,
+  onPaid,
+  onError,
+}: PayButtonProps) {
   const { initPaymentSheet, presentPaymentSheet } = useStripe()
   const [busy, setBusy] = useState(false)
 
@@ -30,6 +37,10 @@ export function PayButton({ clientSecret, label, disabled, onPaid, onError }: Pa
         returnURL: 'cardmania://stripe-redirect',
         defaultBillingDetails: { address: { country: 'CA' } },
         style: 'automatic',
+        // Saved cards, and the "Save payment details" box (ITS-148 part 3).
+        ...(customer
+          ? { customerId: customer.id, customerSessionClientSecret: customer.sessionClientSecret }
+          : {}),
       })
       if (init.error) {
         onError(init.error.message)

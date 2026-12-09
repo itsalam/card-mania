@@ -9,6 +9,8 @@ export const MERCHANT_NAME = 'ShadowBx'
 export type PayButtonProps = {
   /** The order's PaymentIntent, from the checkout function. Null until it's priced. */
   clientSecret: string | null
+  /** The buyer's Stripe Customer and a CustomerSession: saved cards and "Save payment details". */
+  customer?: { id: string; sessionClientSecret: string } | null
   /** e.g. "Pay $50.85". */
   label: string
   disabled?: boolean
