@@ -31,6 +31,8 @@ describe('getTransactionActions', () => {
     ['completed', false, true, true, null],
     ['disputed', true, true, true, null],
     ['disputed', false, true, true, null],
+    ['canceled', true, true, true, null],
+    ['canceled', false, true, true, null],
   ]
 
   it.each(cases)(
@@ -41,4 +43,11 @@ describe('getTransactionActions', () => {
       )
     }
   )
+
+  // ITS-148: nothing to do on an order the buyer hasn't paid for.
+  it.each([true, false])('unpaid pending order, seller=%s: no actions', (isSeller) => {
+    expect(
+      getTransactionActions({ isSeller, status: 'pending', disputesEnabled: true, unpaid: true })
+    ).toBeNull()
+  })
 })

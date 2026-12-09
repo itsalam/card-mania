@@ -123,6 +123,11 @@ export default Sentry.wrap(function RootLayout() {
             contentStyle: { backgroundColor: 'transparent' },
           }}
         />
+        {/* ITS-148: a full screen, not a sheet; Stripe's Payment Sheet opens over it. */}
+        <Stack.Screen
+          name="checkout/[offerId]"
+          options={{ presentation: 'card', animation: 'default' }}
+        />
         <Stack.Screen name="+not-found" />
       </Stack>
       <PushResponseObserver />

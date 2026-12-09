@@ -23,6 +23,8 @@ import { Colors } from 'react-native-ui-lib'
 // stepper, https://mobbin.com/screens/8daf3647-e09c-421f-9a8b-0695d61c243c
 
 export function TransactionStatusTimeline({ transaction }: { transaction: Transaction }) {
+  // ITS-148: a canceled order never started; PaymentNotice explains it.
+  if (transaction.status === 'canceled') return null
   if (transaction.status === 'disputed') {
     return (
       <View style={timelineStyles.disputedBanner}>
@@ -239,6 +241,7 @@ export function TransactionActionButtons({
   isPending,
   showDispute = false,
   hasTracking = false,
+  unpaid = false,
   onMarkShipped,
   onMarkDelivered,
   onConfirmReceipt,
@@ -249,6 +252,8 @@ export function TransactionActionButtons({
   isPending: boolean
   showDispute?: boolean
   hasTracking?: boolean
+  /** ITS-148: waiting for the buyer's payment (no actions until then). */
+  unpaid?: boolean
   onMarkShipped: () => void
   onMarkDelivered?: () => void
   onConfirmReceipt: () => void
@@ -259,6 +264,7 @@ export function TransactionActionButtons({
     status,
     disputesEnabled: showDispute,
     hasTracking,
+    unpaid,
   })
   if (!actions) return null
   const markDelivered = actions.markDelivered && onMarkDelivered
@@ -442,6 +448,7 @@ export const ORDER_STATUS_CAPTION: Record<TransactionStatus, string> = {
   delivered: 'Delivered',
   completed: 'Completed',
   disputed: 'Disputed',
+  canceled: 'Canceled',
 }
 
 const STATUS_LABEL: Record<TransactionStatus, string> = {
@@ -450,6 +457,7 @@ const STATUS_LABEL: Record<TransactionStatus, string> = {
   delivered: 'Delivered',
   completed: 'Completed',
   disputed: 'Disputed',
+  canceled: 'Canceled',
 }
 
 const STATUS_COLOR: Record<TransactionStatus, string> = {
@@ -458,6 +466,7 @@ const STATUS_COLOR: Record<TransactionStatus, string> = {
   delivered: Colors.$backgroundPrimaryHeavy,
   completed: Colors.$backgroundSuccessHeavy,
   disputed: Colors.$textDanger,
+  canceled: Colors.$textNeutral,
 }
 
 export function TransactionListCard({
@@ -479,8 +488,12 @@ export function TransactionListCard({
   // Open orders complete on their own at auto_confirm_at (ITS-223).
   const open = transaction.status === 'shipped' || transaction.status === 'delivered'
   const completesOn = open ? shortDate(transaction.auto_confirm_at) : null
-  const statusColor =
-    STATUS_COLOR[transaction.status as TransactionStatus] ?? Colors.$backgroundNeutralMedium
+  // ITS-148: an order still waiting for the buyer's payment.
+  const unpaid =
+    transaction.status === 'pending' && transaction.payment_status === 'awaiting_payment'
+  const statusColor = unpaid
+    ? Colors.$outlineWarning
+    : (STATUS_COLOR[transaction.status as TransactionStatus] ?? Colors.$backgroundNeutralMedium)
 
   return (
     <TouchableOpacity onPress={onPress} activeOpacity={0.75} style={listCardStyles.container}>
@@ -490,7 +503,9 @@ export function TransactionListCard({
           <View style={listCardStyles.statusRow}>
             <View style={[listCardStyles.statusDot, { backgroundColor: statusColor }]} />
             <Text variant="small" style={[listCardStyles.statusLabel, { color: statusColor }]}>
-              {STATUS_LABEL[transaction.status as TransactionStatus] ?? transaction.status}
+              {unpaid
+                ? 'Awaiting payment'
+                : (STATUS_LABEL[transaction.status as TransactionStatus] ?? transaction.status)}
             </Text>
             <Text variant="muted" style={listCardStyles.role}>
               {isSeller ? '· Selling' : '· Buying'}

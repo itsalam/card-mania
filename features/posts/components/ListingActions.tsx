@@ -7,19 +7,22 @@
 // - TikTok Shop bid sheet: the item on top, one large amount field, one primary button:
 //   https://mobbin.com/screens/fd5ba40b-e365-43b2-b54e-1ff5a61acc8b
 //
-// Buy Now puts the card in the deal at the asking price and opens it for review. Until the
-// payment step (ITS-148) exists, sending that deal is how a buyer buys at the asking price.
-// Make Offer and Trade send an offer straight from the sheet.
-import { availableQuantity } from '@/client/collections/listing'
-import { CollectionItem } from '@/client/collections/types'
+// Buy Now (ITS-148) buys the card at the asking price: it creates the order, holds the card and
+// opens checkout. It shows only when the seller can take payments (their Stripe payouts are set
+// up); otherwise buyers make an offer. Make Offer and Trade send an offer straight from the sheet.
+import {
+  CHECKOUT_ERROR_COPY,
+  CheckoutError,
+  useBuyNow,
+  useSellerPayoutsReady,
+} from '@/client/checkout'
 import { canBuyFromPost, Post } from '@/client/posts'
 import { Text } from '@/components/ui/text/base-text'
-import { useAddToCart, useCartItems, useClearCart, useOpenCart } from '@/features/cart/hooks'
-import { getSupabase } from '@/lib/store/client'
 import { reportError } from '@/lib/utils/report-error'
 import { ArrowLeftRight, HandCoins, LucideIcon, ShoppingBag } from 'lucide-react-native'
+import { useRouter } from 'expo-router'
 import { useState } from 'react'
-import { ActivityIndicator, Alert, Platform, TouchableOpacity, View } from 'react-native'
+import { ActivityIndicator, TouchableOpacity, View } from 'react-native'
 import { Colors } from 'react-native-ui-lib'
 import { useToast } from '@/components/Toast'
 import { OfferSheet, OfferSheetMode } from './OfferSheet'
@@ -34,9 +37,13 @@ export function ListingActions({
   onSignInRequired?: () => void
 }) {
   const [sheet, setSheet] = useState<OfferSheetMode | null>(null)
-  const buyNow = useBuyNow(post)
-  if (!post.card || !canBuyFromPost(post, viewerId)) return null
+  const buyNow = useBuyNowFromPost(post)
+  const buyable = Boolean(post.card && canBuyFromPost(post, viewerId))
+  // Signed-out viewers see Buy Now and are asked to sign in; the check needs a session.
+  const { data: payoutsReady } = useSellerPayoutsReady(post.user_id, buyable && Boolean(viewerId))
+  if (!post.card || !buyable) return null
   const price = post.card.asking_price_cents
+  const showBuyNow = Boolean(price) && (!viewerId || payoutsReady === true)
 
   const open = (mode: OfferSheetMode) => (viewerId ? setSheet(mode) : onSignInRequired?.())
 
@@ -44,7 +51,7 @@ export function ListingActions({
   return (
     <View>
       <View style={{ flexDirection: 'row', gap: 8 }}>
-        {price ? (
+        {showBuyNow ? (
           <ActionPill
             icon={ShoppingBag}
             label="Buy Now"
@@ -111,72 +118,32 @@ function ActionPill({
   )
 }
 
-/** Puts the listing in the deal at the asking price, then opens the deal. */
-function useBuyNow(post: Post) {
-  const addToCart = useAddToCart()
-  const cartItems = useCartItems()
-  const clearCart = useClearCart()
-  const openCart = useOpenCart()
+/** Buys the card at the asking price (ITS-148): creates the order, holds the card, opens checkout. */
+function useBuyNowFromPost(post: Post) {
+  const router = useRouter()
   const { showToast } = useToast()
-  const [pending, setPending] = useState(false)
+  const buyNow = useBuyNow()
 
-  const run = async () => {
+  const run = () => {
     const card = post.card
-    if (!card?.listing_item_id || !card.asking_price_cents || pending) return
-    setPending(true)
-    try {
-      const { data, error } = await getSupabase()
-        .from('collection_items')
-        .select('*')
-        .eq('id', card.listing_item_id)
-        .maybeSingle()
-      if (error) throw error
-      if (!data) throw new Error('Listing not found')
-      const item = data as unknown as CollectionItem
-      const available = availableQuantity(item)
-      if (!available) {
-        showToast({ title: 'Sold out', message: 'This card is no longer available.' })
-        return
+    if (!card?.listing_item_id || !card.asking_price_cents || buyNow.isPending) return
+    buyNow.mutate(
+      {
+        listingItemId: card.listing_item_id,
+        snapshot: { title: card.name, set_name: card.set_name, card_id: card.card_id },
+      },
+      {
+        onSuccess: ({ offerId }) => router.push(`/checkout/${offerId}`),
+        onError: (error) => {
+          const code = error instanceof CheckoutError ? error.code : 'UNKNOWN'
+          if (code === 'UNKNOWN') {
+            reportError({ context: 'ListingActions.buyNow', error, metadata: { postId: post.id } })
+          }
+          showToast(CHECKOUT_ERROR_COPY[code])
+        },
       }
-      const add = () => {
-        addToCart({
-          data: { ...item, name: card.name, set_name: card.set_name },
-          cart: {
-            price: card.asking_price_cents!,
-            originalPrice: card.asking_price_cents!,
-            quantity: 1,
-            maxQuantity: available,
-          },
-        })
-        openCart()
-      }
-      // A deal is with one seller (same rule as the storefront).
-      const otherSeller = cartItems.find((i) => i.data.user_id && i.data.user_id !== post.user_id)
-      if (!otherSeller) return add()
-      const replace = () => {
-        clearCart()
-        add()
-      }
-      if (Platform.OS === 'web') {
-        if (window.confirm('Your deal has cards from another seller. Clear it and add this card?'))
-          replace()
-        return
-      }
-      Alert.alert(
-        'Replace your deal?',
-        'Your deal has cards from another seller. Clear it and add this card?',
-        [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Clear & Add', style: 'destructive', onPress: replace },
-        ]
-      )
-    } catch (error) {
-      reportError({ context: 'ListingActions.buyNow', error, metadata: { postId: post.id } })
-      showToast({ title: "Couldn't open this listing", message: 'Please try again.' })
-    } finally {
-      setPending(false)
-    }
+    )
   }
 
-  return { run, pending }
+  return { run, pending: buyNow.isPending }
 }

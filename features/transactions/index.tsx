@@ -31,7 +31,7 @@ import {
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { BorderRadiuses, Colors, TouchableOpacity } from 'react-native-ui-lib'
-import { TransactionStatus } from '@/client/offers/types'
+import { PaymentNotice } from '@/features/checkout/PaymentNotice'
 import { ChatInputBar, TransactionChatSection } from './chat'
 import { AutoConfirmNotice, ShipmentDetails, ShipSheet } from './shipment'
 import { TransactionReviewSection } from './review'
@@ -121,6 +121,14 @@ export function TransactionScreen({ offerId }: { offerId: string }) {
               contentContainerStyle={styles.content}
               refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
             >
+              {/* ITS-148: pay now / waiting for payment / canceled. */}
+              <PaymentNotice
+                transaction={data}
+                offerId={offerId}
+                isBuyer={!isSeller}
+                totalCents={Math.round(offer.total_amount)}
+              />
+
               {/* Parties */}
               <CollapsibleSection title="Parties">
                 <TransactionParties
@@ -204,6 +212,7 @@ export function TransactionScreen({ offerId }: { offerId: string }) {
                 isPending={isPending}
                 showDispute={FEATURES.disputes}
                 hasTracking={Boolean(data.tracking_number)}
+                unpaid={data.payment_status === 'awaiting_payment'}
                 onMarkShipped={() => setShipSheetOpen(true)}
                 onMarkDelivered={() => handleUpdate('delivered', 'Marked as Delivered')}
                 onConfirmReceipt={() => handleUpdate('completed', 'Deal Complete!')}

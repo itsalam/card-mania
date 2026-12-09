@@ -47,6 +47,7 @@ export default function WebRootLayout() {
           <Stack.Screen name="cart" options={{ headerShown: false }} />
           <Stack.Screen name="transactions" options={{ headerShown: false }} />
           <Stack.Screen name="transactions/[offerId]" options={{ headerShown: false }} />
+          <Stack.Screen name="checkout/[offerId]" options={{ headerShown: false }} />
           <Stack.Screen name="settings" options={{ headerShown: false }} />
           <Stack.Screen name="+not-found" />
         </Stack>

@@ -15,6 +15,7 @@ import { AuthStatus, useUserStore } from '@/lib/store/useUserStore'
 import { Session } from '@supabase/supabase-js'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import Constants from 'expo-constants'
+import { StripeRoot } from '@/features/checkout/StripeRoot'
 import React, { useEffect, useRef } from 'react'
 import { InteractionManager, Platform } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
@@ -116,12 +117,15 @@ export default function Providers({ children }: { children: React.ReactNode }) {
             <StoreProvider>
               <GestureHandlerRootView>
                 <ToastProvider>
-                  <OnboardingProvider />
-                  <OfferRealtimeProvider />
-                  <PushRegistrationProvider />
-                  <SearchPrefetchProvider />
-                  <TabPrefetchProvider />
-                  {children}
+                  {/* ITS-148: the Payment Sheet on the checkout screen. */}
+                  <StripeRoot>
+                    <OnboardingProvider />
+                    <OfferRealtimeProvider />
+                    <PushRegistrationProvider />
+                    <SearchPrefetchProvider />
+                    <TabPrefetchProvider />
+                    {children}
+                  </StripeRoot>
                 </ToastProvider>
               </GestureHandlerRootView>
             </StoreProvider>

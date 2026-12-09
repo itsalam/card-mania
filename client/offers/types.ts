@@ -17,6 +17,8 @@ export const TransactionStatus = z.enum([
   'delivered',
   'completed',
   'disputed',
+  // ITS-148: an unpaid order that ran out of time or that the buyer canceled.
+  'canceled',
 ])
 export type TransactionStatus = z.infer<typeof TransactionStatus>
 
@@ -61,6 +63,8 @@ export const Offer = z.object({
   created_at: z.string(),
   updated_at: z.string(),
   expires_at: z.string(),
+  // ITS-148: 'buy_now' orders were bought at the asking price, with no accept step.
+  kind: z.enum(['offer', 'buy_now']).optional(),
   offer_items: z.array(OfferItem).optional(),
   offer_revisions: z.array(OfferRevision).optional(),
 })
@@ -81,6 +85,10 @@ export const Transaction = z.object({
   auto_confirm_at: z.string().nullable().optional(),
   // ITS-223: 'buyer' (confirmed receipt) or 'auto' (resolution window ended).
   completed_by: z.enum(['buyer', 'auto']).nullable().optional(),
+  // ITS-148: whether the order is waiting for the buyer to pay, and until when.
+  payment_status: z.enum(['not_required', 'awaiting_payment', 'paid', 'expired']).optional(),
+  payment_due_at: z.string().nullable().optional(),
+  paid_at: z.string().nullable().optional(),
   created_at: z.string(),
   updated_at: z.string(),
 })

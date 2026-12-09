@@ -11,6 +11,7 @@ import {
 } from '@/client/transactions/messages'
 import { useToast } from '@/components/Toast'
 import { HeaderTitle } from '@/components/ui/header-title'
+import { PaymentNotice } from '@/features/checkout/PaymentNotice'
 import { FEATURES } from '@/constants/features'
 import { AutoConfirmNotice, ShipDialog, ShipmentDetails } from '@/features/transactions/shipment'
 import { ShippingAddressSection } from '@/features/transactions/shipping-address'
@@ -162,6 +163,16 @@ export default function WebTransactionDetailPage() {
                 caption={ORDER_STATUS_CAPTION[transaction.status]}
               />
 
+              {/* ITS-148: pay now / waiting for payment / canceled. */}
+              <View style={{ marginHorizontal: -16, marginVertical: -12 }}>
+                <PaymentNotice
+                  transaction={transaction}
+                  offerId={transaction.offer_id}
+                  isBuyer={transaction.offer.buyer_id === userId}
+                  totalCents={Math.round(transaction.offer.total_amount)}
+                />
+              </View>
+
               {/* Status timeline, tracking and the auto-confirm date */}
               <SectionCard label="Status">
                 <TransactionStatusTimeline transaction={transaction} />
@@ -244,6 +255,7 @@ export default function WebTransactionDetailPage() {
                 isPending={updateStatus.isPending || confirmShipping.isPending}
                 showDispute={FEATURES.disputes}
                 hasTracking={Boolean(transaction.tracking_number)}
+                unpaid={transaction.payment_status === 'awaiting_payment'}
                 onMarkShipped={() => {
                   setShipError(null)
                   setShipDialogOpen(true)
