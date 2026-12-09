@@ -2,12 +2,13 @@
 --
 -- User U has 3 files under user-uploads/U/ (one an avatar, which doesn't count), user V has one,
 -- and a file of U's in another bucket doesn't count. Covers the usage sum, the default and per-person limit,
--- the storage insert policy at and under the limit (avatars exempt), and the admin RPCs.
+-- the storage insert policy at and under the limit (avatars exempt), the per-card limit, and the
+-- admin RPCs.
 
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(18);
+select plan(22);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, is_sso_user, is_anonymous, created_at, updated_at)
 values
@@ -43,8 +44,8 @@ select throws_ok($$ select * from public.my_upload_usage() $$, '42501', null, 's
 select pg_temp.act_as('10100000-0000-0000-0000-0000000000a1');
 select is(
   (select row(used_bytes, quota_bytes, file_count, warn_percent)::text from public.my_upload_usage()),
-  '(900000,1073741824,2,80)',
-  'usage sums only the caller''s own images/user-uploads folder, leaving out their avatar; default 1 GB limit and 80% warning'
+  '(900000,209715200,2,80)',
+  'usage sums only the caller''s own images/user-uploads folder, leaving out their avatar; default 200 MB limit and 80% warning'
 );
 select throws_ok($$ select * from public._upload_usage('10100000-0000-0000-0000-0000000000b1') $$,
   '42501', null, 'nobody can read another person''s usage directly');
@@ -71,6 +72,30 @@ select is((select quota_bytes from public.my_upload_usage()), 900000::bigint, 'a
 select pg_temp.act_as('10100000-0000-0000-0000-0000000000b1');
 select lives_ok($$ select pg_temp.upload('user-uploads/10100000-0000-0000-0000-0000000000b1/item-2/c.jpg') $$,
   'someone else''s override doesn''t affect you');
+
+-- ── Per-card limit ──────────────────────────────────────────────────────────────────────────
+-- V's card 20000000-…-d1 already holds 300000 bytes; the per-card limit is lowered to match.
+
+reset role;
+insert into storage.objects (bucket_id, name, owner_id, metadata) values
+  ('images', 'user-uploads/10100000-0000-0000-0000-0000000000b1/20000000-0000-0000-0000-0000000000d1/z.jpg',
+   '10100000-0000-0000-0000-0000000000b1', '{"size": 300000}');
+update public.platform_settings set value = '300000'::jsonb where key = 'upload_card_quota_bytes';
+
+select pg_temp.act_as('10100000-0000-0000-0000-0000000000b1');
+select throws_ok(
+  $$ select pg_temp.upload('user-uploads/10100000-0000-0000-0000-0000000000b1/20000000-0000-0000-0000-0000000000d1/y.jpg') $$,
+  '42501', null, 'a card at its own limit takes no more photos, even with account room left');
+select lives_ok(
+  $$ select pg_temp.upload('user-uploads/10100000-0000-0000-0000-0000000000b1/20000000-0000-0000-0000-0000000000d2/y.jpg') $$,
+  'another card still takes photos');
+select lives_ok(
+  $$ select pg_temp.upload('user-uploads/10100000-0000-0000-0000-0000000000b1/posts/p9/0.jpg') $$,
+  'post photos aren''t a card, so the per-card limit doesn''t apply');
+select is(
+  (select row(used_bytes, quota_bytes)::text
+     from public.my_card_upload_usage('20000000-0000-0000-0000-0000000000d1')),
+  '(300000,300000)', 'a card''s usage and limit, for the app''s pre-upload check');
 
 -- ── Admin console ───────────────────────────────────────────────────────────────────────────
 
@@ -108,7 +133,7 @@ select pg_temp.act_as('10100000-0000-0000-0000-0000000000c1');
 select admin.set_upload_quota('10100000-0000-0000-0000-0000000000a1', null);
 select is(
   (select quota_bytes from admin.list_upload_usage() where user_email = 'zzyx-quota-u@test.local'),
-  1073741824::bigint, 'clearing an override goes back to the default'
+  209715200::bigint, 'clearing an override goes back to the default'
 );
 select throws_ok($$ select admin.set_upload_quota('10100000-0000-0000-0000-0000000000b1', -1) $$,
   '22023', null, 'a negative limit is rejected');

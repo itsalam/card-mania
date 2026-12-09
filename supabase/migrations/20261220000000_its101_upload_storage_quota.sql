@@ -6,20 +6,26 @@
 -- (storage.objects.metadata->>'size'), leaving out the avatar folder, so it can't drift from what's actually stored or be
 -- understated by the client.
 --
--- The limit is flat for everyone (platform_settings.upload_quota_bytes, 1 GB to start), with an
+-- The limit is flat for everyone (platform_settings.upload_quota_bytes, 200 MB to start), with an
 -- optional per-person override set from the admin console (public.user_upload_quotas), which is
--- also where plan tiers would plug in later.
+-- also where plan tiers would plug in later. Each card's photos (user-uploads/{user_id}/{item_id}/)
+-- also have their own limit, 5 MB to start (upload_card_quota_bytes), so one card can't take a
+-- large share of someone's storage.
 --
--- Enforcement is in the storage insert policy: once someone has reached their limit, new uploads
--- are refused. Storage records a file's size only after that check, so the upload that crosses
--- the line still goes through; someone can end up over by at most one file (the bucket caps a
--- file at 10 MB; the app sends JPEGs of about 0.4 MB). Avatars are exempt and don't count:
+-- Enforcement is in the storage insert policy: once someone has reached their limit, or a card
+-- has reached its own, new uploads there are refused. Storage records a file's size only after
+-- that check, so the upload that crosses the line still goes through; someone (or a card) can end
+-- up over by at most one file (the bucket caps a file at 10 MB; the app sends JPEGs of about
+-- 0.4 MB, and checks a card's room with the photo's exact size first, so through the app a card
+-- stays within its limit). Avatars are exempt and don't count:
 -- there's only ever one, and replacing it shouldn't be blocked.
 
 -- ── Settings ───────────────────────────────────────────────────────────────────────────────
 insert into public.platform_settings (key, value, description) values
-  ('upload_quota_bytes', '1073741824'::jsonb,
+  ('upload_quota_bytes', '209715200'::jsonb,
    'ITS-101: storage each person may use for their uploads (photos, collection backgrounds, posts), in bytes. Per-person overrides: public.user_upload_quotas.'),
+  ('upload_card_quota_bytes', '5242880'::jsonb,
+   'ITS-101: storage the photos of one card (one collection item) may use, in bytes.'),
   ('upload_quota_warn_percent', '80'::jsonb,
    'ITS-101: the app warns once someone has used this share of their upload storage.')
 on conflict (key) do nothing;
@@ -75,8 +81,41 @@ set search_path = ''
 as $$
   select coalesce(
     (select q.quota_bytes from public.user_upload_quotas q where q.user_id = p_user),
-    public.platform_setting_bigint('upload_quota_bytes', 1073741824)
+    public.platform_setting_bigint('upload_quota_bytes', 209715200)
   );
+$$;
+
+/**
+ * The folder under someone's uploads that holds one card's photos: the third path segment when
+ * it isn't one of the other upload folders (avatar, collection backgrounds, posts). Null for
+ * anything else.
+ */
+create or replace function public._upload_card_folder(p_name text)
+returns text
+language sql
+immutable
+set search_path = ''
+as $$
+  select case
+    when (storage.foldername(p_name))[1] = 'user-uploads'
+     and array_length(storage.foldername(p_name), 1) = 3
+     and (storage.foldername(p_name))[3] not in ('avatar', 'collections', 'posts')
+    then (storage.foldername(p_name))[3]
+  end;
+$$;
+
+/** Bytes stored for one card's photos (`p_folder` is its folder, the collection item id). */
+create or replace function public._card_upload_usage(p_user uuid, p_folder text)
+returns bigint
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select coalesce(sum((o.metadata ->> 'size')::bigint), 0)::bigint
+    from storage.objects o
+   where o.bucket_id = 'images'
+     and o.name like 'user-uploads/' || p_user::text || '/' || p_folder || '/%';
 $$;
 
 /**
@@ -93,12 +132,20 @@ as $$
   select auth.uid() is not null
      and (
        (storage.foldername(p_name))[3] = 'avatar'
-       or (select u.used_bytes from public._upload_usage(auth.uid()) u) < public._upload_quota(auth.uid())
+       or (
+         (select u.used_bytes from public._upload_usage(auth.uid()) u) < public._upload_quota(auth.uid())
+         and (
+           public._upload_card_folder(p_name) is null
+           or public._card_upload_usage(auth.uid(), public._upload_card_folder(p_name))
+              < public.platform_setting_bigint('upload_card_quota_bytes', 5242880)
+         )
+       )
      );
 $$;
 
 revoke all on function public._upload_usage(uuid) from public, anon, authenticated;
 revoke all on function public._upload_quota(uuid) from public, anon, authenticated;
+revoke all on function public._card_upload_usage(uuid, text) from public, anon, authenticated;
 revoke all on function public._upload_allowed(text) from public, anon;
 -- The storage policy runs as the uploader, so they need to be able to call the check.
 grant execute on function public._upload_allowed(text) to authenticated;
@@ -126,6 +173,29 @@ $$;
 
 revoke all on function public.my_upload_usage() from public, anon;
 grant execute on function public.my_upload_usage() to authenticated;
+
+/** One of the signed-in person's cards: bytes its photos use and the per-card limit. */
+create or replace function public.my_card_upload_usage(p_collection_item_id uuid)
+returns table (used_bytes bigint, quota_bytes bigint)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := auth.uid();
+begin
+  if v_uid is null then
+    raise exception 'not authenticated' using errcode = '42501';
+  end if;
+  return query
+    select public._card_upload_usage(v_uid, p_collection_item_id::text),
+           public.platform_setting_bigint('upload_card_quota_bytes', 5242880);
+end;
+$$;
+
+revoke all on function public.my_card_upload_usage(uuid) from public, anon;
+grant execute on function public.my_card_upload_usage(uuid) to authenticated;
 
 -- ── Enforcement ────────────────────────────────────────────────────────────────────────────
 drop policy if exists "user_uploads_owner_write" on storage.objects;

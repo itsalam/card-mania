@@ -252,12 +252,14 @@ The `order-auto-confirm` and `payout-release` jobs show in **Scheduled jobs** li
 
 Everyone's uploads (item photos, collection backgrounds, post photos) share one storage limit per person. Profile photos don't count and can always be replaced. Once someone reaches their limit, Storage refuses new uploads; they can end up over by at most one file, because Storage records a file's size only after the check. The app shows usage in Settings → Storage, warns from 80% and explains a refused upload.
 
+Each card's photos (`user-uploads/{id}/{collection_item_id}/`) also have their own limit, `upload_card_quota_bytes` (5242880, 5 MB), the same for everyone. The app checks a photo's exact size against the card's room before uploading, so through the app a card stays within it; Storage enforces it the same way as the account limit (at most one file over).
+
 | RPC                                                 | Role | Does                                                                                                                               |
 | --------------------------------------------------- | ---- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | `list_upload_usage(p_limit)`                        | ops  | The people using the most storage (default 50, at most 500): bytes, files, limit and any override.                                 |
 | `set_upload_quota(p_user, p_quota_bytes, p_reason)` | ops  | Sets someone's limit in bytes, with a reason. `p_quota_bytes = null` clears it back to the default. Audited as `upload_quota.set`. |
 
-The default limit and the warning share are `platform_settings` keys: `upload_quota_bytes` (1073741824, 1 GB) and `upload_quota_warn_percent` (80). Per-person overrides live in `public.user_upload_quotas`, which is also where plan tiers would plug in.
+The default limit and the warning share are `platform_settings` keys: `upload_quota_bytes` (209715200, 200 MB) and `upload_quota_warn_percent` (80). Per-person overrides live in `public.user_upload_quotas`, which is also where plan tiers would plug in.
 
 Deleting an account (dashboard, `cleanup-anon-users`, any future self-serve delete) queues it in `public.user_upload_purges`; the `purge-user-uploads` function, run by pg_cron every 10 minutes while anything is queued, removes everything under their `user-uploads/{id}/` folder (avatar included) through the Storage API and marks the row done. A user that keeps failing stops being retried after 10 attempts; `last_error` says why. Feedback screenshots are kept with their report.
 

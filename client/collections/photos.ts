@@ -1,6 +1,9 @@
 import {
+  ensureCardPhotoRoom,
   ensureUploadRoom,
+  explainCardUploadError,
   explainUploadError,
+  isCardPhotoLimitError,
   isUploadQuotaError,
   uploadUsageQueryKey,
 } from '@/client/upload-quota'
@@ -149,11 +152,15 @@ export function useUploadCollectionItemPhoto(collectionItemId: string) {
       const prepared = await prepareImageForUpload(asset)
       if (!prepared.base64) throw new Error('Failed to encode uploaded image')
 
+      const bytes = decodeBase64(prepared.base64)
+      // ITS-101: each card's photos have their own limit; check with this photo's exact size.
+      await ensureCardPhotoRoom(collectionItemId, bytes.byteLength)
+
       const storagePath = `user-uploads/${user.id}/${collectionItemId}/${crypto.randomUUID()}.jpg`
       const { error: uploadError } = await supabase.storage
         .from('images')
-        .upload(storagePath, decodeBase64(prepared.base64), { contentType: 'image/jpeg' })
-      if (uploadError) throw await explainUploadError(uploadError, qc)
+        .upload(storagePath, bytes, { contentType: 'image/jpeg' })
+      if (uploadError) throw await explainCardUploadError(uploadError, collectionItemId, qc)
 
       const { data: cacheRow, error: cacheError } = await supabase
         .from('image_cache')
@@ -197,7 +204,8 @@ export function useUploadCollectionItemPhoto(collectionItemId: string) {
       return photoRow as CollectionItemImage
     },
     onError: (error, vars) => {
-      if (isUploadQuotaError(error)) return // Expected; the caller shows the message.
+      // Expected; the caller shows the message.
+      if (isUploadQuotaError(error) || isCardPhotoLimitError(error)) return
       reportError({
         context: 'useUploadCollectionItemPhoto',
         error,

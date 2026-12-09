@@ -117,3 +117,67 @@ export async function explainUploadError(error: unknown, qc?: QueryClient): Prom
   }
   return error
 }
+
+// ── Per card ────────────────────────────────────────────────────────────────────────────────
+// Each card's photos also have their own limit (5 MB to start). The app knows the exact size of
+// the photo it's about to send, so it checks that against the card's room before uploading.
+
+export type CardUploadUsage = { usedBytes: number; quotaBytes: number }
+
+async function fetchCardUploadUsage(collectionItemId: string): Promise<CardUploadUsage> {
+  const { data, error } = await (getSupabase() as any).rpc('my_card_upload_usage', {
+    p_collection_item_id: collectionItemId,
+  })
+  if (error) throw error
+  const row = (Array.isArray(data) ? data[0] : data) ?? {}
+  return { usedBytes: Number(row.used_bytes ?? 0), quotaBytes: Number(row.quota_bytes ?? 0) }
+}
+
+export class CardPhotoLimitError extends Error {
+  constructor(public usage: CardUploadUsage) {
+    super(
+      `This card's photos can use up to ${formatBytes(usage.quotaBytes)}, and this one won't fit. Delete one of its photos to add another.`
+    )
+    this.name = 'CardPhotoLimitError'
+  }
+}
+
+export function isCardPhotoLimitError(error: unknown): error is CardPhotoLimitError {
+  return error instanceof CardPhotoLimitError
+}
+
+/** Whether a photo of `bytes` fits in the card's remaining room. */
+export function fitsCard(usage: CardUploadUsage, bytes: number) {
+  return usage.usedBytes + bytes <= usage.quotaBytes
+}
+
+/**
+ * Throws CardPhotoLimitError when a photo of `bytes` won't fit on the card. If usage can't be
+ * read, lets the upload try anyway: the server still enforces the limit.
+ */
+export async function ensureCardPhotoRoom(collectionItemId: string, bytes: number) {
+  let usage: CardUploadUsage
+  try {
+    usage = await fetchCardUploadUsage(collectionItemId)
+  } catch {
+    return
+  }
+  if (!fitsCard(usage, bytes)) throw new CardPhotoLimitError(usage)
+}
+
+/** explainUploadError for a card photo: also says when it's the card's limit that was hit. */
+export async function explainCardUploadError(
+  error: unknown,
+  collectionItemId: string,
+  qc?: QueryClient
+): Promise<unknown> {
+  const explained = await explainUploadError(error, qc)
+  if (explained !== error || !isPolicyRefusal(error)) return explained
+  try {
+    const usage = await fetchCardUploadUsage(collectionItemId)
+    if (usage.usedBytes >= usage.quotaBytes) return new CardPhotoLimitError(usage)
+  } catch {
+    // Fall through to the original error.
+  }
+  return error
+}

@@ -7,7 +7,12 @@ import {
   useUploadCollectionItemPhoto,
 } from '@/client/collections/photos'
 import { useImageProxy } from '@/client/image-proxy'
-import { usageLevel, useUploadUsage } from '@/client/upload-quota'
+import {
+  isCardPhotoLimitError,
+  isUploadQuotaError,
+  usageLevel,
+  useUploadUsage,
+} from '@/client/upload-quota'
 import { UploadUsageNotice } from '@/components/storage/upload-usage'
 import { Button } from '@/components/ui/button'
 import { Modal } from '@/components/ui/modal'
@@ -113,6 +118,8 @@ function usePhotoStaging(collectionItemId: string, savedCount: number) {
     primaryAssetKey,
     selectPrimary: (key: string) => setPrimaryOverride(key),
     clearPrimaryOverride: () => setPrimaryOverride(null),
+    /** The last upload's error, if it failed. */
+    uploadError: upload.error,
     pickFromLibrary: () => pick('library'),
     pickFromCamera: () => pick('camera'),
     removeFromSelection: (key: string) =>
@@ -157,6 +164,7 @@ export function CollectionItemPhotosModal({
     removeFromSelection,
     confirmSelection,
     cancelSelection,
+    uploadError,
   } = usePhotoStaging(collectionItemId, photos.length)
   // The primary "cursor" is exclusive across saved and staged photos: while
   // a staged photo is chosen as primary, no saved photo should still show
@@ -200,6 +208,13 @@ export function CollectionItemPhotosModal({
             onRemove={removeFromSelection}
           />
         )}
+
+        {/* ITS-101: why the last photo didn't go up (the card's or the account's limit). */}
+        {isCardPhotoLimitError(uploadError) || isUploadQuotaError(uploadError) ? (
+          <Text variant="small" style={{ color: Colors.$textDanger, paddingBottom: 8 }}>
+            {uploadError.message}
+          </Text>
+        ) : null}
 
         {usage && (
           <View style={{ paddingBottom: 12 }}>
