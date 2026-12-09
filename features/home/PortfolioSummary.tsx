@@ -46,8 +46,9 @@ function deltaColor(n: number | null | undefined) {
 }
 
 // The Collection tab's value card (HOME_CARD_STYLE in CollectionPageLayout): translucent
-// elevated fill and a hairline edge.
-const STAT_CARD_STYLE: ViewStyle = {
+// elevated fill and a hairline edge. Not the shared STAT_CARD_STYLE tile (components/ui/stat-card),
+// which the profile's stats use.
+const SUMMARY_CARD_STYLE: ViewStyle = {
   padding: 12,
   borderRadius: 16,
   borderWidth: 1,
@@ -56,7 +57,7 @@ const STAT_CARD_STYLE: ViewStyle = {
 }
 
 /** Label, value, then a delta line over the chosen range, as on the Collection tab's card. */
-function StatCard({
+function SummaryStatCard({
   label,
   value,
   valueColor,
@@ -81,7 +82,7 @@ function StatCard({
   style?: StyleProp<ViewStyle>
 }) {
   return (
-    <View style={[STAT_CARD_STYLE, { gap: 2 }, style]}>
+    <View style={[SUMMARY_CARD_STYLE, { gap: 2 }, style]}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text variant="small" style={{ color: Colors.$textNeutral }}>
@@ -124,7 +125,7 @@ function SummaryStats({ data, rangeControl }: { data: BreakdownData; rangeContro
 
   return (
     <View style={{ gap: 8 }}>
-      <StatCard
+      <SummaryStatCard
         large
         label="Total Value"
         loading={data.isLoading}
@@ -136,7 +137,7 @@ function SummaryStats({ data, rangeControl }: { data: BreakdownData; rangeContro
         corner={<View style={{ marginTop: -6, marginRight: -6 }}>{rangeControl}</View>}
       />
       <View style={{ flexDirection: 'row', gap: 8 }}>
-        <StatCard
+        <SummaryStatCard
           style={{ flex: 1 }}
           label="Cards"
           loading={data.isLoading}
@@ -145,7 +146,7 @@ function SummaryStats({ data, rangeControl }: { data: BreakdownData; rangeContro
           deltaTone={added}
           range={range}
         />
-        <StatCard
+        <SummaryStatCard
           style={{ flex: 1 }}
           label="Change"
           loading={data.isLoading}

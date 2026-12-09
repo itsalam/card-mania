@@ -1,3 +1,12 @@
+import {
+  ensureCardPhotoRoom,
+  ensureUploadRoom,
+  explainCardUploadError,
+  explainUploadError,
+  isCardPhotoLimitError,
+  isUploadQuotaError,
+  uploadUsageQueryKey,
+} from '@/client/upload-quota'
 import { getSupabase } from '@/lib/store/client'
 import { qk, requireUser } from '@/lib/store/functions/helpers'
 import { Database } from '@/lib/store/supabase'
@@ -137,15 +146,21 @@ export function useUploadCollectionItemPhoto(collectionItemId: string) {
     }) => {
       const user = await requireUser()
       const supabase = getSupabase()
+      // ITS-101: say why up front rather than after encoding and a refused upload.
+      await ensureUploadRoom(qc)
 
       const prepared = await prepareImageForUpload(asset)
       if (!prepared.base64) throw new Error('Failed to encode uploaded image')
 
+      const bytes = decodeBase64(prepared.base64)
+      // ITS-101: each card's photos have their own limit; check with this photo's exact size.
+      await ensureCardPhotoRoom(collectionItemId, bytes.byteLength)
+
       const storagePath = `user-uploads/${user.id}/${collectionItemId}/${crypto.randomUUID()}.jpg`
       const { error: uploadError } = await supabase.storage
         .from('images')
-        .upload(storagePath, decodeBase64(prepared.base64), { contentType: 'image/jpeg' })
-      if (uploadError) throw uploadError
+        .upload(storagePath, bytes, { contentType: 'image/jpeg' })
+      if (uploadError) throw await explainCardUploadError(uploadError, collectionItemId, qc)
 
       const { data: cacheRow, error: cacheError } = await supabase
         .from('image_cache')
@@ -189,6 +204,8 @@ export function useUploadCollectionItemPhoto(collectionItemId: string) {
       return photoRow as CollectionItemImage
     },
     onError: (error, vars) => {
+      // Expected; the caller shows the message.
+      if (isUploadQuotaError(error) || isCardPhotoLimitError(error)) return
       reportError({
         context: 'useUploadCollectionItemPhoto',
         error,
@@ -198,6 +215,7 @@ export function useUploadCollectionItemPhoto(collectionItemId: string) {
     onSettled: () => {
       qc.invalidateQueries({ queryKey: photosQueryKey(collectionItemId) })
       qc.invalidateQueries({ queryKey: primaryPhotoQueryKey(collectionItemId) })
+      qc.invalidateQueries({ queryKey: uploadUsageQueryKey })
     },
   })
 }
@@ -245,6 +263,7 @@ export function useDeleteCollectionItemPhoto(collectionItemId: string) {
     onSettled: () => {
       qc.invalidateQueries({ queryKey })
       qc.invalidateQueries({ queryKey: primaryPhotoQueryKey(collectionItemId) })
+      qc.invalidateQueries({ queryKey: uploadUsageQueryKey })
     },
   })
 }
@@ -293,10 +312,12 @@ export function useSetPrimaryCollectionItemPhoto(collectionItemId: string) {
  * user-uploads/{user_id}/collections/{uuid}.jpg.
  */
 export function useUploadCollectionBackground() {
+  const qc = useQueryClient()
   return useMutation({
     mutationFn: async (asset: ImagePickerAsset) => {
       const user = await requireUser()
       const supabase = getSupabase()
+      await ensureUploadRoom(qc)
 
       const prepared = await prepareImageForUpload(asset)
       if (!prepared.base64) throw new Error('Failed to encode uploaded image')
@@ -305,7 +326,7 @@ export function useUploadCollectionBackground() {
       const { error: uploadError } = await supabase.storage
         .from('images')
         .upload(storagePath, decodeBase64(prepared.base64), { contentType: 'image/jpeg' })
-      if (uploadError) throw uploadError
+      if (uploadError) throw await explainUploadError(uploadError, qc)
 
       const { data: cacheRow, error: cacheError } = await supabase
         .from('image_cache')
@@ -323,7 +344,9 @@ export function useUploadCollectionBackground() {
       return cacheRow.id as string
     },
     onError: (error) => {
+      if (isUploadQuotaError(error)) return // Expected; the editor shows the message.
       reportError({ context: 'useUploadCollectionBackground', error })
     },
+    onSettled: () => qc.invalidateQueries({ queryKey: uploadUsageQueryKey }),
   })
 }
