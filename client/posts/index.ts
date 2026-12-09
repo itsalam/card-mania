@@ -4,6 +4,12 @@
 // Photos upload first to the poster's folder in the public `images` bucket
 // (user-uploads/{uid}/posts/{key}/{n}.jpg); create_post() then records the post. If that fails,
 // the uploads are removed again.
+import {
+  ensureUploadRoom,
+  explainUploadError,
+  isUploadQuotaError,
+  uploadUsageQueryKey,
+} from '@/client/upload-quota'
 import { getSupabase } from '@/lib/store/client'
 import { requireUser } from '@/lib/store/functions/helpers'
 import { reportError } from '@/lib/utils/report-error'
@@ -226,6 +232,8 @@ export function useCreatePost() {
       const supabase = getSupabase()
       const key = crypto.randomUUID()
       const uploaded: PostImage[] = []
+      // ITS-101: photo posts count toward the upload storage limit.
+      if (photos.length > 0) await ensureUploadRoom(qc)
       try {
         // In order, so a failure partway leaves a short list to clean up.
         for (const [i, asset] of photos.entries()) {
@@ -235,7 +243,7 @@ export function useCreatePost() {
           const { error } = await supabase.storage
             .from(POSTS_BUCKET)
             .upload(path, decodeBase64(prepared.base64), { contentType: 'image/jpeg' })
-          if (error) throw error
+          if (error) throw await explainUploadError(error, qc)
           uploaded.push({ path, width: prepared.width, height: prepared.height })
         }
         const { data, error } = await rpc('create_post', {
@@ -254,7 +262,10 @@ export function useCreatePost() {
       }
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: postKeys.all }),
-    onError: (error) => reportError({ context: 'useCreatePost', error }),
+    onError: (error) => {
+      if (!isUploadQuotaError(error)) reportError({ context: 'useCreatePost', error })
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: uploadUsageQueryKey }),
   })
 }
 
@@ -277,6 +288,7 @@ export function useDeletePost() {
     onSuccess: (_, post) => {
       qc.removeQueries({ queryKey: postKeys.one(post.id) })
       for (const queryKey of POST_LISTS) qc.invalidateQueries({ queryKey })
+      qc.invalidateQueries({ queryKey: uploadUsageQueryKey })
     },
     onError: (error) => reportError({ context: 'useDeletePost', error }),
   })

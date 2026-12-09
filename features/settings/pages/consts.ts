@@ -1,4 +1,6 @@
 import { useFeedbackSheet } from '@/client/feedback'
+import { PhotoStorageSettingsRow } from '@/components/storage/upload-usage'
+import { createElement } from 'react'
 import { useOnboardingStore } from '@/features/onboarding'
 import { router } from 'expo-router'
 import { SettingsLayoutSection } from '@/features/settings/types'
@@ -10,6 +12,7 @@ import {
   Monitor,
   Moon,
   PersonStanding,
+  HardDrive,
   Route,
   ShieldBan,
   Square,
@@ -87,6 +90,19 @@ export const SETTINGS_SECTIONS: Record<string, SettingsLayoutSection> = {
           label: 'Shipping Addresses',
           items: {},
         },
+      },
+    },
+  },
+  // ITS-101: how much of their upload storage someone has used.
+  storage: {
+    label: 'Storage',
+    items: {
+      photoStorage: {
+        key: 'photo-storage',
+        label: 'Photo storage',
+        type: 'custom',
+        Icon: HardDrive,
+        element: createElement(PhotoStorageSettingsRow),
       },
     },
   },

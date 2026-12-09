@@ -47,7 +47,9 @@ export default function ProfilePageLayout() {
         renderItem={({ item: [path, section] }) => (
           <SettingsContainer label={section.label}>
             {Object.entries(section?.items).map(([key, setting]) =>
-              setting.type === 'page' ? (
+              setting.element ? (
+                <React.Fragment key={key}>{setting.element}</React.Fragment>
+              ) : setting.type === 'page' ? (
                 <SettingsPageItem key={key} display={setting} />
               ) : setting.type === 'action' ? (
                 <SettingsActionItem key={key} display={setting} />
