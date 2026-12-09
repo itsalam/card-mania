@@ -140,6 +140,31 @@ export function paymentIntentParams(input: {
   }
 }
 
+/**
+ * Saved cards (ITS-148 part 3): a CustomerSession lets the Payment Sheet (native) and the
+ * Payment Element (web) show the buyer's saved cards, offer "Save payment details" and
+ * remove cards. Only cards saved with that consent (allow_redisplay "always") are shown again.
+ * Cards are saved for the buyer's own future checkouts, so on-session use only.
+ */
+export function customerSessionParams(customer: string) {
+  const shared = {
+    payment_method_save: 'enabled',
+    payment_method_redisplay: 'enabled',
+    payment_method_remove: 'enabled',
+    payment_method_allow_redisplay_filters: ['always'],
+  }
+  return {
+    customer,
+    components: {
+      payment_element: {
+        enabled: true,
+        features: { ...shared, payment_method_save_usage: 'on_session' },
+      },
+      mobile_payment_element: { enabled: true, features: shared },
+    },
+  }
+}
+
 export type IntentSummary = {
   id: string
   status: string

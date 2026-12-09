@@ -23,6 +23,10 @@ export function PayButton(props: PayButtonProps) {
       props.clientSecret
         ? {
             clientSecret: props.clientSecret,
+            // Saved cards, and "Save payment details" (ITS-148 part 3).
+            ...(props.customer
+              ? { customerSessionClientSecret: props.customer.sessionClientSecret }
+              : {}),
             appearance: {
               theme: dark ? ('night' as const) : ('stripe' as const),
               variables: {
@@ -33,7 +37,7 @@ export function PayButton(props: PayButtonProps) {
             },
           }
         : null,
-    [props.clientSecret, dark]
+    [props.clientSecret, props.customer, dark]
   )
 
   if (!STRIPE_PUBLISHABLE_KEY) {
@@ -43,8 +47,12 @@ export function PayButton(props: PayButtonProps) {
   }
   if (!options) return <PayControl {...props} disabled />
   return (
-    // Remount when the PaymentIntent changes: Elements can't swap its client secret.
-    <Elements key={options.clientSecret} stripe={getStripe()} options={options}>
+    // Remount when the PaymentIntent or session changes: Elements can't swap either secret.
+    <Elements
+      key={`${options.clientSecret}:${props.customer?.sessionClientSecret ?? ''}`}
+      stripe={getStripe()}
+      options={options}
+    >
       <PaymentForm {...props} />
     </Elements>
   )

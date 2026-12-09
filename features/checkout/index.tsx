@@ -24,6 +24,7 @@ import {
   useCancelUnpaidOrder,
   useTimeLeft,
 } from '@/client/checkout'
+import { paymentMethodKeys } from '@/client/payments/methods'
 import { useTransaction, useTransactionStatusRealtime } from '@/client/transactions'
 import { useToast } from '@/components/Toast'
 import { CollapsibleSection } from '@/components/ui/collapsible-section'
@@ -35,10 +36,10 @@ import { ShippingAddressSection } from '@/features/transactions/shipping-address
 import { TransactionSkeletonCard } from '@/features/transactions/ui'
 import { useUserStore } from '@/lib/store/useUserStore'
 import { reportError } from '@/lib/utils/report-error'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
 import { ChevronLeft, Clock, Lock, ShieldCheck } from 'lucide-react-native'
-import { ReactNode, useEffect, useState } from 'react'
+import { ReactNode, useEffect, useMemo, useState } from 'react'
 import {
   ActivityIndicator,
   Alert,
@@ -63,6 +64,7 @@ export function CheckoutScreen({ offerId }: { offerId: string }) {
   const [confirming, setConfirming] = useState(false)
   const [payError, setPayError] = useState<string | null>(null)
 
+  const queryClient = useQueryClient()
   const { data: tx, isLoading, refetch } = useTransaction(offerId)
   useTransactionStatusRealtime(offerId)
   // Realtime can miss an update, so poll while waiting for the webhook too.
@@ -100,8 +102,17 @@ export function CheckoutScreen({ offerId }: { offerId: string }) {
     enabled: Boolean(tx?.id && awaiting && isBuyer && addressKey && !confirming),
     retry: false,
     staleTime: 5 * 60_000,
+    // A CustomerSession (saved cards) lasts 30 minutes; renew it on a page left open longer.
+    refetchInterval: 20 * 60_000,
     queryFn: () => startCheckout(tx!.id),
   })
+  const sessionSecret = checkout.data?.customer_session_client_secret
+  const customerId = checkout.data?.customer_id
+  const customer = useMemo(
+    () =>
+      sessionSecret && customerId ? { id: customerId, sessionClientSecret: sessionSecret } : null,
+    [sessionSecret, customerId]
+  )
   const checkoutError =
     checkout.error instanceof CheckoutError
       ? checkout.error.code
@@ -157,9 +168,12 @@ export function CheckoutScreen({ offerId }: { offerId: string }) {
       ) : (
         <PayButton
           clientSecret={checkout.data?.client_secret ?? null}
+          customer={customer}
           label={totalCents != null ? `Pay ${formatCad(totalCents)}` : 'Pay'}
           disabled={!countdown || cancel.isPending}
           onPaid={() => {
+            // A card saved with this payment shows up in Settings → Payment methods.
+            queryClient.invalidateQueries({ queryKey: paymentMethodKeys.all })
             setPayError(null)
             setConfirming(true)
           }}

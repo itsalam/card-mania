@@ -28,6 +28,8 @@ export type CheckoutSession = {
   client_secret: string
   payment_intent_id: string
   customer_id: string
+  /** Lets the payment form show and save cards (ITS-148 part 3). Null if Stripe couldn't make one. */
+  customer_session_client_secret: string | null
   payment_due_at: string | null
   pricing: CheckoutPricing
 }

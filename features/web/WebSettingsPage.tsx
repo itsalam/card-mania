@@ -12,6 +12,7 @@ import {
   Monitor,
   Moon,
   Settings,
+  CreditCard,
   Sun,
   Truck,
   Wallet,
@@ -346,6 +347,24 @@ export default function WebSettingsPage() {
               <Truck size={16} color={Colors.$iconDefault} />
               <Text style={{ flex: 1, fontSize: 15, color: Colors.$textDefault }}>
                 Shipping addresses
+              </Text>
+              <ChevronRight size={16} color={Colors.$iconNeutral} />
+            </Pressable>
+            <Pressable
+              onPress={() => router.push('/settings/payment-methods')}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 10,
+                paddingHorizontal: 16,
+                paddingVertical: 11,
+                borderTopWidth: 1,
+                borderTopColor: Colors.rgba(Colors.$outlineNeutral, 0.4),
+              }}
+            >
+              <CreditCard size={16} color={Colors.$iconDefault} />
+              <Text style={{ flex: 1, fontSize: 15, color: Colors.$textDefault }}>
+                Payment methods
               </Text>
               <ChevronRight size={16} color={Colors.$iconNeutral} />
             </Pressable>

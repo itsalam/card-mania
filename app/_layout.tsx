@@ -123,10 +123,12 @@ export default Sentry.wrap(function RootLayout() {
             contentStyle: { backgroundColor: 'transparent' },
           }}
         />
-        {/* ITS-148: a full screen, not a sheet; Stripe's Payment Sheet opens over it. */}
+        {/* ITS-148: a full screen, not a sheet; Stripe's Payment Sheet opens over it. A modal
+            kind, not 'card': Buy Now opens it from the post, itself a modal, and on iOS a card
+            pushed from a modal lands underneath it. */}
         <Stack.Screen
           name="checkout/[offerId]"
-          options={{ presentation: 'card', animation: 'default' }}
+          options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }}
         />
         <Stack.Screen name="+not-found" />
       </Stack>

@@ -63,6 +63,14 @@ export default function TabLayout() {
         }}
       />
       <Stack.Screen
+        name="payment-methods"
+        options={{
+          presentation: 'modal',
+          animation: 'slide_from_right',
+          headerShown: false,
+        }}
+      />
+      <Stack.Screen
         name="payouts"
         options={{
           presentation: 'modal',

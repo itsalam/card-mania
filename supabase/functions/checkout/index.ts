@@ -2,8 +2,11 @@
 // (Payment Sheet on native, Payment Element on web).
 //
 // POST { transaction_id } →
-//   { client_secret, payment_intent_id, customer_id, pricing: { item_cents, tax_cents,
-//     buyer_fee_cents, buyer_total_cents }, payment_due_at }
+//   { client_secret, payment_intent_id, customer_id, customer_session_client_secret,
+//     pricing: { item_cents, tax_cents, buyer_fee_cents, buyer_total_cents }, payment_due_at }
+//
+// customer_session_client_secret (null if Stripe couldn't create one) lets the payment form
+// show the buyer's saved cards and save a new one; see customerSessionParams.
 //
 // Steps: check the caller is the buyer and the order is awaiting payment → Stripe Tax on the
 // shipping address (when collect_tax is on) → _price_transaction() (ITS-150 fee settings) →
@@ -21,6 +24,7 @@ import {
   AddressSnapshot,
   checkOrder,
   CheckoutErrorCode,
+  customerSessionParams,
   DEFAULT_TAX_CODE,
   ERROR_STATUS,
   IntentSummary,
@@ -112,6 +116,22 @@ async function customerFor(user: { id: string; email?: string | null }): Promise
   return customer.id
 }
 
+/** Saved cards are a convenience: if the session can't be made, the buyer types a card instead. */
+async function customerSessionSecret(customer: string): Promise<string | null> {
+  try {
+    const session = await stripeFromEnv().v1<{ client_secret: string }>(
+      'POST',
+      'customer_sessions',
+      customerSessionParams(customer)
+    )
+    return session.client_secret
+  } catch (e) {
+    console.error('checkout: customer session', e)
+    await reportError(e, { fn: 'checkout', tags: { step: 'customer_session' } })
+    return null
+  }
+}
+
 async function startCheckout(user: { id: string; email?: string | null }, transactionId: string) {
   const order = await loadOrder(transactionId)
   const problem = checkOrder(order, user.id, new Date())
@@ -190,6 +210,7 @@ async function startCheckout(user: { id: string; email?: string | null }, transa
     client_secret: intent.client_secret,
     payment_intent_id: intent.id,
     customer_id: customer,
+    customer_session_client_secret: await customerSessionSecret(customer),
     payment_due_at: o.payment_due_at,
     pricing: {
       item_cents: pricing.item_cents,

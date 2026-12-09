@@ -15,6 +15,7 @@ import {
   SquareDashed,
   Sun,
   SunMoon,
+  CreditCard,
   Truck,
   Wallet,
 } from 'lucide-react-native'
@@ -56,6 +57,15 @@ export const SETTINGS_SECTIONS: Record<string, SettingsLayoutSection> = {
         Icon: Truck,
         route: '/(tabs)/profile/addresses',
         page: { label: 'Shipping addresses', items: {} },
+      },
+      // ITS-148 part 3: cards saved at checkout.
+      paymentMethods: {
+        key: 'payment-methods',
+        label: 'Payment methods',
+        type: 'page',
+        Icon: CreditCard,
+        route: '/(tabs)/profile/payment-methods',
+        page: { label: 'Payment methods', items: {} },
       },
       payouts: {
         key: 'payout-settings',
