@@ -25,7 +25,32 @@ export type Deps = {
   fetchPayout(payoutId: string, account: string): Promise<{ id: string; status: string }>
   /** Sets payout_status on the transaction tied to this payout, if there is one. */
   setPayoutStatus(payoutId: string, status: TransactionPayoutStatus): Promise<void>
+  /** Current state of a PaymentIntent, with Stripe's processing fee once the charge settles. */
+  fetchPaymentIntent(id: string): Promise<PaymentIntentState>
+  /** public._mark_transaction_paid(). */
+  markPaid(
+    paymentIntentId: string,
+    transactionId: string,
+    amountCents: number,
+    stripeFeeCents: number | null
+  ): Promise<PaidOutcome>
+  /** Records the Stripe Tax transaction for a paid order (idempotent). */
+  recordTax(transactionId: string, calculationId: string): Promise<void>
+  /** Refunds a payment in full, taking the seller's share and the platform fee back. */
+  refund(paymentIntentId: string, reason: 'expired' | 'amount_mismatch'): Promise<void>
+  /** Sends a problem to Sentry without failing the event. */
+  alert(message: string, extra: Record<string, unknown>): Promise<void>
 }
+
+export type PaymentIntentState = {
+  id: string
+  status: string
+  amount: number
+  metadata: Record<string, string>
+  stripe_fee_cents: number | null
+}
+
+export type PaidOutcome = 'paid' | 'already_paid' | 'expired' | 'amount_mismatch' | 'not_found'
 
 // Account events we act on, listed by name. A prefix match would also catch events about
 // other objects, such as v2.core.account_link.returned.
@@ -35,6 +60,9 @@ export const ACCOUNT_EVENTS = new Set([
   'v2.core.account[requirements].updated',
   'v2.core.account[configuration.recipient].capability_status_updated',
 ])
+
+// Payment events are on the platform account (destination charges), never a connected one.
+export const PAYMENT_EVENTS = new Set(['payment_intent.succeeded'])
 
 export const PAYOUT_EVENTS = new Set([
   'payout.paid',
@@ -83,5 +111,53 @@ export async function handleEvent(event: StripeEvent, deps: Deps): Promise<void>
     if (status) await deps.setPayoutStatus(payoutId, status)
     return
   }
-  // Other events are acknowledged and recorded; ITS-148/152 add their handlers.
+  if (PAYMENT_EVENTS.has(event.type)) {
+    const id = obj.id as string | undefined
+    if (!id || event.account) return
+    await handlePaymentSucceeded(id, deps)
+    return
+  }
+  // Other events are acknowledged and recorded; dispute handling is a follow-up.
+}
+
+/**
+ * A payment succeeded: mark the order paid and record its tax. Reads the PaymentIntent from
+ * Stripe rather than trusting the event. A payment for an order that expired or was canceled
+ * meanwhile, or for a different amount than the order was priced at, is refunded in full.
+ */
+export async function handlePaymentSucceeded(
+  paymentIntentId: string,
+  deps: Deps
+): Promise<PaidOutcome | null> {
+  const pi = await deps.fetchPaymentIntent(paymentIntentId)
+  if (pi.status !== 'succeeded') return null
+  const transactionId = pi.metadata.transaction_id
+  if (!transactionId) return null // not a checkout payment
+
+  const outcome = await deps.markPaid(pi.id, transactionId, pi.amount, pi.stripe_fee_cents)
+  switch (outcome) {
+    case 'paid':
+    case 'already_paid':
+      if (pi.metadata.tax_calculation)
+        await deps.recordTax(transactionId, pi.metadata.tax_calculation)
+      break
+    case 'expired':
+      await deps.refund(pi.id, 'expired')
+      break
+    case 'amount_mismatch':
+      await deps.refund(pi.id, 'amount_mismatch')
+      await deps.alert('Payment amount did not match the order; refunded', {
+        payment_intent: pi.id,
+        transaction_id: transactionId,
+        amount: pi.amount,
+      })
+      break
+    case 'not_found':
+      await deps.alert('Payment for an unknown order', {
+        payment_intent: pi.id,
+        transaction_id: transactionId,
+      })
+      break
+  }
+  return outcome
 }

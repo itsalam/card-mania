@@ -1,5 +1,12 @@
 import { assertEquals } from 'jsr:@std/assert@1'
-import { Deps, handleEvent, payoutStatusFromStripe, StripeEvent } from './handle.ts'
+import {
+  Deps,
+  handleEvent,
+  PaidOutcome,
+  PaymentIntentState,
+  payoutStatusFromStripe,
+  StripeEvent,
+} from './handle.ts'
 
 // A fake Stripe and database: `stripePayouts` is what Stripe says now, `txStatus` is the
 // transactions.payout_status column keyed by payout id.
@@ -15,9 +22,59 @@ function fakes(stripePayouts: Record<string, string>, txStatus: Record<string, s
     setPayoutStatus: async (id, status) => {
       if (id in txStatus) txStatus[id] = status
     },
+    ...paymentStubs,
   }
   return { deps, calls }
 }
+
+const unused = () => {
+  throw new Error('not expected in this test')
+}
+const paymentStubs = {
+  fetchPaymentIntent: unused,
+  markPaid: unused,
+  recordTax: unused,
+  refund: unused,
+  alert: unused,
+}
+
+// Payments: `outcome` is what _mark_transaction_paid returns for this order.
+function paymentFakes(pi: Partial<PaymentIntentState> & { id: string }, outcome: PaidOutcome) {
+  const calls = {
+    marked: [] as Array<[string, string, number, number | null]>,
+    taxed: [] as Array<[string, string]>,
+    refunded: [] as Array<[string, string]>,
+    alerts: [] as string[],
+  }
+  const deps: Deps = {
+    syncAccount: unused,
+    isTrackedPayout: unused,
+    fetchPayout: unused,
+    setPayoutStatus: unused,
+    fetchPaymentIntent: async () => ({
+      status: 'succeeded',
+      amount: 5085,
+      metadata: { transaction_id: 'tx_1', tax_calculation: 'taxcalc_1' },
+      stripe_fee_cents: 177,
+      ...pi,
+    }),
+    markPaid: async (id, tx, amount, fee) => {
+      calls.marked.push([id, tx, amount, fee])
+      return outcome
+    },
+    recordTax: async (tx, calc) => void calls.taxed.push([tx, calc]),
+    refund: async (id, reason) => void calls.refunded.push([id, reason]),
+    alert: async (message) => void calls.alerts.push(message),
+  }
+  return { deps, calls }
+}
+
+const paymentEvent = (id: string, account: string | null = null): StripeEvent => ({
+  id: `evt_pi_${id}`,
+  type: 'payment_intent.succeeded',
+  account,
+  data: { object: { id, status: 'succeeded' } },
+})
 
 const payoutEvent = (
   type: string,
@@ -118,4 +175,54 @@ Deno.test('payoutStatusFromStripe', () => {
   assertEquals(payoutStatusFromStripe('failed'), 'failed')
   assertEquals(payoutStatusFromStripe('canceled'), 'canceled')
   assertEquals(payoutStatusFromStripe('something_new'), null)
+})
+
+Deno.test("payment succeeded: marks the order paid with Stripe's fee and records tax", async () => {
+  const { deps, calls } = paymentFakes({ id: 'pi_1' }, 'paid')
+  await handleEvent(paymentEvent('pi_1'), deps)
+  assertEquals(calls.marked, [['pi_1', 'tx_1', 5085, 177]])
+  assertEquals(calls.taxed, [['tx_1', 'taxcalc_1']])
+  assertEquals(calls.refunded, [])
+})
+
+Deno.test(
+  'payment succeeded twice: tax is still recorded (idempotent), nothing refunded',
+  async () => {
+    const { deps, calls } = paymentFakes({ id: 'pi_1' }, 'already_paid')
+    await handleEvent(paymentEvent('pi_1'), deps)
+    assertEquals(calls.taxed, [['tx_1', 'taxcalc_1']])
+    assertEquals(calls.refunded, [])
+  }
+)
+
+Deno.test('payment for an expired order: refunded, no tax recorded', async () => {
+  const { deps, calls } = paymentFakes({ id: 'pi_1' }, 'expired')
+  await handleEvent(paymentEvent('pi_1'), deps)
+  assertEquals(calls.refunded, [['pi_1', 'expired']])
+  assertEquals(calls.taxed, [])
+})
+
+Deno.test('payment for the wrong amount: refunded and alerted', async () => {
+  const { deps, calls } = paymentFakes({ id: 'pi_1' }, 'amount_mismatch')
+  await handleEvent(paymentEvent('pi_1'), deps)
+  assertEquals(calls.refunded, [['pi_1', 'amount_mismatch']])
+  assertEquals(calls.alerts.length, 1)
+})
+
+Deno.test('payment event whose intent is no longer succeeded: nothing happens', async () => {
+  const { deps, calls } = paymentFakes({ id: 'pi_1', status: 'requires_payment_method' }, 'paid')
+  await handleEvent(paymentEvent('pi_1'), deps)
+  assertEquals(calls.marked, [])
+})
+
+Deno.test('payment not from checkout (no transaction_id): ignored', async () => {
+  const { deps, calls } = paymentFakes({ id: 'pi_1', metadata: {} }, 'paid')
+  await handleEvent(paymentEvent('pi_1'), deps)
+  assertEquals(calls.marked, [])
+})
+
+Deno.test('payment event on a connected account: ignored', async () => {
+  const { deps, calls } = paymentFakes({ id: 'pi_1' }, 'paid')
+  await handleEvent(paymentEvent('pi_1', 'acct_seller'), deps)
+  assertEquals(calls.marked, [])
 })

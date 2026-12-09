@@ -41,7 +41,7 @@ Edge function secrets (`supabase secrets set …` for staging, `supabase/functio
 Stripe Dashboard → Developers → Webhooks. Point both endpoints at `https://<project>.supabase.co/functions/v1/stripe-webhook`:
 
 - **Connect endpoint:** `account.updated`, `payout.paid`, `payout.failed`, `payout.canceled` (optionally `payout.updated`, which also moves `in_transit` payouts to `pending`). Snapshot payload; thin events are a post-beta follow-up (ITS-221).
-- **Platform endpoint:** none needed for ITS-149. ITS-148/152 add payment and dispute events.
+- **Platform endpoint:** `payment_intent.succeeded` (ITS-148, see [checkout.md](./checkout.md)). Dispute events are a follow-up.
 
 ### Local testing
 
@@ -49,7 +49,7 @@ Stripe Dashboard → Developers → Webhooks. Point both endpoints at `https://<
 supabase functions serve --env-file supabase/functions/.env.local
 stripe listen --forward-to http://127.0.0.1:54321/functions/v1/stripe-webhook \
   --forward-connect-to http://127.0.0.1:54321/functions/v1/stripe-webhook \
-  --events account.updated,payout.paid,payout.failed,payout.canceled,payout.updated
+  --events account.updated,payout.paid,payout.failed,payout.canceled,payout.updated,payment_intent.succeeded
 # put the printed whsec_… in supabase/functions/.env.local as STRIPE_WEBHOOK_SECRET
 ```
 
