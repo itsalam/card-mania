@@ -1,7 +1,9 @@
 // Seller payout onboarding (ITS-149): Stripe Connect, Accounts v2 recipient accounts.
 //
 // POST { action: 'onboard' }   → creates the seller's connected account if needed and returns a
-//                                single-use hosted onboarding link ({ url }).
+//                                single-use hosted onboarding link ({ url }). The app sends
+//                                client: 'app' to get return URLs that hand the seller back to
+//                                the app (see urls.ts).
 // POST { action: 'status' }    → re-reads the account from Stripe, syncs our row, returns it.
 // POST { action: 'dashboard' } → a login link to the seller's Stripe Express dashboard ({ url }).
 //
@@ -15,6 +17,7 @@ import { ACCOUNT_INCLUDES, accountStatus, stripeFromEnv, StripeError, V2Account 
 import { corsHeaders, createSupabaseClient, json, requireUser } from '@utils'
 import { createClient } from 'npm:@supabase/supabase-js'
 import { reportError, withSentry } from '@sentry-report'
+import { onboardingUrls } from './urls.ts'
 
 const WEB_BASE = (Deno.env.get('WEB_BASE_URL') ?? 'https://cardmania.info').replace(/\/$/, '')
 const MCC_HOBBY_SHOPS = '5945'
@@ -146,7 +149,7 @@ Deno.serve(
 
     try {
       const user = await requireUser(createSupabaseClient(req))
-      const body = (await req.json().catch(() => ({}))) as { action?: string }
+      const body = (await req.json().catch(() => ({}))) as { action?: string; client?: string }
       let row = await loadRow(user.id)
 
       switch (body.action) {
@@ -159,10 +162,7 @@ Deno.serve(
               account: row.stripe_account_id,
               use_case: {
                 type: 'account_onboarding',
-                account_onboarding: {
-                  return_url: `${WEB_BASE}/settings/payouts?status=return`,
-                  refresh_url: `${WEB_BASE}/settings/payouts?status=refresh`,
-                },
+                account_onboarding: onboardingUrls(WEB_BASE, body.client),
               },
             }
           )

@@ -5,30 +5,39 @@ import {
   useSaveAddress,
   validateDraft,
 } from '@/client/addresses'
+import { startPayoutOnboarding } from '@/client/payments/payouts'
 import { TextField } from '@/components/ui/input/base-input'
 import { Spinner } from '@/components/ui/spinner'
 import { Text } from '@/components/ui/text/base-text'
 import { AddressForm } from '@/features/addresses/AddressForm'
 import { useOnboardingStore } from '@/features/onboarding/OnboardingProvider'
+import {
+  PAYOUTS_STEP_INTRO,
+  PAYOUTS_STEP_TITLE,
+  PayoutsStepPoints,
+} from '@/features/onboarding/PayoutsStep'
 import { AvatarPicker } from '@/features/profile/components/AvatarPicker'
 import { ShareLocationToggle } from '@/features/profile/components/ShareLocationToggle'
 import LocationPicker from '@/features/settings/components/location-picker'
 import { PasswordStrengthGauge } from '@/features/splash/PasswordStrengthGauge'
 import { DEFAULT_POLICY, policyError } from '@/features/splash/usePasswordPolicy'
 import { useUserStore } from '@/lib/store/useUserStore'
+import { reportError } from '@/lib/utils/report-error'
 import { Eye, EyeOff, Lock, MapPin, Star, TrendingUp } from 'lucide-react-native'
 import { useRef, useState } from 'react'
 import { Pressable, TouchableOpacity, View } from 'react-native'
 import { Colors } from 'react-native-ui-lib'
 
-const TOTAL_STEPS = 6
+// Steps 0–5 for everyone; traders also get step 6, setting up payouts (ITS-149).
+const ADDRESS_STEP = 5
+const PAYOUTS_STEP = 6
 
 // ── Step dots ─────────────────────────────────────────────────────────────────
 
-function StepDots({ current }: { current: number }) {
+function StepDots({ current, total }: { current: number; total: number }) {
   return (
     <View style={{ flexDirection: 'row', gap: 6 }}>
-      {Array.from({ length: TOTAL_STEPS }).map((_, i) => (
+      {Array.from({ length: total }).map((_, i) => (
         <View
           key={i}
           style={
@@ -125,6 +134,10 @@ export function ProfileSetupWizard() {
   const saveAddress = useSaveAddress()
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // Set once the profile and address are saved, so a retry doesn't save twice.
+  const saved = useRef(false)
+
+  const lastStep = isTrader ? PAYOUTS_STEP : ADDRESS_STEP
 
   const startTour = () => setTimeout(() => useOnboardingStore.getState().start(), 900)
 
@@ -157,6 +170,7 @@ export function ProfileSetupWizard() {
       if (!/^[a-z0-9_]+$/.test(username.trim()))
         return setError('Handle may only contain lowercase letters, numbers, and underscores.')
     }
+    if (step === ADDRESS_STEP && !checkAddress()) return
     setError(null)
     direction.current = 1
     navigateTo(step + 1)
@@ -170,40 +184,70 @@ export function ProfileSetupWizard() {
 
   // The address step is optional: an untouched form is skipped, a started one must be valid.
   // It's saved to the user's addresses (ITS-151), not the public profile.
-  const handleFinish = async (skipAddress = false) => {
+  const checkAddress = () => {
     const draft = {
       ...address,
       recipient_name: address.recipient_name.trim() || displayName.trim(),
     }
-    const wantsAddress = !skipAddress && draft.line1.trim().length > 0
+    const wantsAddress = draft.line1.trim().length > 0
     if (wantsAddress) {
       const errs = validateDraft(draft)
       setAddrErrors(errs)
       if (Object.keys(errs).length) {
-        return setError('Check the shipping address, or clear the street to skip it.')
+        setError('Check the shipping address, or clear the street to skip it.')
+        return null
       }
     }
+    return { draft, wantsAddress }
+  }
+
+  const handleFinish = async ({ skipAddress = false, setUpPayouts = false } = {}) => {
+    const checked = skipAddress ? { draft: null, wantsAddress: false } : checkAddress()
+    if (!checked) return
+    setError(null)
     setSaving(true)
     try {
-      await updateProfile({
-        display_name: displayName.trim(),
-        username: username.trim().toLowerCase(),
-        bio: bio.trim() || null,
-        is_hobbyiest: isHobbyist,
-        is_seller: isTrader,
-      })
-      if (wantsAddress) await saveAddress.mutateAsync({ draft })
-      await setProfileSetupComplete(true)
-      startTour()
+      if (!saved.current) {
+        await updateProfile({
+          display_name: displayName.trim(),
+          username: username.trim().toLowerCase(),
+          bio: bio.trim() || null,
+          is_hobbyiest: isHobbyist,
+          is_seller: isTrader,
+        })
+        if (checked.wantsAddress && checked.draft)
+          await saveAddress.mutateAsync({ draft: checked.draft })
+        saved.current = true
+      }
     } catch (err: any) {
       setError(err?.message ?? 'Failed to save profile.')
+      setSaving(false)
+      return
+    }
+    if (!setUpPayouts) {
+      await setProfileSetupComplete(true)
+      return startTour()
+    }
+    // Stripe takes over the page and returns to /settings/payouts?status=return, so setup is
+    // marked complete once the link exists, just before leaving. If the link can't be made,
+    // the wizard is still here to say so.
+    try {
+      await startPayoutOnboarding({ beforeOpen: () => setProfileSetupComplete(true) })
+    } catch (error) {
+      reportError({ context: 'ProfileSetup.payouts', error })
+      setError('Couldn’t open Stripe. Try again, or set up payouts later in Settings.')
       setSaving(false)
     }
   }
 
+  // Skipping the address step clears whatever was typed there.
   const handleSkip = () => {
-    if (step === TOTAL_STEPS - 1) {
-      handleFinish(true)
+    if (step === ADDRESS_STEP) {
+      setAddress(emptyDraft())
+      setAddrErrors({})
+    }
+    if (step === lastStep) {
+      handleFinish({ skipAddress: step === ADDRESS_STEP })
     } else {
       setError(null)
       navigateTo(step + 1)
@@ -471,6 +515,19 @@ export function ProfileSetupWizard() {
             </>
           )}
 
+          {/* ── Step 6: Payouts (traders only) ── */}
+          {step === PAYOUTS_STEP && (
+            <>
+              <Text style={{ fontSize: 22, fontWeight: '700', color: Colors.$textDefault }}>
+                {PAYOUTS_STEP_TITLE}
+              </Text>
+              <Text style={{ color: Colors.$textNeutral, lineHeight: 22 }}>
+                {PAYOUTS_STEP_INTRO}
+              </Text>
+              <PayoutsStepPoints />
+            </>
+          )}
+
           {/* Error */}
           {error ? (
             <Text style={{ color: Colors.$textDanger, fontSize: 13, textAlign: 'center' }}>
@@ -488,12 +545,14 @@ export function ProfileSetupWizard() {
             marginTop: 4,
           }}
         >
-          <StepDots current={step} />
+          <StepDots current={step} total={lastStep + 1} />
 
           <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
             {step > startStep + 1 && (
-              <Pressable onPress={handleSkip}>
-                <Text style={{ fontSize: 13, color: Colors.$textNeutral }}>Skip</Text>
+              <Pressable onPress={handleSkip} disabled={saving}>
+                <Text style={{ fontSize: 13, color: Colors.$textNeutral }}>
+                  {step === PAYOUTS_STEP ? 'Later' : 'Skip'}
+                </Text>
               </Pressable>
             )}
             {step > startStep && (
@@ -512,7 +571,11 @@ export function ProfileSetupWizard() {
               </Pressable>
             )}
             <Pressable
-              onPress={step < TOTAL_STEPS - 1 ? handleNext : () => handleFinish()}
+              onPress={
+                step < lastStep
+                  ? handleNext
+                  : () => handleFinish({ setUpPayouts: step === PAYOUTS_STEP })
+              }
               disabled={saving}
               style={{
                 paddingHorizontal: 20,
@@ -525,8 +588,16 @@ export function ProfileSetupWizard() {
               }}
             >
               {saving && <Spinner style={{ width: 14, height: 14 }} />}
-              <Text style={{ fontSize: 14, fontWeight: '600', color: Colors.$textDefault }}>
-                {saving ? 'Saving…' : step < TOTAL_STEPS - 1 ? 'Next' : 'Finish'}
+              <Text style={{ fontSize: 14, fontWeight: '600', color: Colors.$textOnFill }}>
+                {saving
+                  ? step === PAYOUTS_STEP
+                    ? 'Opening Stripe…'
+                    : 'Saving…'
+                  : step < lastStep
+                    ? 'Next'
+                    : step === PAYOUTS_STEP
+                      ? 'Set up payouts'
+                      : 'Finish'}
               </Text>
             </Pressable>
           </View>

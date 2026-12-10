@@ -14,7 +14,19 @@ Sellers get paid through **Stripe Connect**. Each seller has an Accounts v2 reci
 | `stripe-webhook` (Stripe-signed)                                                           | Handles `account.updated`, which syncs the seller row, and `payout.*`, which sets the transaction to the payout's current status in Stripe. Event logic is in `handle.ts`. Every event is recorded in `stripe_events`.                                                                          |
 | `stripe-payout-release` (service key only)                                                 | Pays out a transaction's `seller_amount_cents` once the funds are available. It's idempotent: one payout per transaction. `{ transaction_id }` releases one (admin action); `{}` is batch mode, run by the `payout-release` cron for completed orders (see [order-chain.md](./order-chain.md)). |
 | `admin.payouts_nearing_hold_limit()`                                                       | For Retool: held payouts more than 75 days old. Stripe pays out held funds itself at **90 days**.                                                                                                                                                                                               |
-| App: Settings → Selling → **Payouts** (`/(tabs)/profile/payouts`, web `/settings/payouts`) | Shows the status and has a button to set up or continue onboarding, or to open the dashboard. Stripe returns sellers to `https://cardmania.info/settings/payouts?status=return`. `?status=refresh` creates a new link.                                                                          |
+| App: Settings → Selling → **Payouts** (`/(tabs)/profile/payouts`, web `/settings/payouts`) | Shows the status and has a button to set up or continue onboarding, or to open the dashboard. Web: Stripe returns sellers to `/settings/payouts?status=return`, and `?status=refresh` creates a new link. App: see **Getting back to the app** below.                                           |
+
+## Getting back to the app
+
+The app's onboarding can't return to `/settings/payouts`. The app opens Stripe in its own browser session, which isn't signed in to the website, so the web route guard would show the landing page. Instead (found in the ITS-219 device test, Dec 9, 2026):
+
+1. The app calls `stripe-connect` with `client: 'app'`, which sets the return and refresh URLs to the public `/payouts-return?status=…` page (`stripe-connect/urls.ts`).
+2. It opens the link with `WebBrowser.openAuthSessionAsync`, waiting for `cardmania://settings/payouts`. The session is ephemeral, so iOS doesn't first ask to "sign in" with stripe.com.
+3. `/payouts-return` (`app/payouts-return.web.tsx`) redirects to `cardmania://settings/payouts?status=…`. The session sees that URL and closes itself, and the Payouts screen re-reads the status. If it came back with `status=refresh`, the app opens one fresh link.
+
+Stripe only accepts https return URLs, so this can't be tested end to end against a local web server. The page has to be deployed to `WEB_BASE_URL` (`cardmania.info` by default), which updates when `staging` is promoted to `main`.
+
+The setup wizard's optional last step for traders ("Get paid for your sales") uses the same flow. It marks setup complete once the link exists, before Stripe opens.
 
 ## Rules learned in testing (ITS-208)
 
