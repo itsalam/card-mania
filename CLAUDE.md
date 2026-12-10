@@ -86,6 +86,10 @@ Buttons and other interactive controls must respond to a tap immediately — nev
 
 ## Design system
 
+### Theme and brand colour
+
+Light is the default theme (users can pick Dark or System in Settings). The accent is ShadowBx purple, taken from the box mark: `BRAND_PURPLE` in `lib/constants.ts` feeds the `$…Primary…` tokens in `components/ui/theme/index.tsx`. Use the tokens, not the palette: `$backgroundPrimaryHeavy` for filled buttons (with `$textOnFill`), `$textPrimary`/`$iconPrimary` for links and active states, `$backgroundPrimaryLight` only as a tint behind dark text — never as a fill under white text or as a text colour. Design reference: the adjusted Master File mockup (ITS-170).
+
 ### Color usage
 
 All colors must come from `Colors` (`react-native-ui-lib`, imported as `import { Colors } from 'react-native-ui-lib'`) — e.g. `Colors.$textDefault`, `Colors.$textDanger`, `Colors.$backgroundElevated`, `Colors.rgba(Colors.$outlineNeutral, 0.4)`. `Colors.$xxx` tokens are resolved from the active theme (light/dark) at runtime; a literal hardcoded at compile time (`'white'`, `'#fff'`, `color="white"`) or a static Tailwind color utility (`text-white`, `bg-white`, `text-red-400`) is frozen to that literal value regardless of theme and will visibly mismatch the surrounding UI when the theme changes.
@@ -129,7 +133,7 @@ Use the `tab-slide` preset for any animated indicator that slides between fixed 
 
 ### Accent borders vs. visibility borders
 
-Cards/chips that carry a colored left accent border (e.g. grade chips in `Prices.tsx`, the KPI card in `PriceSummaryBar.tsx`) also need a subtle full border for contrast against the dark background. Add `borderWidth: 1, borderColor: Colors.rgba(Colors.$outlineNeutral, 0.4)` alongside the existing `borderLeftWidth`/`borderLeftColor` in the same style object — React Native applies per-edge border props independently, so the colored left accent stays visually distinct and isn't overridden by the general border.
+Cards/chips that carry a colored left accent border (e.g. grade chips in `Prices.tsx`, the KPI card in `PriceSummaryBar.tsx`) also need a subtle full border so they read as cards on both the white (default) and dark backgrounds. Add `borderWidth: 1, borderColor: Colors.rgba(Colors.$outlineNeutral, 0.4)` alongside the existing `borderLeftWidth`/`borderLeftColor` in the same style object — React Native applies per-edge border props independently, so the colored left accent stays visually distinct and isn't overridden by the general border.
 
 ## Web platform
 

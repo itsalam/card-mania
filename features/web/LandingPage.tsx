@@ -40,7 +40,7 @@ function CTAButton({
     <Pressable
       onPress={onPress}
       style={({ pressed }) => ({
-        backgroundColor: secondary ? 'transparent' : (Colors.$backgroundPrimaryLight ?? '#3B82F6'),
+        backgroundColor: secondary ? 'transparent' : Colors.$backgroundPrimaryHeavy,
         borderWidth: secondary ? 1 : 0,
         borderColor: Colors.$outlineNeutralLight,
         paddingHorizontal: 28,
@@ -55,7 +55,7 @@ function CTAButton({
         variant="default"
         style={{
           fontWeight: '600',
-          color: secondary ? Colors.$textNeutral : '#fff',
+          color: secondary ? Colors.$textNeutral : Colors.$textOnFill,
         }}
       >
         {label}
