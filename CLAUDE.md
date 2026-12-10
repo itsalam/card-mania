@@ -25,6 +25,20 @@ github.com/itsalam/card-mania
 - **Vault vs. function secrets** — two separate stores. Edge function env vars are `supabase secrets set/list` (read via `Deno.env.get`). pg_cron jobs read `project_url` and `edge_token` from the **Postgres Vault** (`vault.decrypted_secrets`), managed only via SQL (`vault.create_secret` / `vault.update_secret`) or Dashboard → Integrations → Vault — `supabase secrets set edge_token=…` does _not_ update it. `edge_token` must be one of the project's service keys; staging uses the new API keys, so that's the `sb_secret_…` key, not the legacy `service_role` JWT. Internal cron-only functions check it with `isServiceRequest` (`_shared/service-auth.ts`). `cron.job_run_details` reports `succeeded` even when the call 401s — check `net._http_response` / the function's own ledger instead.
 - **CardHedger budget** — every CardHedger request goes through `_shared/cardhedge.ts` (global daily budget in `public.cardhedger_budget`, per-call ledger `public.cardhedger_calls`); never fetch the API directly. Limits, statuses (`budget_exhausted`) and queries: `docs/api-docs/card-hedge/RATE_LIMITS.md`.
 
+## Web deploys
+
+The website is **not** deployed from git: merging or pushing deploys no web code. Connecting Vercel to GitHub is ITS-233.
+
+- **Vercel team** `vincent-lam-s-projects`, which needs that team's login; the `itsalam` Vercel account can't see it. Two projects:
+  - `card-mania` serves **cardmania.info** and is deployed from `main`.
+  - `card-mania-staging` serves **card-mania-staging.vercel.app** and is deployed from `staging`.
+  - Both use the **staging** Supabase project for now.
+- **To deploy:** make a clean worktree of the branch, run `vercel link --yes --project <project>`, then `vercel deploy --prod --yes`. Vercel runs the build (`npx expo export --platform web`, see `vercel.json`), with the env vars set in the Vercel project, not your local `.env*`. The build takes about 5 minutes. Check that it went live with `curl -sI <site> | grep last-modified`.
+- **`main` means "what's on cardmania.info".** Promote `staging` to `main` right before deploying the live site, and deploy that site only from `main`.
+- **Env vars:** `EXPO_PUBLIC_*` values are compiled into the bundle and public. The CLI refuses key-looking ones (Supabase publishable key, Sentry DSN, Stripe `pk_`) unless you pass `--type config`. cardmania.info has no `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY` yet, so checkout there shows "Payments aren't set up in this build". `vercel env rm` needs the user's approval, even with `--yes`.
+- **`.vercelignore`:** keep `supabase/functions/` in the upload, because the app imports `supabase/functions/_shared/grade-key.ts`. Leave out other backend paths by name; `!` negation rules aren't honoured by the upload.
+- **Domains:** DNS for cardmania.info is at Porkbun, where a wildcard sends unknown subdomains to a parking page, so each subdomain needs its own record. The move to the new ShadowBx domain, with prod plus `staging.` and redirects from cardmania.info, is ITS-217.
+
 ## Admin console
 
 Retool Cloud on top of the `admin` Postgres schema (ITS-114/116). All logic is in `admin.*` security-definer RPCs that check `admin.members` via `auth.uid()`; Retool calls them over PostgREST with each admin's own session token (`Content-Profile: admin`) and holds no DB credential or service key. The `admin` schema must be in the API's exposed schemas — `supabase/config.toml` locally, Dashboard → Data API on staging (not changed by `db push`). Setup, roles and the checklist for new admin RPCs: `docs/admin-console.md`.
