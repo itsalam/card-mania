@@ -65,8 +65,10 @@ export function promptPayoutSetup(role: 'seller' | 'buyer') {
 }
 
 async function callConnect<T>(action: 'onboard' | 'status' | 'dashboard'): Promise<T> {
+  // The app asks for return URLs that hand the seller back to it (see stripe-connect/urls.ts).
+  const client = Platform.OS === 'web' ? undefined : 'app'
   const { data, error } = await getSupabase().functions.invoke('stripe-connect', {
-    body: { action },
+    body: { action, client },
   })
   if (error) throw error
   return data as T
@@ -86,13 +88,13 @@ export function usePayoutStatus() {
   })
 }
 
+// The seller's Express dashboard: a page to browse, with nothing to return from.
 async function openStripePage(url: string) {
   if (Platform.OS === 'web') {
-    // Stripe returns to /settings/payouts?status=return when done.
     window.location.assign(url)
     return
   }
-  // Hosted page in an in-app browser; status is re-read when it closes.
+  // In-app browser; the Payouts screen re-reads the status when it's back in focus.
   await WebBrowser.openBrowserAsync(url, {
     presentationStyle: WebBrowser.WebBrowserPresentationStyle.PAGE_SHEET,
   })
@@ -102,20 +104,42 @@ async function openStripePage(url: string) {
  * Starts (or continues) Stripe-hosted onboarding. One-time commit action: the button shows a
  * pending state while the link is created, and the status is refreshed after the page closes.
  */
+/** Where the website's Payouts page sends the app back to after Stripe (?app=1). */
+export const APP_PAYOUTS_RETURN_URL = 'cardmania://settings/payouts'
+
 /**
- * Creates an onboarding link and opens Stripe. On native it resolves when the in-app browser
- * closes; on web the page navigates away to Stripe, which returns to /settings/payouts.
+ * Creates an onboarding link and opens Stripe. On web the page navigates away to Stripe, which
+ * returns to /settings/payouts. On native it's an auth session: when Stripe finishes it goes to
+ * the website's Payouts page, which redirects to APP_PAYOUTS_RETURN_URL, and the session closes
+ * itself. It resolves then, or when the seller closes it. An expired link comes back as
+ * status=refresh; open a fresh one once.
  */
-export async function startPayoutOnboarding() {
-  const res = await callConnect<PayoutStatus & { url: string }>('onboard')
-  await openStripePage(res.url)
-  return res
+export async function startPayoutOnboarding({
+  beforeOpen,
+}: {
+  /** Runs once the link exists, just before Stripe opens (e.g. finishing profile setup). */
+  beforeOpen?: () => Promise<void> | void
+} = {}) {
+  for (let attempt = 0; ; attempt++) {
+    const res = await callConnect<PayoutStatus & { url: string }>('onboard')
+    if (attempt === 0) await beforeOpen?.()
+    if (Platform.OS === 'web') {
+      window.location.assign(res.url)
+      return res
+    }
+    // Ephemeral: no shared cookies, so iOS doesn't ask to "sign in" with stripe.com first.
+    const result = await WebBrowser.openAuthSessionAsync(res.url, APP_PAYOUTS_RETURN_URL, {
+      preferEphemeralSession: true,
+    })
+    const refresh = result.type === 'success' && result.url.includes('status=refresh')
+    if (!refresh || attempt > 0) return res
+  }
 }
 
 export function useStartPayoutOnboarding() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: startPayoutOnboarding,
+    mutationFn: () => startPayoutOnboarding(),
     onSettled: () => qc.invalidateQueries({ queryKey: ['payouts'] }),
   })
 }

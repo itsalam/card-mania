@@ -23,7 +23,6 @@ import { PasswordStrengthGauge } from '@/features/splash/PasswordStrengthGauge'
 import { DEFAULT_POLICY, policyError } from '@/features/splash/usePasswordPolicy'
 import { useUserStore } from '@/lib/store/useUserStore'
 import { reportError } from '@/lib/utils/report-error'
-import { router } from 'expo-router'
 import { Eye, EyeOff, Lock, MapPin, Star, TrendingUp } from 'lucide-react-native'
 import { useRef, useState } from 'react'
 import { Pressable, TouchableOpacity, View } from 'react-native'
@@ -220,20 +219,24 @@ export function ProfileSetupWizard() {
           await saveAddress.mutateAsync({ draft: checked.draft })
         saved.current = true
       }
-      await setProfileSetupComplete(true)
     } catch (err: any) {
       setError(err?.message ?? 'Failed to save profile.')
       setSaving(false)
       return
     }
-    if (!setUpPayouts) return startTour()
+    if (!setUpPayouts) {
+      await setProfileSetupComplete(true)
+      return startTour()
+    }
     // Stripe takes over the page and returns to /settings/payouts?status=return, so setup is
-    // marked complete first. If the link can't be made, Settings → Payouts can retry it.
+    // marked complete once the link exists, just before leaving. If the link can't be made,
+    // the wizard is still here to say so.
     try {
-      await startPayoutOnboarding()
+      await startPayoutOnboarding({ beforeOpen: () => setProfileSetupComplete(true) })
     } catch (error) {
       reportError({ context: 'ProfileSetup.payouts', error })
-      router.push('/settings/payouts')
+      setError('Couldn’t open Stripe. Try again, or set up payouts later in Settings.')
+      setSaving(false)
     }
   }
 

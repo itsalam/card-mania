@@ -249,20 +249,21 @@ export function ProfileSetupWizard() {
       setSaving(false)
       return
     }
-    if (setUpPayouts) {
-      // Stripe opens in an in-app browser; setup finishes when it closes, done or not.
-      // Settings → Payouts and the Home card pick up from wherever the seller stopped.
-      try {
-        await startPayoutOnboarding()
-      } catch (error) {
-        reportError({ context: 'ProfileSetup.payouts', error })
-        setError('Couldn’t open Stripe. Try again, or set up payouts later in Settings.')
-        setSaving(false)
-        return
-      }
+    if (!setUpPayouts) {
+      await setProfileSetupComplete(true)
+      return startTour()
     }
-    await setProfileSetupComplete(true)
-    startTour()
+    // Setup is finished once Stripe's link exists, so closing the app mid-onboarding doesn't
+    // bring the wizard back. Settings → Payouts and the Home card pick up where the seller
+    // stopped. If the link can't be made, the wizard is still here to say so.
+    try {
+      await startPayoutOnboarding({ beforeOpen: () => setProfileSetupComplete(true) })
+      startTour()
+    } catch (error) {
+      reportError({ context: 'ProfileSetup.payouts', error })
+      setError('Couldn’t open Stripe. Try again, or set up payouts later in Settings.')
+      setSaving(false)
+    }
   }
 
   const fieldStyle = { backgroundColor: Colors.rgba(Colors.$backgroundElevated, 0.4) }
