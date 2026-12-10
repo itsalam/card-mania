@@ -1725,6 +1725,7 @@ export type Database = {
           created_at: string | null
           expires_at: string
           id: string
+          kind: string
           seller_id: string
           status: string
           total_amount: number
@@ -1737,6 +1738,7 @@ export type Database = {
           created_at?: string | null
           expires_at?: string
           id?: string
+          kind?: string
           seller_id: string
           status?: string
           total_amount: number
@@ -1748,6 +1750,7 @@ export type Database = {
           created_at?: string | null
           expires_at?: string
           id?: string
+          kind?: string
           seller_id?: string
           status?: string
           total_amount?: number
@@ -2787,6 +2790,25 @@ export type Database = {
         }
         Relationships: []
       }
+      stripe_customers: {
+        Row: {
+          created_at: string
+          stripe_customer_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          stripe_customer_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          stripe_customer_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       stripe_events: {
         Row: {
           account: string | null
@@ -3004,9 +3026,13 @@ export type Database = {
       }
       transactions: {
         Row: {
+          application_fee_cents: number | null
           auto_confirm_at: string | null
           auto_confirm_reminded_for: string | null
+          buyer_fee_cents: number | null
           buyer_shipping_address: Json | null
+          buyer_total_cents: number | null
+          canceled_at: string | null
           carrier: string | null
           completed_at: string | null
           completed_by: string | null
@@ -3014,17 +3040,34 @@ export type Database = {
           delivered_at: string | null
           holds_stock: boolean
           id: string
+          item_amount_cents: number | null
           offer_id: string
           paid_at: string | null
+          payment_due_at: string | null
+          payment_status: string
+          payout_fee_estimate_cents: number | null
           payout_release_after: string | null
           payout_released_at: string | null
           payout_status: string
+          platform_fee_base_cents: number | null
+          platform_fee_cents: number | null
+          platform_fee_payer: string | null
+          priced_at: string | null
+          pricing: Json | null
+          processing_fee_estimate_cents: number | null
+          processing_fee_payer: string | null
           seller_amount_cents: number | null
           shipped_at: string | null
+          shipping_amount_cents: number | null
           status: string
+          stripe_fee_cents: number | null
           stripe_payment_intent_id: string | null
           stripe_payout_id: string | null
+          stripe_tax_calculation_id: string | null
+          stripe_tax_transaction_id: string | null
           stripe_transfer_id: string | null
+          tax_amount_cents: number | null
+          tax_fee_estimate_cents: number | null
           tracking_number: string | null
           tracking_url: string | null
           transferred_at: string | null
@@ -3032,9 +3075,13 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          application_fee_cents?: number | null
           auto_confirm_at?: string | null
           auto_confirm_reminded_for?: string | null
+          buyer_fee_cents?: number | null
           buyer_shipping_address?: Json | null
+          buyer_total_cents?: number | null
+          canceled_at?: string | null
           carrier?: string | null
           completed_at?: string | null
           completed_by?: string | null
@@ -3042,26 +3089,47 @@ export type Database = {
           delivered_at?: string | null
           holds_stock?: boolean
           id?: string
+          item_amount_cents?: number | null
           offer_id: string
           paid_at?: string | null
+          payment_due_at?: string | null
+          payment_status?: string
+          payout_fee_estimate_cents?: number | null
           payout_release_after?: string | null
           payout_released_at?: string | null
           payout_status?: string
+          platform_fee_base_cents?: number | null
+          platform_fee_cents?: number | null
+          platform_fee_payer?: string | null
+          priced_at?: string | null
+          pricing?: Json | null
+          processing_fee_estimate_cents?: number | null
+          processing_fee_payer?: string | null
           seller_amount_cents?: number | null
           shipped_at?: string | null
+          shipping_amount_cents?: number | null
           status?: string
+          stripe_fee_cents?: number | null
           stripe_payment_intent_id?: string | null
           stripe_payout_id?: string | null
+          stripe_tax_calculation_id?: string | null
+          stripe_tax_transaction_id?: string | null
           stripe_transfer_id?: string | null
+          tax_amount_cents?: number | null
+          tax_fee_estimate_cents?: number | null
           tracking_number?: string | null
           tracking_url?: string | null
           transferred_at?: string | null
           updated_at?: string | null
         }
         Update: {
+          application_fee_cents?: number | null
           auto_confirm_at?: string | null
           auto_confirm_reminded_for?: string | null
+          buyer_fee_cents?: number | null
           buyer_shipping_address?: Json | null
+          buyer_total_cents?: number | null
+          canceled_at?: string | null
           carrier?: string | null
           completed_at?: string | null
           completed_by?: string | null
@@ -3069,17 +3137,34 @@ export type Database = {
           delivered_at?: string | null
           holds_stock?: boolean
           id?: string
+          item_amount_cents?: number | null
           offer_id?: string
           paid_at?: string | null
+          payment_due_at?: string | null
+          payment_status?: string
+          payout_fee_estimate_cents?: number | null
           payout_release_after?: string | null
           payout_released_at?: string | null
           payout_status?: string
+          platform_fee_base_cents?: number | null
+          platform_fee_cents?: number | null
+          platform_fee_payer?: string | null
+          priced_at?: string | null
+          pricing?: Json | null
+          processing_fee_estimate_cents?: number | null
+          processing_fee_payer?: string | null
           seller_amount_cents?: number | null
           shipped_at?: string | null
+          shipping_amount_cents?: number | null
           status?: string
+          stripe_fee_cents?: number | null
           stripe_payment_intent_id?: string | null
           stripe_payout_id?: string | null
+          stripe_tax_calculation_id?: string | null
+          stripe_tax_transaction_id?: string | null
           stripe_transfer_id?: string | null
+          tax_amount_cents?: number | null
+          tax_fee_estimate_cents?: number | null
           tracking_number?: string | null
           tracking_url?: string | null
           transferred_at?: string | null
@@ -3235,6 +3320,59 @@ export type Database = {
             referencedColumns: ['id']
           },
         ]
+      }
+      user_upload_purges: {
+        Row: {
+          attempts: number
+          done_at: string | null
+          files_removed: number
+          last_error: string | null
+          queued_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          done_at?: string | null
+          files_removed?: number
+          last_error?: string | null
+          queued_at?: string
+          user_id: string
+        }
+        Update: {
+          attempts?: number
+          done_at?: string | null
+          files_removed?: number
+          last_error?: string | null
+          queued_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_upload_quotas: {
+        Row: {
+          quota_bytes: number
+          reason: string | null
+          set_by: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          quota_bytes: number
+          reason?: string | null
+          set_by?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          quota_bytes?: number
+          reason?: string | null
+          set_by?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       wishlist: {
         Row: {
@@ -3637,6 +3775,10 @@ export type Database = {
         Args: { p_name: string; p_search: string; p_set_name: string }
         Returns: boolean
       }
+      _card_upload_usage: {
+        Args: { p_folder: string; p_user: string }
+        Returns: number
+      }
       _clamp_nonnegative: { Args: { val: number }; Returns: number }
       _collection_all_listed: {
         Args: { p_collection_id: string }
@@ -3669,9 +3811,13 @@ export type Database = {
       _complete_transaction: {
         Args: { p_by: string; p_tx_id: string }
         Returns: {
+          application_fee_cents: number | null
           auto_confirm_at: string | null
           auto_confirm_reminded_for: string | null
+          buyer_fee_cents: number | null
           buyer_shipping_address: Json | null
+          buyer_total_cents: number | null
+          canceled_at: string | null
           carrier: string | null
           completed_at: string | null
           completed_by: string | null
@@ -3679,17 +3825,34 @@ export type Database = {
           delivered_at: string | null
           holds_stock: boolean
           id: string
+          item_amount_cents: number | null
           offer_id: string
           paid_at: string | null
+          payment_due_at: string | null
+          payment_status: string
+          payout_fee_estimate_cents: number | null
           payout_release_after: string | null
           payout_released_at: string | null
           payout_status: string
+          platform_fee_base_cents: number | null
+          platform_fee_cents: number | null
+          platform_fee_payer: string | null
+          priced_at: string | null
+          pricing: Json | null
+          processing_fee_estimate_cents: number | null
+          processing_fee_payer: string | null
           seller_amount_cents: number | null
           shipped_at: string | null
+          shipping_amount_cents: number | null
           status: string
+          stripe_fee_cents: number | null
           stripe_payment_intent_id: string | null
           stripe_payout_id: string | null
+          stripe_tax_calculation_id: string | null
+          stripe_tax_transaction_id: string | null
           stripe_transfer_id: string | null
+          tax_amount_cents: number | null
+          tax_fee_estimate_cents: number | null
           tracking_number: string | null
           tracking_url: string | null
           transferred_at: string | null
@@ -3703,6 +3866,16 @@ export type Database = {
         }
       }
       _drop_mirrors: { Args: { p_src_id: string }; Returns: undefined }
+      _end_unpaid_transaction: {
+        Args: {
+          p_offer_status: string
+          p_tx: Omit<
+            Database['public']['Tables']['transactions']['Row'],
+            Database['public']['Tables']['transactions']['ComputedFields']
+          >
+        }
+        Returns: undefined
+      }
       _feedback_hourly_limit: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -3738,6 +3911,7 @@ export type Database = {
           created_at: string | null
           expires_at: string
           id: string
+          kind: string
           seller_id: string
           status: string
           total_amount: number
@@ -3758,9 +3932,13 @@ export type Database = {
           p_offer_id: string
         }
         Returns: {
+          application_fee_cents: number | null
           auto_confirm_at: string | null
           auto_confirm_reminded_for: string | null
+          buyer_fee_cents: number | null
           buyer_shipping_address: Json | null
+          buyer_total_cents: number | null
+          canceled_at: string | null
           carrier: string | null
           completed_at: string | null
           completed_by: string | null
@@ -3768,17 +3946,34 @@ export type Database = {
           delivered_at: string | null
           holds_stock: boolean
           id: string
+          item_amount_cents: number | null
           offer_id: string
           paid_at: string | null
+          payment_due_at: string | null
+          payment_status: string
+          payout_fee_estimate_cents: number | null
           payout_release_after: string | null
           payout_released_at: string | null
           payout_status: string
+          platform_fee_base_cents: number | null
+          platform_fee_cents: number | null
+          platform_fee_payer: string | null
+          priced_at: string | null
+          pricing: Json | null
+          processing_fee_estimate_cents: number | null
+          processing_fee_payer: string | null
           seller_amount_cents: number | null
           shipped_at: string | null
+          shipping_amount_cents: number | null
           status: string
+          stripe_fee_cents: number | null
           stripe_payment_intent_id: string | null
           stripe_payout_id: string | null
+          stripe_tax_calculation_id: string | null
+          stripe_tax_transaction_id: string | null
           stripe_transfer_id: string | null
+          tax_amount_cents: number | null
+          tax_fee_estimate_cents: number | null
           tracking_number: string | null
           tracking_url: string | null
           transferred_at: string | null
@@ -3801,6 +3996,15 @@ export type Database = {
           p_player: string
           p_set_name: string
           p_year: number
+        }
+        Returns: string
+      }
+      _mark_transaction_paid: {
+        Args: {
+          p_amount_cents: number
+          p_payment_intent_id: string
+          p_stripe_fee_cents?: number
+          p_transaction_id: string
         }
         Returns: string
       }
@@ -3855,6 +4059,14 @@ export type Database = {
         Returns: undefined
       }
       _offer_responder: { Args: { p_status: string }; Returns: string }
+      _price_transaction: {
+        Args: {
+          p_shipping_cents?: number
+          p_tax_cents?: number
+          p_transaction_id: string
+        }
+        Returns: Json
+      }
       _push_preferences: { Args: { p_user_id: string }; Returns: Json }
       _push_suppression_reason: {
         Args: {
@@ -3882,6 +4094,16 @@ export type Database = {
       _transfer_transaction_items: {
         Args: { p_tx_id: string }
         Returns: undefined
+      }
+      _upload_allowed: { Args: { p_name: string }; Returns: boolean }
+      _upload_card_folder: { Args: { p_name: string }; Returns: string }
+      _upload_quota: { Args: { p_user: string }; Returns: number }
+      _upload_usage: {
+        Args: { p_user: string }
+        Returns: {
+          file_count: number
+          used_bytes: number
+        }[]
       }
       _user_short_date: {
         Args: { p_ts: string; p_user_id: string }
@@ -3934,9 +4156,13 @@ export type Database = {
       accept_offer: {
         Args: { p_offer_id: string }
         Returns: {
+          application_fee_cents: number | null
           auto_confirm_at: string | null
           auto_confirm_reminded_for: string | null
+          buyer_fee_cents: number | null
           buyer_shipping_address: Json | null
+          buyer_total_cents: number | null
+          canceled_at: string | null
           carrier: string | null
           completed_at: string | null
           completed_by: string | null
@@ -3944,17 +4170,34 @@ export type Database = {
           delivered_at: string | null
           holds_stock: boolean
           id: string
+          item_amount_cents: number | null
           offer_id: string
           paid_at: string | null
+          payment_due_at: string | null
+          payment_status: string
+          payout_fee_estimate_cents: number | null
           payout_release_after: string | null
           payout_released_at: string | null
           payout_status: string
+          platform_fee_base_cents: number | null
+          platform_fee_cents: number | null
+          platform_fee_payer: string | null
+          priced_at: string | null
+          pricing: Json | null
+          processing_fee_estimate_cents: number | null
+          processing_fee_payer: string | null
           seller_amount_cents: number | null
           shipped_at: string | null
+          shipping_amount_cents: number | null
           status: string
+          stripe_fee_cents: number | null
           stripe_payment_intent_id: string | null
           stripe_payout_id: string | null
+          stripe_tax_calculation_id: string | null
+          stripe_tax_transaction_id: string | null
           stripe_transfer_id: string | null
+          tax_amount_cents: number | null
+          tax_fee_estimate_cents: number | null
           tracking_number: string | null
           tracking_url: string | null
           transferred_at: string | null
@@ -4008,6 +4251,67 @@ export type Database = {
           last_seen: string
         }[]
       }
+      buy_now: {
+        Args: {
+          p_card_snapshot?: Json
+          p_listing_item_id: string
+          p_quantity?: number
+        }
+        Returns: {
+          application_fee_cents: number | null
+          auto_confirm_at: string | null
+          auto_confirm_reminded_for: string | null
+          buyer_fee_cents: number | null
+          buyer_shipping_address: Json | null
+          buyer_total_cents: number | null
+          canceled_at: string | null
+          carrier: string | null
+          completed_at: string | null
+          completed_by: string | null
+          created_at: string | null
+          delivered_at: string | null
+          holds_stock: boolean
+          id: string
+          item_amount_cents: number | null
+          offer_id: string
+          paid_at: string | null
+          payment_due_at: string | null
+          payment_status: string
+          payout_fee_estimate_cents: number | null
+          payout_release_after: string | null
+          payout_released_at: string | null
+          payout_status: string
+          platform_fee_base_cents: number | null
+          platform_fee_cents: number | null
+          platform_fee_payer: string | null
+          priced_at: string | null
+          pricing: Json | null
+          processing_fee_estimate_cents: number | null
+          processing_fee_payer: string | null
+          seller_amount_cents: number | null
+          shipped_at: string | null
+          shipping_amount_cents: number | null
+          status: string
+          stripe_fee_cents: number | null
+          stripe_payment_intent_id: string | null
+          stripe_payout_id: string | null
+          stripe_tax_calculation_id: string | null
+          stripe_tax_transaction_id: string | null
+          stripe_transfer_id: string | null
+          tax_amount_cents: number | null
+          tax_fee_estimate_cents: number | null
+          tracking_number: string | null
+          tracking_url: string | null
+          transferred_at: string | null
+          updated_at: string | null
+        }
+        SetofOptions: {
+          from: '*'
+          to: 'transactions'
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       ca_province_code: { Args: { p: string }; Returns: string }
       cancel_offer: {
         Args: { p_offer_id: string }
@@ -4017,6 +4321,7 @@ export type Database = {
           created_at: string | null
           expires_at: string
           id: string
+          kind: string
           seller_id: string
           status: string
           total_amount: number
@@ -4025,6 +4330,63 @@ export type Database = {
         SetofOptions: {
           from: '*'
           to: 'offers'
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      cancel_unpaid_transaction: {
+        Args: { p_offer_id: string }
+        Returns: {
+          application_fee_cents: number | null
+          auto_confirm_at: string | null
+          auto_confirm_reminded_for: string | null
+          buyer_fee_cents: number | null
+          buyer_shipping_address: Json | null
+          buyer_total_cents: number | null
+          canceled_at: string | null
+          carrier: string | null
+          completed_at: string | null
+          completed_by: string | null
+          created_at: string | null
+          delivered_at: string | null
+          holds_stock: boolean
+          id: string
+          item_amount_cents: number | null
+          offer_id: string
+          paid_at: string | null
+          payment_due_at: string | null
+          payment_status: string
+          payout_fee_estimate_cents: number | null
+          payout_release_after: string | null
+          payout_released_at: string | null
+          payout_status: string
+          platform_fee_base_cents: number | null
+          platform_fee_cents: number | null
+          platform_fee_payer: string | null
+          priced_at: string | null
+          pricing: Json | null
+          processing_fee_estimate_cents: number | null
+          processing_fee_payer: string | null
+          seller_amount_cents: number | null
+          shipped_at: string | null
+          shipping_amount_cents: number | null
+          status: string
+          stripe_fee_cents: number | null
+          stripe_payment_intent_id: string | null
+          stripe_payout_id: string | null
+          stripe_tax_calculation_id: string | null
+          stripe_tax_transaction_id: string | null
+          stripe_transfer_id: string | null
+          tax_amount_cents: number | null
+          tax_fee_estimate_cents: number | null
+          tracking_number: string | null
+          tracking_url: string | null
+          transferred_at: string | null
+          updated_at: string | null
+        }
+        SetofOptions: {
+          from: '*'
+          to: 'transactions'
           isOneToOne: true
           isSetofReturn: false
         }
@@ -4283,9 +4645,13 @@ export type Database = {
       confirm_transaction_receipt: {
         Args: { p_offer_id: string }
         Returns: {
+          application_fee_cents: number | null
           auto_confirm_at: string | null
           auto_confirm_reminded_for: string | null
+          buyer_fee_cents: number | null
           buyer_shipping_address: Json | null
+          buyer_total_cents: number | null
+          canceled_at: string | null
           carrier: string | null
           completed_at: string | null
           completed_by: string | null
@@ -4293,17 +4659,34 @@ export type Database = {
           delivered_at: string | null
           holds_stock: boolean
           id: string
+          item_amount_cents: number | null
           offer_id: string
           paid_at: string | null
+          payment_due_at: string | null
+          payment_status: string
+          payout_fee_estimate_cents: number | null
           payout_release_after: string | null
           payout_released_at: string | null
           payout_status: string
+          platform_fee_base_cents: number | null
+          platform_fee_cents: number | null
+          platform_fee_payer: string | null
+          priced_at: string | null
+          pricing: Json | null
+          processing_fee_estimate_cents: number | null
+          processing_fee_payer: string | null
           seller_amount_cents: number | null
           shipped_at: string | null
+          shipping_amount_cents: number | null
           status: string
+          stripe_fee_cents: number | null
           stripe_payment_intent_id: string | null
           stripe_payout_id: string | null
+          stripe_tax_calculation_id: string | null
+          stripe_tax_transaction_id: string | null
           stripe_transfer_id: string | null
+          tax_amount_cents: number | null
+          tax_fee_estimate_cents: number | null
           tracking_number: string | null
           tracking_url: string | null
           transferred_at: string | null
@@ -4328,6 +4711,7 @@ export type Database = {
           created_at: string | null
           expires_at: string
           id: string
+          kind: string
           seller_id: string
           status: string
           total_amount: number
@@ -4376,6 +4760,7 @@ export type Database = {
           created_at: string | null
           expires_at: string
           id: string
+          kind: string
           seller_id: string
           status: string
           total_amount: number
@@ -4409,6 +4794,7 @@ export type Database = {
           created_at: string | null
           expires_at: string
           id: string
+          kind: string
           seller_id: string
           status: string
           total_amount: number
@@ -4428,9 +4814,13 @@ export type Database = {
       dispute_transaction: {
         Args: { p_offer_id: string }
         Returns: {
+          application_fee_cents: number | null
           auto_confirm_at: string | null
           auto_confirm_reminded_for: string | null
+          buyer_fee_cents: number | null
           buyer_shipping_address: Json | null
+          buyer_total_cents: number | null
+          canceled_at: string | null
           carrier: string | null
           completed_at: string | null
           completed_by: string | null
@@ -4438,17 +4828,34 @@ export type Database = {
           delivered_at: string | null
           holds_stock: boolean
           id: string
+          item_amount_cents: number | null
           offer_id: string
           paid_at: string | null
+          payment_due_at: string | null
+          payment_status: string
+          payout_fee_estimate_cents: number | null
           payout_release_after: string | null
           payout_released_at: string | null
           payout_status: string
+          platform_fee_base_cents: number | null
+          platform_fee_cents: number | null
+          platform_fee_payer: string | null
+          priced_at: string | null
+          pricing: Json | null
+          processing_fee_estimate_cents: number | null
+          processing_fee_payer: string | null
           seller_amount_cents: number | null
           shipped_at: string | null
+          shipping_amount_cents: number | null
           status: string
+          stripe_fee_cents: number | null
           stripe_payment_intent_id: string | null
           stripe_payout_id: string | null
+          stripe_tax_calculation_id: string | null
+          stripe_tax_transaction_id: string | null
           stripe_transfer_id: string | null
+          tax_amount_cents: number | null
+          tax_fee_estimate_cents: number | null
           tracking_number: string | null
           tracking_url: string | null
           transferred_at: string | null
@@ -4514,6 +4921,14 @@ export type Database = {
         Returns: string
       }
       expire_offers: { Args: Record<PropertyKey, never>; Returns: number }
+      expire_unpaid_transactions: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      finish_upload_purge: {
+        Args: { p_error?: string; p_removed: number; p_user: string }
+        Returns: undefined
+      }
       generate_wishlist_hit_notifications: {
         Args: { p_max_per_user?: number }
         Returns: number
@@ -4930,9 +5345,13 @@ export type Database = {
       mark_transaction_delivered: {
         Args: { p_offer_id: string }
         Returns: {
+          application_fee_cents: number | null
           auto_confirm_at: string | null
           auto_confirm_reminded_for: string | null
+          buyer_fee_cents: number | null
           buyer_shipping_address: Json | null
+          buyer_total_cents: number | null
+          canceled_at: string | null
           carrier: string | null
           completed_at: string | null
           completed_by: string | null
@@ -4940,17 +5359,34 @@ export type Database = {
           delivered_at: string | null
           holds_stock: boolean
           id: string
+          item_amount_cents: number | null
           offer_id: string
           paid_at: string | null
+          payment_due_at: string | null
+          payment_status: string
+          payout_fee_estimate_cents: number | null
           payout_release_after: string | null
           payout_released_at: string | null
           payout_status: string
+          platform_fee_base_cents: number | null
+          platform_fee_cents: number | null
+          platform_fee_payer: string | null
+          priced_at: string | null
+          pricing: Json | null
+          processing_fee_estimate_cents: number | null
+          processing_fee_payer: string | null
           seller_amount_cents: number | null
           shipped_at: string | null
+          shipping_amount_cents: number | null
           status: string
+          stripe_fee_cents: number | null
           stripe_payment_intent_id: string | null
           stripe_payout_id: string | null
+          stripe_tax_calculation_id: string | null
+          stripe_tax_transaction_id: string | null
           stripe_transfer_id: string | null
+          tax_amount_cents: number | null
+          tax_fee_estimate_cents: number | null
           tracking_number: string | null
           tracking_url: string | null
           transferred_at: string | null
@@ -4970,9 +5406,13 @@ export type Database = {
           p_tracking_number?: string
         }
         Returns: {
+          application_fee_cents: number | null
           auto_confirm_at: string | null
           auto_confirm_reminded_for: string | null
+          buyer_fee_cents: number | null
           buyer_shipping_address: Json | null
+          buyer_total_cents: number | null
+          canceled_at: string | null
           carrier: string | null
           completed_at: string | null
           completed_by: string | null
@@ -4980,17 +5420,34 @@ export type Database = {
           delivered_at: string | null
           holds_stock: boolean
           id: string
+          item_amount_cents: number | null
           offer_id: string
           paid_at: string | null
+          payment_due_at: string | null
+          payment_status: string
+          payout_fee_estimate_cents: number | null
           payout_release_after: string | null
           payout_released_at: string | null
           payout_status: string
+          platform_fee_base_cents: number | null
+          platform_fee_cents: number | null
+          platform_fee_payer: string | null
+          priced_at: string | null
+          pricing: Json | null
+          processing_fee_estimate_cents: number | null
+          processing_fee_payer: string | null
           seller_amount_cents: number | null
           shipped_at: string | null
+          shipping_amount_cents: number | null
           status: string
+          stripe_fee_cents: number | null
           stripe_payment_intent_id: string | null
           stripe_payout_id: string | null
+          stripe_tax_calculation_id: string | null
+          stripe_tax_transaction_id: string | null
           stripe_transfer_id: string | null
+          tax_amount_cents: number | null
+          tax_fee_estimate_cents: number | null
           tracking_number: string | null
           tracking_url: string | null
           transferred_at: string | null
@@ -5024,6 +5481,22 @@ export type Database = {
           variant_name: string
         }[]
       }
+      my_card_upload_usage: {
+        Args: { p_collection_item_id: string }
+        Returns: {
+          quota_bytes: number
+          used_bytes: number
+        }[]
+      }
+      my_upload_usage: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          file_count: number
+          quota_bytes: number
+          used_bytes: number
+          warn_percent: number
+        }[]
+      }
       normalize_ca_postal_code: { Args: { p: string }; Returns: string }
       normalize_grade_key: { Args: { p_key: string }; Returns: string }
       normalize_grades_prices: { Args: { p: Json }; Returns: Json }
@@ -5031,10 +5504,25 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string
       }
+      pending_upload_purges: {
+        Args: { p_files_per_user?: number; p_limit?: number }
+        Returns: {
+          paths: string[]
+          user_id: string
+        }[]
+      }
       platform_flag: { Args: { p_key: string }; Returns: boolean }
+      platform_setting_bigint: {
+        Args: { p_default: number; p_key: string }
+        Returns: number
+      }
       platform_setting_int: {
         Args: { p_default: number; p_key: string }
         Returns: number
+      }
+      platform_setting_text: {
+        Args: { p_default: string; p_key: string }
+        Returns: string
       }
       portfolio_gain: {
         Args: Record<PropertyKey, never>
@@ -5057,6 +5545,14 @@ export type Database = {
           p_title: string
         }
         Returns: string
+      }
+      quote_order_pricing: {
+        Args: {
+          p_item_cents: number
+          p_shipping_cents?: number
+          p_tax_cents?: number
+        }
+        Returns: Json
       }
       record_payout_release_attempt: {
         Args: {
@@ -5325,9 +5821,13 @@ export type Database = {
       set_transaction_shipping_address: {
         Args: { p_address: Json; p_offer_id: string }
         Returns: {
+          application_fee_cents: number | null
           auto_confirm_at: string | null
           auto_confirm_reminded_for: string | null
+          buyer_fee_cents: number | null
           buyer_shipping_address: Json | null
+          buyer_total_cents: number | null
+          canceled_at: string | null
           carrier: string | null
           completed_at: string | null
           completed_by: string | null
@@ -5335,17 +5835,34 @@ export type Database = {
           delivered_at: string | null
           holds_stock: boolean
           id: string
+          item_amount_cents: number | null
           offer_id: string
           paid_at: string | null
+          payment_due_at: string | null
+          payment_status: string
+          payout_fee_estimate_cents: number | null
           payout_release_after: string | null
           payout_released_at: string | null
           payout_status: string
+          platform_fee_base_cents: number | null
+          platform_fee_cents: number | null
+          platform_fee_payer: string | null
+          priced_at: string | null
+          pricing: Json | null
+          processing_fee_estimate_cents: number | null
+          processing_fee_payer: string | null
           seller_amount_cents: number | null
           shipped_at: string | null
+          shipping_amount_cents: number | null
           status: string
+          stripe_fee_cents: number | null
           stripe_payment_intent_id: string | null
           stripe_payout_id: string | null
+          stripe_tax_calculation_id: string | null
+          stripe_tax_transaction_id: string | null
           stripe_transfer_id: string | null
+          tax_amount_cents: number | null
+          tax_fee_estimate_cents: number | null
           tracking_number: string | null
           tracking_url: string | null
           transferred_at: string | null
@@ -5361,9 +5878,13 @@ export type Database = {
       set_transaction_shipping_address_from_saved: {
         Args: { p_address_id: string; p_offer_id: string }
         Returns: {
+          application_fee_cents: number | null
           auto_confirm_at: string | null
           auto_confirm_reminded_for: string | null
+          buyer_fee_cents: number | null
           buyer_shipping_address: Json | null
+          buyer_total_cents: number | null
+          canceled_at: string | null
           carrier: string | null
           completed_at: string | null
           completed_by: string | null
@@ -5371,17 +5892,34 @@ export type Database = {
           delivered_at: string | null
           holds_stock: boolean
           id: string
+          item_amount_cents: number | null
           offer_id: string
           paid_at: string | null
+          payment_due_at: string | null
+          payment_status: string
+          payout_fee_estimate_cents: number | null
           payout_release_after: string | null
           payout_released_at: string | null
           payout_status: string
+          platform_fee_base_cents: number | null
+          platform_fee_cents: number | null
+          platform_fee_payer: string | null
+          priced_at: string | null
+          pricing: Json | null
+          processing_fee_estimate_cents: number | null
+          processing_fee_payer: string | null
           seller_amount_cents: number | null
           shipped_at: string | null
+          shipping_amount_cents: number | null
           status: string
+          stripe_fee_cents: number | null
           stripe_payment_intent_id: string | null
           stripe_payout_id: string | null
+          stripe_tax_calculation_id: string | null
+          stripe_tax_transaction_id: string | null
           stripe_transfer_id: string | null
+          tax_amount_cents: number | null
+          tax_fee_estimate_cents: number | null
           tracking_number: string | null
           tracking_url: string | null
           transferred_at: string | null
