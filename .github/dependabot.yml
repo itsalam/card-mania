@@ -9,3 +9,34 @@ updates:
     groups:
       expo: { patterns: ['expo*', '@expo*'] }
       supabase: { patterns: ['@supabase*'] }
+    ignore:
+      # Expo SDK upgrades (e.g. 55 → 58) are planned work: run `npx expo upgrade` and
+      # `npx expo install --fix` together, not as a grouped Dependabot bump.
+      - dependency-name: 'expo*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@expo*'
+        update-types: ['version-update:semver-major']
+      # Libraries whose versions each Expo SDK pins (node_modules/expo/bundledNativeModules.json;
+      # `npx expo install --check`). Bumping one on its own breaks the native build's match with
+      # the SDK, so they move with SDK upgrades via `npx expo install --fix`.
+      - dependency-name: '@react-native-async-storage/async-storage'
+      - dependency-name: '@react-native-community/datetimepicker'
+      - dependency-name: '@react-native-community/slider'
+      - dependency-name: '@react-native-masked-view/masked-view'
+      - dependency-name: '@sentry/react-native'
+      - dependency-name: '@shopify/react-native-skia'
+      - dependency-name: '@stripe/stripe-react-native'
+      - dependency-name: 'react'
+      - dependency-name: 'react-dom'
+      - dependency-name: 'react-native'
+      - dependency-name: 'react-native-gesture-handler'
+      - dependency-name: 'react-native-get-random-values'
+      - dependency-name: 'react-native-keyboard-controller'
+      - dependency-name: 'react-native-maps'
+      - dependency-name: 'react-native-reanimated'
+      - dependency-name: 'react-native-safe-area-context'
+      - dependency-name: 'react-native-screens'
+      - dependency-name: 'react-native-svg'
+      - dependency-name: 'react-native-web'
+      - dependency-name: 'react-native-webview'
+      - dependency-name: 'react-native-worklets'
