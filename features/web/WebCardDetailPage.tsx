@@ -511,7 +511,7 @@ export default function WebCardDetailPage({ cardId }: { cardId: string }) {
                 }}
               >
                 <Text variant="h3" style={{ fontSize: 16, fontWeight: '600' }}>
-                  Get CardMania
+                  Get ShadowBx
                 </Text>
                 <Text variant="muted" style={{ fontSize: 12 }}>
                   Track prices, manage your collection, and make offers — all from the app.

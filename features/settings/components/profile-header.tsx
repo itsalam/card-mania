@@ -16,7 +16,7 @@ import { View } from 'react-native'
 export function AccountCard() {
   const { user, profile } = useUserStore()
   const router = useRouter()
-  const displayName = profile?.display_name ?? profile?.username ?? 'CardMania User'
+  const displayName = profile?.display_name ?? profile?.username ?? 'ShadowBx User'
   const handle = profile?.username ?? user?.email?.split('@')[0] ?? 'username'
 
   return (

@@ -8,7 +8,7 @@ env:
 ---
 - launchApp:
     clearState: true
-- assertVisible: 'Welcome to CardMania'
+- assertVisible: 'Welcome to ShadowBx'
 - assertVisible: 'email'
 - tapOn: 'email'
 - tapOn:

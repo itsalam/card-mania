@@ -93,7 +93,7 @@ async function createAccount(user: { id: string; email?: string | null }) {
         currency: 'cad',
         responsibilities: { fees_collector: 'application', losses_collector: 'application' },
         profile: {
-          product_description: 'Sells trading cards from a personal collection on Card Mania',
+          product_description: 'Sells trading cards from a personal collection on ShadowBx',
           ...(username ? { business_url: `${WEB_BASE}/${encodeURIComponent(username)}` } : {}),
         },
       },
