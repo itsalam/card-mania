@@ -13,6 +13,12 @@ npm-debug.*
 yarn-debug.*
 yarn-error.*
 .DS_Store
-supabase/
+# The web build only needs the one edge-function helper the app imports (GradeBadge).
+supabase/*
+!supabase/functions/
+supabase/functions/*
+!supabase/functions/_shared/
+supabase/functions/_shared/*
+!supabase/functions/_shared/grade-key.ts
 ios/
 android/
