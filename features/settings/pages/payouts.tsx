@@ -195,7 +195,7 @@ export function PayoutSettingsPage() {
             <InfoRow
               icon={ShieldCheck}
               title="Stripe verifies your identity"
-              body="Stripe, our payments partner, collects your ID and bank details. Card Mania never sees your bank account number."
+              body="Stripe, our payments partner, collects your ID and bank details. ShadowBx never sees your bank account number."
             />
             <InfoRow
               icon={Clock}
@@ -205,7 +205,7 @@ export function PayoutSettingsPage() {
             <InfoRow
               icon={Banknote}
               title="Fees"
-              body="Card Mania’s fee is taken from each sale before it’s paid out."
+              body="ShadowBx’s fee is taken from each sale before it’s paid out."
             />
           </Section>
 

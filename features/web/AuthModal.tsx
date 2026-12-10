@@ -305,7 +305,7 @@ export function AuthModal({ onClose }: Props) {
                   fontWeight: 'bold',
                 }}
               >
-                {hasEverSignedIn ? 'Welcome back,' : 'Welcome to CardMania'}
+                {hasEverSignedIn ? 'Welcome back,' : 'Welcome to ShadowBx'}
               </Text>
               <Text style={{ color: Colors.$textNeutral, fontSize: 13 }}>
                 {hasEverSignedIn ? 'Sign in to continue.' : 'Enter your preferred sign-in method.'}

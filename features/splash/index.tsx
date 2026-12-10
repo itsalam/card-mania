@@ -1,4 +1,4 @@
-import Logo from '@/assets/images/logo-min.svg'
+import Logo from '@/assets/brand/shadowbx-logo.svg'
 import { GradientBackground } from '@/components/Background'
 import { Button as AppButton } from '@/components/ui/button'
 import { TextField, TextFieldHandle } from '@/components/ui/input/base-input'
@@ -299,7 +299,17 @@ export function SplashPage({ initialSignUp }: { initialSignUp?: boolean }) {
           paddingTop: insets.top,
         }}
       >
-        <Logo height={'50%'} preserveAspectRatio="1" />
+        <Logo width={'100%'} height={'38%'} />
+        <Text
+          style={{
+            fontFamily: 'Montserrat_700Bold',
+            fontSize: 34,
+            letterSpacing: -0.4,
+            marginTop: 12,
+          }}
+        >
+          ShadowBx
+        </Text>
       </MotiView>
     </View>
   )
@@ -384,7 +394,7 @@ export function SplashPage({ initialSignUp }: { initialSignUp?: boolean }) {
                   ? "Looks like you're new here"
                   : hasEverSignedIn
                     ? 'Welcome back,'
-                    : 'Welcome to CardMania'}
+                    : 'Welcome to ShadowBx'}
               </Text>
               <Text style={{ color: Colors.$textNeutral, fontSize: 13 }}>
                 {isNewUser && phoneOtpSent

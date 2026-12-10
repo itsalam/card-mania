@@ -9,11 +9,11 @@ const googleServicesFile =
 
 const config = {
   expo: {
-    name: 'card-mania',
+    name: 'ShadowBx',
     slug: 'card-mania',
     version: '1.0.0',
     orientation: 'portrait',
-    icon: './assets/images/CM_LOGO.png',
+    icon: './assets/brand/shadowbx-icon.png',
     scheme: 'cardmania',
     userInterfaceStyle: 'automatic',
     newArchEnabled: true,
@@ -26,8 +26,8 @@ const config = {
     },
     android: {
       adaptiveIcon: {
-        foregroundImage: './assets/images/CM_LOGO.png',
-        backgroundColor: '#ffffff',
+        foregroundImage: './assets/brand/shadowbx-adaptive-foreground.png',
+        backgroundColor: '#5f3383',
       },
       edgeToEdgeEnabled: true,
       package: 'com.smoodee.cardmania',
@@ -35,7 +35,7 @@ const config = {
     },
     web: {
       bundler: 'metro',
-      favicon: './assets/images/CM_LOGO.png',
+      favicon: './assets/brand/shadowbx-favicon.png',
     },
     plugins: [
       'expo-router',
@@ -43,10 +43,10 @@ const config = {
       [
         'expo-splash-screen',
         {
-          image: './assets/images/CM_LOGO.png',
-          imageWidth: 200,
+          image: './assets/brand/shadowbx-splash.png',
+          imageWidth: 140,
           resizeMode: 'contain',
-          backgroundColor: '#0C0C0C',
+          backgroundColor: '#3b1858',
         },
       ],
       'expo-asset',
@@ -82,8 +82,8 @@ const config = {
         'expo-image-picker',
         {
           photosPermission:
-            'Card Mania uses your photo library to attach photos to your collection items.',
-          cameraPermission: 'Card Mania uses your camera to take photos of your collection items.',
+            'ShadowBx uses your photo library to attach photos to your collection items.',
+          cameraPermission: 'ShadowBx uses your camera to take photos of your collection items.',
         },
       ],
       [

@@ -240,11 +240,24 @@ export function WebNav({
               gap: 4,
             }}
           >
-            <Link href="/">
-              <Image
-                source={require('../../assets/images/CM_LOGO.png')}
-                style={{ width: NAV_LOGO_SIZE, height: NAV_LOGO_SIZE, borderRadius: 4 }}
-              />
+            <Link href="/" accessibilityLabel="ShadowBx home">
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                {/* The mark is 7:8 (assets/brand/shadowbx-mark.png, from shadowbx-logo.svg). */}
+                <Image
+                  source={require('../../assets/brand/shadowbx-mark.png')}
+                  style={{ width: NAV_LOGO_SIZE * 0.875, height: NAV_LOGO_SIZE }}
+                />
+                {/* Portrait lays the search bar out from the mark alone, so the name only shows
+                    when there's room for it. */}
+                {!isPortrait && (
+                  <Text
+                    numberOfLines={1}
+                    style={{ fontFamily: 'Montserrat_700Bold', fontSize: 18, letterSpacing: -0.2 }}
+                  >
+                    ShadowBx
+                  </Text>
+                )}
+              </View>
             </Link>
           </MotiView>
 

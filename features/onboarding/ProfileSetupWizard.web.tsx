@@ -370,7 +370,7 @@ export function ProfileSetupWizard() {
                 Your identity
               </Text>
               <Text style={{ color: Colors.$textNeutral, lineHeight: 22 }}>
-                How should others know you on Card Mania?
+                How should others know you on ShadowBx?
               </Text>
               <AvatarPicker fallbackName={displayName} />
               <TextField

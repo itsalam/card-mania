@@ -64,7 +64,7 @@ function deps(): Deps {
           amount: tx.seller_amount_cents,
           currency: 'cad',
           metadata: { transaction_id: tx.id },
-          description: 'Card Mania sale',
+          description: 'ShadowBx sale',
         },
         { stripeAccount: account, idempotencyKey: `payout-${tx.id}` }
       )

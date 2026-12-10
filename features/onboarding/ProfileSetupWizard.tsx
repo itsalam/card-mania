@@ -359,7 +359,7 @@ export function ProfileSetupWizard() {
         {step === 1 && (
           <>
             <Text className="text-2xl font-bold">Your identity</Text>
-            <Text className="opacity-70 leading-6">How should others know you on CardMania?</Text>
+            <Text className="opacity-70 leading-6">How should others know you on ShadowBx?</Text>
 
             <AvatarPicker fallbackName={displayName} />
 

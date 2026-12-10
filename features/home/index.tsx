@@ -1,4 +1,4 @@
-import Logo from '@/assets/images/logo.svg'
+import Logo from '@/assets/brand/shadowbx-logo.svg'
 import { useUnreadCount } from '@/client/notifications'
 import { FadeScrollView } from '@/components/ui/fade-scroll'
 import { Tabs, TabsContent, TabsLabel, TabsList, TabsTrigger } from '@/components/ui/tabs'

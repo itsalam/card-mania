@@ -6,7 +6,7 @@ export default function StorefrontIndexPage() {
   return (
     <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: 32 }}>
       <Text variant="h3" style={{ marginBottom: 8 }}>
-        CardMania Storefront
+        ShadowBx Storefront
       </Text>
       <Text variant="muted" style={{ textAlign: 'center', color: Colors.$textNeutralHeavy }}>
         Enter a username in the URL:{' '}

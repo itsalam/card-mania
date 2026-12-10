@@ -193,7 +193,7 @@ export default function LandingPage() {
             {
               icon: '🏪',
               title: 'Public Storefront',
-              body: 'Share your store with a personal link: cardmania.app/you.',
+              body: 'Share your store with a personal link: shadowbx.app/you.',
             },
             {
               icon: '💬',
@@ -239,7 +239,7 @@ export default function LandingPage() {
           }}
         >
           <Text variant="muted" style={{ textAlign: 'center' }}>
-            © {new Date().getFullYear()} CardMania. All rights reserved.
+            © {new Date().getFullYear()} ShadowBx. All rights reserved.
           </Text>
         </View>
       </ScrollView>
