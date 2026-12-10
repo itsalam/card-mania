@@ -32,7 +32,7 @@ export default function PayoutsReturnPage() {
         Taking you back to the app…
       </Text>
       <Text style={{ color: Colors.$textNeutral, textAlign: 'center', maxWidth: 360 }}>
-        Your payout details are saved with Stripe. If the app doesn’t open, close this page.
+        If it doesn’t open by itself, close this page to get back to ShadowBx.
       </Text>
       <Pressable
         accessibilityRole="link"
