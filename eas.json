@@ -16,7 +16,8 @@
       "distribution": "store",
       "env": {
         "SENTRY_AUTH_TOKEN": "$SENTRY_AUTH_TOKEN",
-        "SHARP_IGNORE_GLOBAL_LIBVIPS": "1"
+        "SHARP_IGNORE_GLOBAL_LIBVIPS": "1",
+        "EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY": "pk_test_51Ui5VSD6qQ9k1k97vhM3uQZPk7tUyfRVQFzhjsn6h5RQcwIhVLjBWzXA9bxHkqPs6r0Iifxre4gMkdWu5U4URRzf000d6XU35B"
       },
       "ios": {
         "buildConfiguration": "Release"
