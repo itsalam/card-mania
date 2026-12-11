@@ -195,6 +195,12 @@ otp_expiry = 86400
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
 
+# Sign-up code email (ITS-218). Staging's copy is set in the Dashboard (Auth → Email Templates)
+# or the Management API; keep the two in sync.
+[auth.email.template.confirmation]
+subject = "Your ShadowBx verification code"
+content_path = "./supabase/templates/confirmation.html"
+
 # Uncomment to customize email template
 # [auth.email.template.invite]
 # subject = "You have been invited"
