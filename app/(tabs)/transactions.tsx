@@ -1,4 +1,5 @@
 import { HeaderTitle } from '@/components/ui/header-title'
+import { BrandBar } from '@/components/ui/brand-bar'
 import { GradientBackground } from '@/components/Background'
 import { useMyTransactions } from '@/client/transactions'
 import { PAGE_HEADER_CONTAINER_STYLE, TAB_CONTENT_BOTTOM_SPACING } from '@/components/consts'
@@ -39,6 +40,7 @@ export default function TransactionsRoute() {
   return (
     <GradientBackground style={{ flex: 1 }}>
       <View style={[styles.container, { paddingTop: insets.top }]}>
+        <BrandBar />
         <View style={styles.header}>
           <HeaderTitle
             size="page"
