@@ -1,8 +1,14 @@
 import { formatGain, formatGainPercent } from '@/client/collections/item-details'
-import { bucketChange, countChange, rangeStartMs } from '@/client/collections/valuation'
+import {
+  bucketChange,
+  bucketSeries,
+  countChange,
+  rangeStartMs,
+} from '@/client/collections/valuation'
 import { TIME_PERIODS_DURATION } from '@/components/graphs/constants'
 import { useTimeRange } from '@/components/graphs/hooks/useDateRange'
 import { DateRangeProvider } from '@/components/graphs/PriceGraph'
+import { ValueSparkline } from '@/components/graphs/ValueSparkline'
 import { STAT_CARD_STYLE } from '@/components/ui/stat-card'
 import { Text } from '@/components/ui/text/base-text'
 import { formatCompactPrice } from '@/components/utils'
@@ -13,7 +19,7 @@ import { ChevronDown, ChevronUp } from 'lucide-react-native'
 import { BRAND_PURPLE } from '@/lib/constants'
 import { LinearGradient } from 'expo-linear-gradient'
 import { MotiView } from 'moti'
-import { ReactNode, useCallback, useEffect, useRef, useState } from 'react'
+import { ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Pressable, StyleProp, View, ViewStyle } from 'react-native'
 import { Colors } from 'react-native-ui-lib'
 import { useCollapsibleHeaderEvent, useCollapsibleHeaderEvents } from '../collection/ui'
@@ -21,10 +27,13 @@ import { BreakdownSeries, BUCKET_PAGE } from '../collection/components/Collectio
 import { router } from 'expo-router'
 import { BreakdownCompact, BreakdownData, useBreakdownData } from './BreakdownCompact'
 
-const BORDER_COLOR_COLLAPSED = Colors.$outlineNeutral
-const BORDER_COLOR_EXPANDED = Colors.$outlinePrimary
-const BORDER_WIDTH = 2
+const CHIP_COLOR_COLLAPSED = Colors.$outlineNeutral
+const CHIP_COLOR_EXPANDED = Colors.$backgroundPrimaryHeavy
 const CHIP_HEIGHT = 24
+// The value chart inside the Total Value card.
+const SPARK_HEIGHT = 124
+// The range pill's row, which opens above the chart when the breakdown does.
+const RANGE_ROW_HEIGHT = 34
 // Open height until the breakdown has been measured; after that it opens to exactly its
 // measured height, so nothing is cut off.
 const BREAKDOWN_FALLBACK_HEIGHT = 300
@@ -63,10 +72,7 @@ function SummaryStatCard({
   delta,
   deltaTone,
   range,
-  large,
-  corner,
   loading,
-  hero,
   style,
 }: {
   label: string
@@ -75,48 +81,31 @@ function SummaryStatCard({
   delta: string | null
   deltaTone?: number | null
   range: string
-  large?: boolean
-  corner?: ReactNode
   /** Totals still loading: a dash and a blank delta line, not "$0" / "No history yet". */
   loading?: boolean
-  /** The purple headline card. */
-  hero?: boolean
   style?: StyleProp<ViewStyle>
 }) {
-  const onFill = (alpha: number) => Colors.rgba(Colors.$textOnFill, alpha)
-  const labelColor = hero ? onFill(0.75) : Colors.$textNeutral
-  const Container = hero ? HeroCard : View
   return (
-    <Container style={[hero ? HERO_CARD_STYLE : SUMMARY_CARD_STYLE, { gap: 2 }, style]}>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={[CAPTION_STYLE, { color: labelColor }]}>{label}</Text>
-          <Text
-            variant={large ? 'h2' : 'h3'}
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            style={[
-              large ? { fontSize: 34, lineHeight: 40 } : { fontSize: 24, lineHeight: 30 },
-              valueColor && !loading ? { color: valueColor } : null,
-              hero ? { color: Colors.$textOnFill } : null,
-            ]}
-          >
-            {loading ? '—' : value}
-          </Text>
-        </View>
-        {corner}
-      </View>
+    <View style={[SUMMARY_CARD_STYLE, { gap: 2 }, style]}>
+      <Text style={[CAPTION_STYLE, { color: Colors.$textNeutral }]}>{label}</Text>
       <Text
-        variant="small"
+        variant="h3"
         numberOfLines={1}
-        style={{ color: hero ? onFill(0.92) : deltaColor(deltaTone) }}
+        adjustsFontSizeToFit
+        style={[
+          { fontSize: 24, lineHeight: 30 },
+          valueColor && !loading ? { color: valueColor } : null,
+        ]}
       >
+        {loading ? '—' : value}
+      </Text>
+      <Text variant="small" numberOfLines={1} style={{ color: deltaColor(deltaTone) }}>
         {loading ? ' ' : (delta ?? 'No history yet')}
         {delta && !loading ? (
-          <Text variant="small" style={{ color: labelColor }}>{`  ${range}`}</Text>
+          <Text variant="small" style={{ color: Colors.$textNeutral }}>{`  ${range}`}</Text>
         ) : null}
       </Text>
-    </Container>
+    </View>
   )
 }
 
@@ -144,52 +133,123 @@ function HeroCard({ style, children }: { style?: StyleProp<ViewStyle>; children:
   )
 }
 
-/** Total Value, Cards and Change, all over the range picked in the corner pill. */
-function SummaryStats({ data, rangeControl }: { data: BreakdownData; rangeControl: ReactNode }) {
+/** Values over the range picked in the pill, shared by the hero card and the two below it. */
+function useSummaryValues(data: BreakdownData) {
   const { timePeriod } = useTimeRange()
   const startMs = rangeStartMs(timePeriod, TIME_PERIODS_DURATION)
-  const range = RANGE_LABEL[timePeriod] ?? ''
-
   const value = bucketChange(data.rows, ['pc', 'for_sale'], data.total, startMs)
   const cardCount = Number(data.vaultHistory?.[data.vaultHistory.length - 1]?.quantity_total ?? 0)
   const added = countChange(data.vaultHistory, cardCount, startMs)
-  const pct = value?.ratio ?? null
+  const series = useMemo(
+    () => bucketSeries(data.rows, ['pc', 'for_sale'], data.total, startMs),
+    [data.rows, data.total, startMs]
+  )
+  return {
+    range: RANGE_LABEL[timePeriod] ?? '',
+    value,
+    cardCount,
+    added,
+    pct: value?.ratio ?? null,
+    series,
+  }
+}
 
+/**
+ * The Total Value card, full width: the value and its change, then a white chart of the range
+ * with its high, low, the value a week ago and now marked. Opening the breakdown slides the
+ * chart down to make room for the range pill above it.
+ */
+function HeroValueCard({
+  data,
+  rangeControl,
+  expanded,
+  instant,
+}: {
+  data: BreakdownData
+  rangeControl: ReactNode
+  expanded: boolean
+  instant: boolean
+}) {
+  const { range, value, series } = useSummaryValues(data)
+  const onFill = (alpha: number) => Colors.rgba(Colors.$textOnFill, alpha)
   return (
-    <View style={{ gap: 8 }}>
+    <HeroCard style={[HERO_CARD_STYLE, { paddingBottom: CHIP_HEIGHT / 2 + 4 }]}>
+      <Text style={[CAPTION_STYLE, { color: onFill(0.75) }]}>Total Value</Text>
+      <Text
+        variant="h2"
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        style={{ fontSize: 34, lineHeight: 40, color: Colors.$textOnFill }}
+      >
+        {data.isLoading ? '—' : formatCompactPrice(data.total)}
+      </Text>
+      <Text variant="small" numberOfLines={1} style={{ color: onFill(0.92) }}>
+        {data.isLoading ? ' ' : value ? formatGain(value.cents) : 'No history yet'}
+        {value && !data.isLoading ? (
+          <Text variant="small" style={{ color: onFill(0.75) }}>{`  ${range}`}</Text>
+        ) : null}
+      </Text>
+      <MotiView
+        animate={{ height: expanded ? RANGE_ROW_HEIGHT : 0, opacity: expanded ? 1 : 0 }}
+        transition={{ type: 'timing', duration: instant ? 0 : BREAKDOWN_TOGGLE_MS }}
+        style={{ overflow: 'hidden', justifyContent: 'flex-end', alignItems: 'flex-start' }}
+        pointerEvents={expanded ? 'auto' : 'none'}
+      >
+        {rangeControl}
+      </MotiView>
+      {series.length >= 2 ? (
+        <View style={{ marginTop: 6 }}>
+          <ValueSparkline
+            data={series}
+            height={SPARK_HEIGHT}
+            color={Colors.$textOnFill}
+            labelColor={Colors.$textOnFill}
+          />
+        </View>
+      ) : (
+        <View
+          style={{
+            marginTop: 6,
+            height: SPARK_HEIGHT,
+            justifyContent: 'center',
+            alignItems: 'center',
+          }}
+        >
+          {data.isLoading ? null : (
+            <Text variant="small" style={{ color: onFill(0.75) }}>
+              Your value chart starts once your cards have a price history
+            </Text>
+          )}
+        </View>
+      )}
+    </HeroCard>
+  )
+}
+
+/** Cards and Change, shown with the breakdown. */
+function SecondaryStats({ data }: { data: BreakdownData }) {
+  const { range, value, cardCount, added, pct } = useSummaryValues(data)
+  return (
+    <View style={{ flexDirection: 'row', gap: 8 }}>
       <SummaryStatCard
-        large
-        hero
-        label="Total Value"
+        style={{ flex: 1 }}
+        label="Cards"
         loading={data.isLoading}
-        value={formatCompactPrice(data.total)}
+        value={String(cardCount)}
+        delta={added == null ? null : `${added >= 0 ? '+' : '−'}${Math.abs(added)} added`}
+        deltaTone={added}
+        range={range}
+      />
+      <SummaryStatCard
+        style={{ flex: 1 }}
+        label="Change"
+        loading={data.isLoading}
+        value={pct == null ? '—' : formatGainPercent(pct)}
+        valueColor={deltaColor(pct)}
         delta={value ? formatGain(value.cents) : null}
         deltaTone={value?.cents}
         range={range}
-        // Tucked into the card's corner, as on the Collection tab.
-        corner={<View style={{ marginTop: -6, marginRight: -6 }}>{rangeControl}</View>}
       />
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        <SummaryStatCard
-          style={{ flex: 1 }}
-          label="Cards"
-          loading={data.isLoading}
-          value={String(cardCount)}
-          delta={added == null ? null : `${added >= 0 ? '+' : '−'}${Math.abs(added)} added`}
-          deltaTone={added}
-          range={range}
-        />
-        <SummaryStatCard
-          style={{ flex: 1 }}
-          label="Change"
-          loading={data.isLoading}
-          value={pct == null ? '—' : formatGainPercent(pct)}
-          valueColor={deltaColor(pct)}
-          delta={value ? formatGain(value.cents) : null}
-          deltaTone={value?.cents}
-          range={range}
-        />
-      </View>
     </View>
   )
 }
@@ -241,7 +301,10 @@ function PortfolioSummaryBody({
   const reportSize = useCallback(
     (settleMs: number) => {
       const h = breakdownHeight.current
-      events?.emit({ type: 'resize', extra: h > 0 ? (expandedRef.current ? h : 0) : undefined })
+      events?.emit({
+        type: 'resize',
+        extra: h > 0 ? (expandedRef.current ? h + RANGE_ROW_HEIGHT : 0) : undefined,
+      })
       if (settleTimer.current) clearTimeout(settleTimer.current)
       settleTimer.current = setTimeout(() => events?.emit({ type: 'resized' }), settleMs + 50)
     },
@@ -283,56 +346,54 @@ function PortfolioSummaryBody({
 
   return (
     <View style={style}>
-      {/* Single bordered card containing all content */}
-      <MotiView
-        animate={{ borderColor: expanded ? BORDER_COLOR_EXPANDED : BORDER_COLOR_COLLAPSED }}
-        transition={{ type: 'timing', duration: instant ? 0 : BREAKDOWN_TOGGLE_MS }}
-        style={{
-          borderWidth: BORDER_WIDTH,
-          borderRadius: 20,
-          padding: 12,
-          paddingBottom: 12 + CHIP_HEIGHT / 2,
-        }}
-      >
-        <SummaryStats data={data} rangeControl={rangeControl} />
+      <HeroValueCard
+        data={data}
+        rangeControl={rangeControl}
+        expanded={expanded}
+        instant={instant}
+      />
 
-        {/* Accordion — expands inside the card; outer page ScrollView handles scrolling */}
-        <MotiView
-          animate={{ height: expanded ? breakdownOpenHeight : 0, opacity: expanded ? 1 : 0 }}
-          transition={{ type: 'timing', duration: instant ? 0 : BREAKDOWN_TOGGLE_MS }}
-          style={{ overflow: 'hidden' }}
+      {/* Accordion under the card; the outer page ScrollView handles scrolling. */}
+      <MotiView
+        animate={{ height: expanded ? breakdownOpenHeight : 0, opacity: expanded ? 1 : 0 }}
+        transition={{ type: 'timing', duration: instant ? 0 : BREAKDOWN_TOGGLE_MS }}
+        style={{ overflow: 'hidden' }}
+      >
+        {/* The whole expanded breakdown is the tour's "Track Your Items" spotlight. */}
+        {/* Absolute, so the closed (height 0) container can't squeeze it: it always lays out
+            at full height, which is what the container opens to. */}
+        <OnboardingTarget
+          id="collection-graphs"
+          style={{ position: 'absolute', top: 0, left: 0, right: 0 }}
         >
-          {/* The whole expanded breakdown is the tour's "Track Your Items" spotlight. */}
-          {/* Absolute, so the closed (height 0) container can't squeeze it: it always lays out
-              at full height, which is what the container opens to. */}
-          <OnboardingTarget
-            id="collection-graphs"
-            style={{ position: 'absolute', top: 0, left: 0, right: 0 }}
+          <View
+            style={{ paddingTop: 8, paddingBottom: CHIP_HEIGHT / 2 + 4, gap: 12 }}
+            onLayout={(e) => {
+              const h = Math.ceil(e.nativeEvent.layout.height)
+              if (h === breakdownHeight.current) return
+              breakdownHeight.current = h
+              if (h > 0) setBreakdownOpenHeight(h)
+              // Content grew or shrank while open (e.g. the charts loaded): the header's
+              // height changes with it.
+              if (expandedRef.current) reportSize(BREAKDOWN_TOGGLE_MS)
+            }}
           >
-            <View
-              style={{ paddingTop: 12 }}
-              onLayout={(e) => {
-                const h = Math.ceil(e.nativeEvent.layout.height)
-                if (h === breakdownHeight.current) return
-                breakdownHeight.current = h
-                if (h > 0) setBreakdownOpenHeight(h)
-                // Content grew or shrank while open (e.g. the charts loaded): the header's
-                // height changes with it.
-                if (expandedRef.current) reportSize(BREAKDOWN_TOGGLE_MS)
-              }}
-            >
-              {/* ITS-139: the value chart is on the Collection tab; each row opens its cards
-                  there (PC → Vault, not listed). */}
-              <BreakdownCompact data={data} onOpenBucket={openBucket} />
-            </View>
-          </OnboardingTarget>
-        </MotiView>
+            <SecondaryStats data={data} />
+            {/* ITS-139: each row opens its cards on the Collection tab (PC → Vault, not
+                listed). */}
+            <BreakdownCompact data={data} onOpenBucket={openBucket} />
+          </View>
+        </OnboardingTarget>
       </MotiView>
 
-      {/* Chip straddling the bottom border of the card */}
-      <View style={{ alignItems: 'center', marginTop: -(CHIP_HEIGHT / 2 + BORDER_WIDTH) }}>
+      {/* Chip straddling the card's bottom edge while closed, and the breakdown's end while
+          open. */}
+      <View style={{ alignItems: 'center', marginTop: -(CHIP_HEIGHT / 2) }}>
         <Pressable
           onPress={() => setOpen(!expandedRef.current)}
+          accessibilityRole="button"
+          accessibilityState={{ expanded }}
+          hitSlop={{ top: 8, bottom: 8 }}
           style={{
             height: CHIP_HEIGHT,
             borderRadius: 99,
@@ -340,13 +401,19 @@ function PortfolioSummaryBody({
             flexDirection: 'row',
             alignItems: 'center',
             gap: 4,
-            backgroundColor: expanded ? BORDER_COLOR_EXPANDED : BORDER_COLOR_COLLAPSED,
+            backgroundColor: expanded ? CHIP_COLOR_EXPANDED : CHIP_COLOR_COLLAPSED,
           }}
         >
-          <Text variant="small" style={{ color: Colors.$textDefault, lineHeight: CHIP_HEIGHT }}>
-            View breakdown
+          <Text
+            variant="small"
+            style={{
+              color: expanded ? Colors.$textOnFill : Colors.$textDefault,
+              lineHeight: CHIP_HEIGHT,
+            }}
+          >
+            {expanded ? 'Hide breakdown' : 'View breakdown'}
           </Text>
-          <ChevronIcon size={12} color={Colors.$textDefault} />
+          <ChevronIcon size={12} color={expanded ? Colors.$iconOnFill : Colors.$textDefault} />
         </Pressable>
       </View>
     </View>
