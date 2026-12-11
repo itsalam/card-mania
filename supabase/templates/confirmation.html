@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <title>Your ShadowBx verification code</title>
+  </head>
+  <body
+    style="
+      margin: 0;
+      padding: 0;
+      background-color: #f1f5f9;
+      font-family: -apple-system, 'Helvetica Neue', Arial, sans-serif;
+    "
+  >
+    <!-- Outer wrapper -->
+    <table
+      width="100%"
+      cellpadding="0"
+      cellspacing="0"
+      border="0"
+      style="background-color: #f1f5f9; padding: 32px 16px"
+    >
+      <tr>
+        <td align="center">
+          <!-- Card -->
+          <table
+            width="100%"
+            cellpadding="0"
+            cellspacing="0"
+            border="0"
+            style="
+              max-width: 600px;
+              border-radius: 12px;
+              overflow: hidden;
+              box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
+            "
+          >
+            <!-- ── Header ─────────────────────────────────────────────── -->
+            <tr>
+              <td style="background-color: #0f172a; padding: 28px 40px">
+                <table width="100%" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td>
+                      <!--
+                      LOGO: the ShadowBx mark (assets/brand/shadowbx-mark.png, 224x256), hosted in
+                      staging's public email-assets bucket.
+                    -->
+                      <img
+                        src="https://zijgqgpwmqrgnzcictcb.supabase.co/storage/v1/object/public/email-assets/shadowbx-mark.png"
+                        alt="ShadowBx"
+                        width="56"
+                        height="64"
+                        style="display: inline-block; vertical-align: middle; border-radius: 8px"
+                      />
+                      <span
+                        style="
+                          display: inline-block;
+                          vertical-align: middle;
+                          margin-left: 10px;
+                          font-size: 20px;
+                          font-weight: 700;
+                          color: #ffffff;
+                          letter-spacing: -0.3px;
+                        "
+                      >
+                        ShadowBx
+                      </span>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+
+            <!-- ── Body ──────────────────────────────────────────────── -->
+            <tr>
+              <td style="background-color: #ffffff; padding: 40px 40px 32px">
+                <p
+                  style="
+                    margin: 0 0 8px;
+                    font-size: 22px;
+                    font-weight: 700;
+                    color: #0f172a;
+                    line-height: 1.3;
+                  "
+                >
+                  Verify your email address
+                </p>
+                <p style="margin: 0 0 28px; font-size: 15px; color: #64748b; line-height: 1.6">
+                  Enter the code below in the ShadowBx app to confirm
+                  <strong style="color: #0f172a">{{ .Email }}</strong>.
+                </p>
+
+                <p style="margin: 0 0 4px; text-align: center; font-size: 13px; color: #94a3b8">
+                  Your code
+                </p>
+                <p
+                  style="
+                    margin: 0 0 28px;
+                    text-align: center;
+                    font-size: 40px;
+                    font-weight: 800;
+                    letter-spacing: 10px;
+                    color: #0f172a;
+                    font-family: 'Courier New', Courier, monospace;
+                  "
+                >
+                  {{ .Token }}
+                </p>
+
+                <p style="margin: 0 0 28px; font-size: 13px; color: #94a3b8; text-align: center">
+                  This code expires in <strong style="color: #64748b">24 hours</strong>. Do not
+                  share it with anyone.
+                </p>
+
+                <!-- Divider -->
+                <table
+                  width="100%"
+                  cellpadding="0"
+                  cellspacing="0"
+                  border="0"
+                  style="margin-bottom: 28px"
+                >
+                  <tr>
+                    <td style="border-top: 1px solid #f1f5f9; font-size: 0; line-height: 0">
+                      &nbsp;
+                    </td>
+                  </tr>
+                </table>
+
+                <!-- CTA button -->
+                <p style="margin: 0 0 12px; font-size: 14px; color: #64748b; text-align: center">
+                  Or confirm via link:
+                </p>
+                <table cellpadding="0" cellspacing="0" border="0" style="margin: 0 auto 28px">
+                  <tr>
+                    <td style="border-radius: 8px; background-color: #662d91">
+                      <a
+                        href="{{ .ConfirmationURL }}"
+                        style="
+                          display: inline-block;
+                          padding: 14px 36px;
+                          font-size: 15px;
+                          font-weight: 600;
+                          color: #ffffff;
+                          text-decoration: none;
+                          border-radius: 8px;
+                          letter-spacing: 0.1px;
+                        "
+                      >
+                        Confirm my email
+                      </a>
+                    </td>
+                  </tr>
+                </table>
+
+                <!-- Safety note -->
+                <p
+                  style="
+                    margin: 0;
+                    font-size: 13px;
+                    color: #94a3b8;
+                    text-align: center;
+                    line-height: 1.6;
+                  "
+                >
+                  If you didn't create a ShadowBx account, you can safely ignore this email.
+                </p>
+              </td>
+            </tr>
+
+            <!-- ── Footer ─────────────────────────────────────────────── -->
+            <tr>
+              <td
+                style="background-color: #f8fafc; padding: 24px 40px; border-top: 1px solid #e2e8f0"
+              >
+                <table width="100%" cellpadding="0" cellspacing="0" border="0">
+                  <!-- Legal links -->
+                  <tr>
+                    <td align="center" style="padding-bottom: 12px">
+                      <!-- LINK: support email  e.g. mailto:support@shadowbx.app -->
+                      <a
+                        href="#"
+                        style="
+                          font-size: 12px;
+                          color: #64748b;
+                          text-decoration: none;
+                          margin: 0 10px;
+                        "
+                        >Support</a
+                      >
+                      &middot;
+                      <!-- LINK: privacy policy URL  e.g. https://shadowbx.io/policy -->
+                      <a
+                        href="#"
+                        style="
+                          font-size: 12px;
+                          color: #64748b;
+                          text-decoration: none;
+                          margin: 0 10px;
+                        "
+                        >Privacy Policy</a
+                      >
+                      &middot;
+                      <!-- LINK: terms of service URL  e.g. https://shadowbx.io/terms -->
+                      <a
+                        href="#"
+                        style="
+                          font-size: 12px;
+                          color: #64748b;
+                          text-decoration: none;
+                          margin: 0 10px;
+                        "
+                        >Terms of Service</a
+                      >
+                    </td>
+                  </tr>
+
+                  <!-- Social links -->
+                  <tr>
+                    <td align="center" style="padding-bottom: 16px">
+                      <!-- LINK: Twitter/X profile URL  e.g. https://x.com/shadowbx -->
+                      <a
+                        href="#"
+                        style="
+                          font-size: 12px;
+                          color: #94a3b8;
+                          text-decoration: none;
+                          margin: 0 8px;
+                        "
+                        >Twitter / X</a
+                      >
+                      &middot;
+                      <!-- LINK: Instagram profile URL  e.g. https://instagram.com/shadowbx -->
+                      <a
+                        href="#"
+                        style="
+                          font-size: 12px;
+                          color: #94a3b8;
+                          text-decoration: none;
+                          margin: 0 8px;
+                        "
+                        >Instagram</a
+                      >
+                      &middot;
+                      <!-- LINK: Discord invite URL  e.g. https://discord.gg/shadowbx -->
+                      <a
+                        href="#"
+                        style="
+                          font-size: 12px;
+                          color: #94a3b8;
+                          text-decoration: none;
+                          margin: 0 8px;
+                        "
+                        >Discord</a
+                      >
+                    </td>
+                  </tr>
+
+                  <!-- Copyright -->
+                  <tr>
+                    <td align="center">
+                      <p style="margin: 0; font-size: 11px; color: #cbd5e1">
+                        &copy; 2026 ShadowBx. All rights reserved.
+                      </p>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+          </table>
+          <!-- /Card -->
+        </td>
+      </tr>
+    </table>
+    <!-- /Outer wrapper -->
+  </body>
+</html>
