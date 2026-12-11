@@ -20,7 +20,7 @@ const INACTIVE_TITLE_OPACITY = 0.35
  * The Trading tab's header (ITS-232): two page-size titles that stay in place, Offers on the left
  * and Trades on the right. The active one is full strength with its caption under it; the other
  * fades back, and tapping it switches pages. `progress` runs 0 (Offers) → 1 (Trades) and drives
- * both this header and the sliding content below it.
+ * the titles' and captions' fades.
  */
 export function TradingHeader({
   view,
