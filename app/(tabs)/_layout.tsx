@@ -10,7 +10,7 @@ import { BottomTabBarProps } from '@react-navigation/bottom-tabs'
 import { PortalHost } from '@rn-primitives/portal'
 import * as Haptics from 'expo-haptics'
 import { Tabs } from 'expo-router'
-import { ArrowLeftRight, Bell, Home, Inbox, Layers, ShoppingBag, User } from 'lucide-react-native'
+import { ArrowLeftRight, Bell, Home, Layers, ShoppingBag, User } from 'lucide-react-native'
 import React from 'react'
 import { Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
 import { Gesture, GestureDetector } from 'react-native-gesture-handler'
@@ -295,17 +295,12 @@ export default function TabLayout() {
         <Tabs.Screen
           name="offers"
           options={{
-            title: 'Offers',
-            tabBarIcon: ({ color }) => <Inbox size={28} color={color} />,
-          }}
-        />
-        <Tabs.Screen
-          name="transactions"
-          options={{
-            title: 'Trades',
+            // Offers and Trades combined (ITS-232); the route stays `offers` so old links work.
+            title: 'Trading',
             tabBarIcon: ({ color }) => <ArrowLeftRight size={24} color={color} />,
           }}
         />
+        <Tabs.Screen name="transactions" options={{ href: null }} />
         <Tabs.Screen
           name="notifications"
           options={{
