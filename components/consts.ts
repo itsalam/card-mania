@@ -10,7 +10,8 @@ export const PAGE_HEADER_CONTAINER_STYLE = {
   flexDirection: 'row' as const,
   alignItems: 'center' as const,
   paddingHorizontal: 16,
-  paddingTop: 20,
+  // Sits under the BrandBar logo row on the main tabs.
+  paddingTop: 4,
   paddingBottom: 12,
 }
 

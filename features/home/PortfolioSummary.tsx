@@ -10,6 +10,8 @@ import { OnboardingTarget } from '@/features/onboarding/OnboardingTarget'
 import { useOnboardingStore } from '@/features/onboarding/OnboardingProvider'
 import { TOURS } from '@/features/onboarding/steps'
 import { ChevronDown, ChevronUp } from 'lucide-react-native'
+import { BRAND_PURPLE } from '@/lib/constants'
+import { LinearGradient } from 'expo-linear-gradient'
 import { MotiView } from 'moti'
 import { ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { Pressable, StyleProp, View, ViewStyle } from 'react-native'
@@ -49,6 +51,10 @@ function deltaColor(n: number | null | undefined) {
 // The shared stat tile (the Collection tab's value-card look), with room inside.
 const SUMMARY_CARD_STYLE: ViewStyle = { ...STAT_CARD_STYLE, padding: 12 }
 
+// The headline value card: a brand-purple gradient, as in the adjusted Master File mockup
+// (ITS-169/170). Fixed brand colours, the same in light and dark, so text on it is $textOnFill.
+const HERO_GRADIENT = [BRAND_PURPLE[50], BRAND_PURPLE[30], BRAND_PURPLE[10]] as const
+
 /** Label, value, then a delta line over the chosen range, as on the Collection tab's card. */
 function SummaryStatCard({
   label,
@@ -60,6 +66,7 @@ function SummaryStatCard({
   large,
   corner,
   loading,
+  hero,
   style,
 }: {
   label: string
@@ -72,15 +79,18 @@ function SummaryStatCard({
   corner?: ReactNode
   /** Totals still loading: a dash and a blank delta line, not "$0" / "No history yet". */
   loading?: boolean
+  /** The purple headline card. */
+  hero?: boolean
   style?: StyleProp<ViewStyle>
 }) {
+  const onFill = (alpha: number) => Colors.rgba(Colors.$textOnFill, alpha)
+  const labelColor = hero ? onFill(0.75) : Colors.$textNeutral
+  const Container = hero ? HeroCard : View
   return (
-    <View style={[SUMMARY_CARD_STYLE, { gap: 2 }, style]}>
+    <Container style={[hero ? HERO_CARD_STYLE : SUMMARY_CARD_STYLE, { gap: 2 }, style]}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text variant="small" style={{ color: Colors.$textNeutral }}>
-            {label}
-          </Text>
+          <Text style={[CAPTION_STYLE, { color: labelColor }]}>{label}</Text>
           <Text
             variant={large ? 'h2' : 'h3'}
             numberOfLines={1}
@@ -88,6 +98,7 @@ function SummaryStatCard({
             style={[
               large ? { fontSize: 34, lineHeight: 40 } : { fontSize: 24, lineHeight: 30 },
               valueColor && !loading ? { color: valueColor } : null,
+              hero ? { color: Colors.$textOnFill } : null,
             ]}
           >
             {loading ? '—' : value}
@@ -95,13 +106,41 @@ function SummaryStatCard({
         </View>
         {corner}
       </View>
-      <Text variant="small" numberOfLines={1} style={{ color: deltaColor(deltaTone) }}>
+      <Text
+        variant="small"
+        numberOfLines={1}
+        style={{ color: hero ? onFill(0.92) : deltaColor(deltaTone) }}
+      >
         {loading ? ' ' : (delta ?? 'No history yet')}
         {delta && !loading ? (
-          <Text variant="small" style={{ color: Colors.$textNeutral }}>{`  ${range}`}</Text>
+          <Text variant="small" style={{ color: labelColor }}>{`  ${range}`}</Text>
         ) : null}
       </Text>
-    </View>
+    </Container>
+  )
+}
+
+/** SpaceMono uppercase caption over a stat value, as in the mockup's stat tiles. */
+const CAPTION_STYLE = {
+  fontFamily: 'SpaceMono',
+  fontSize: 11,
+  lineHeight: 16,
+  letterSpacing: 1,
+  textTransform: 'uppercase',
+} as const
+
+const HERO_CARD_STYLE: ViewStyle = { borderRadius: 18, padding: 14, overflow: 'hidden' }
+
+function HeroCard({ style, children }: { style?: StyleProp<ViewStyle>; children: ReactNode }) {
+  return (
+    <LinearGradient
+      colors={HERO_GRADIENT}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 1, y: 1 }}
+      style={style}
+    >
+      {children}
+    </LinearGradient>
   )
 }
 
@@ -120,6 +159,7 @@ function SummaryStats({ data, rangeControl }: { data: BreakdownData; rangeContro
     <View style={{ gap: 8 }}>
       <SummaryStatCard
         large
+        hero
         label="Total Value"
         loading={data.isLoading}
         value={formatCompactPrice(data.total)}

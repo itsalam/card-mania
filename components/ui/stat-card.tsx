@@ -31,7 +31,17 @@ export function StatCard({
 }) {
   const content = (
     <>
-      <Text variant="small" style={{ color: Colors.$textNeutral }}>
+      {/* SpaceMono caption, as in the adjusted Master File mockup (ITS-169). */}
+      <Text
+        style={{
+          fontFamily: 'SpaceMono',
+          fontSize: 11,
+          lineHeight: 16,
+          letterSpacing: 1,
+          textTransform: 'uppercase',
+          color: Colors.$textNeutral,
+        }}
+      >
         {label}
       </Text>
       <Text

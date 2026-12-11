@@ -1,23 +1,11 @@
-import Logo from '@/assets/brand/shadowbx-logo.svg'
-import { useUnreadCount } from '@/client/notifications'
+import { BrandBar } from '@/components/ui/brand-bar'
 import { FadeScrollView } from '@/components/ui/fade-scroll'
 import { Tabs, TabsContent, TabsLabel, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { Text } from '@/components/ui/text/base-text'
 import { CollapsibleHeaderEventsProvider, useCollaspableHeader } from '@/features/collection/ui'
 import { MainSearchBar } from '@/features/mainSearchbar'
 import { OnboardingTarget } from '@/features/onboarding'
 import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs'
-import { useRouter } from 'expo-router'
-import {
-  Bell,
-  Compass,
-  History,
-  LucideIcon,
-  Newspaper,
-  Search,
-  SettingsIcon,
-  Sheet,
-} from 'lucide-react-native'
+import { Compass, History, LucideIcon, Newspaper, Search, Sheet } from 'lucide-react-native'
 import React, { useEffect } from 'react'
 import { RefreshControl, StyleSheet, TouchableOpacity, View } from 'react-native'
 import { GestureDetector } from 'react-native-gesture-handler'
@@ -38,46 +26,11 @@ import { TabValue, tabValues, useHomePageStore } from './provider'
 import { HomeRefreshProvider, useHomeRefreshControl } from './refresh-provider'
 import { TickerTape } from './TickerTape'
 
-// Header row: fits the logo (the tallest item) with a little room, so alignItems: 'center' has a
-// definite band to center against. The logo stays larger than the round buttons, and search, the
-// primary action, is a step larger than notifications/settings.
-const HOME_TOP_ROW_HEIGHT = 56
-const HOME_LOGO_SIZE = 52
-const HOME_BUTTON_SIZE = 40
-const HOME_SEARCH_SIZE = 50
+// Search is the primary action: a step larger than the bar's round buttons and raised off the
+// background.
+const HOME_SEARCH_SIZE = 44
 
-const notifBadgeStyles = StyleSheet.create({
-  // Rescaled alongside the Bell icon's size: 22 -> 19.
-  dot: {
-    position: 'absolute',
-    top: -3,
-    right: -5,
-    minWidth: 14,
-    height: 14,
-    borderRadius: 7,
-    backgroundColor: '#ef4444',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 2,
-  },
-  dotText: {
-    color: '#fff',
-    fontSize: 9,
-    fontWeight: '700',
-    lineHeight: 11,
-  },
-  // Round header buttons (notifications, settings): the outlined, translucent pill convention
-  // from Marketplace's view-mode toggle (CLAUDE.md segmented-control colours). Colours are
-  // inline at render; this only holds the shape.
-  roundButton: {
-    width: HOME_BUTTON_SIZE,
-    height: HOME_BUTTON_SIZE,
-    borderRadius: 999,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  // Search: the primary action, so a step larger and raised off the background.
+const styles = StyleSheet.create({
   searchButton: {
     width: HOME_SEARCH_SIZE,
     height: HOME_SEARCH_SIZE,
@@ -93,14 +46,6 @@ const notifBadgeStyles = StyleSheet.create({
   },
 })
 
-/** Read at render so the round buttons follow light/dark mode. */
-function roundButtonColors() {
-  return {
-    backgroundColor: Colors.rgba(Colors.$backgroundDefault, 0.92),
-    borderColor: Colors.rgba(Colors.$outlineNeutral, 0.4),
-  }
-}
-
 const tabIcons: Record<TabValue, LucideIcon> = {
   feed: Newspaper,
   explore: Compass,
@@ -115,56 +60,13 @@ const FEED_TAB_VALUES: TabValue[] = ['feed', 'sheets']
 
 export default function HomeScreen() {
   const { currentPage, setCurrentPage } = useHomePageStore()
-  const router = useRouter()
-  const { data: unreadCount = 0 } = useUnreadCount()
 
   return (
-    <SafeAreaView className="flex-1 w-full h-full overflow-visible" style={{ paddingTop: 8 }}>
-      {/* Logo + app name on the left; notifications, settings and a larger raised search
-          button on the right. */}
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          paddingHorizontal: 16,
-          gap: 8,
-          height: HOME_TOP_ROW_HEIGHT,
-        }}
-      >
-        {/* The name sits on the logo's bottom edge, lifted slightly off it. */}
-        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 2 }}>
-          <Logo width={HOME_LOGO_SIZE} height={HOME_LOGO_SIZE} />
-          <Text variant="h4" numberOfLines={1} style={{ paddingBottom: 6 }}>
-            ShadowBx
-          </Text>
-        </View>
-
-        <View style={{ marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <TouchableOpacity
-            onPress={() => router.push('/(tabs)/notifications')}
-            accessibilityLabel="Open notifications"
-            style={[notifBadgeStyles.roundButton, roundButtonColors()]}
-          >
-            <View>
-              <Bell size={17} color={Colors.$iconDefault} />
-              {unreadCount > 0 && (
-                <View style={notifBadgeStyles.dot}>
-                  <Text style={notifBadgeStyles.dotText}>
-                    {unreadCount > 99 ? '99+' : unreadCount}
-                  </Text>
-                </View>
-              )}
-            </View>
-          </TouchableOpacity>
-          <OnboardingTarget id="settings-icon">
-            <TouchableOpacity
-              onPress={() => router.push('/(tabs)/profile/settings')}
-              accessibilityLabel="Open settings"
-              style={[notifBadgeStyles.roundButton, roundButtonColors()]}
-            >
-              <SettingsIcon size={17} color={Colors.$iconDefault} />
-            </TouchableOpacity>
-          </OnboardingTarget>
+    <SafeAreaView className="flex-1 w-full h-full overflow-visible">
+      {/* The logo bar shared by the main tabs, plus Home's raised search button. */}
+      <BrandBar
+        tourTargets
+        trailing={
           <OnboardingTarget id="search-bar">
             <MainSearchBar
               renderTrigger={(open) => (
@@ -172,20 +74,20 @@ export default function HomeScreen() {
                   onPress={open}
                   accessibilityLabel="Search"
                   style={[
-                    notifBadgeStyles.searchButton,
+                    styles.searchButton,
                     {
                       backgroundColor: Colors.$backgroundElevated,
                       borderColor: Colors.rgba(Colors.$outlineNeutral, 0.4),
                     },
                   ]}
                 >
-                  <Search size={21} color={Colors.$iconDefault} />
+                  <Search size={20} color={Colors.$iconDefault} />
                 </TouchableOpacity>
               )}
             />
           </OnboardingTarget>
-        </View>
-      </View>
+        }
+      />
 
       <HomeRefreshProvider>
         <HomeContent currentPage={currentPage} setCurrentPage={setCurrentPage} />

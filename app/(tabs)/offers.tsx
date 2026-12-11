@@ -1,4 +1,5 @@
 import { HeaderTitle } from '@/components/ui/header-title'
+import { BrandBar } from '@/components/ui/brand-bar'
 import { GradientBackground } from '@/components/Background'
 import { useMyOffers } from '@/client/offers'
 import {
@@ -133,6 +134,7 @@ export default function OffersRoute() {
   return (
     <GradientBackground style={{ flex: 1 }}>
       <View style={[styles.container, { paddingTop: insets.top }]}>
+        <BrandBar />
         {/* Header row */}
         <View style={styles.header}>
           <HeaderTitle
