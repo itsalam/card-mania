@@ -28,6 +28,11 @@ import { router } from 'expo-router'
 import { BreakdownCompact, BreakdownData, useBreakdownData } from './BreakdownCompact'
 
 const CHIP_HEIGHT = 28
+const BORDER_WIDTH = 2
+// Closed, the Total Value card stands alone: the border fades out rather than outlining it.
+// (Still 2px wide, so nothing shifts when it comes back.)
+const BORDER_COLOR_COLLAPSED = Colors.rgba(Colors.$outlinePrimary, 0) ?? 'transparent'
+const BORDER_COLOR_EXPANDED = Colors.$outlinePrimary
 // The condensed value chart beside the total.
 const SPARK_HEIGHT = 84
 // The range pill's row, which opens above the chart when the breakdown does.
@@ -205,10 +210,25 @@ function HeroValueCard({
       <MotiView
         animate={{ height: expanded ? RANGE_ROW_HEIGHT : 0, opacity: expanded ? 1 : 0 }}
         transition={{ type: 'timing', duration: instant ? 0 : BREAKDOWN_TOGGLE_MS }}
-        style={{ overflow: 'hidden', justifyContent: 'flex-end', alignItems: 'flex-start' }}
+        style={{ overflow: 'hidden' }}
         pointerEvents={expanded ? 'auto' : 'none'}
       >
-        {rangeControl}
+        {/* Pinned at its full height inside the growing row, so the pill is revealed rather
+            than squeezed: it lays out (and its tab highlight measures) once, at its real size,
+            and never stretches while the row opens or closes. */}
+        <View
+          style={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: RANGE_ROW_HEIGHT,
+            justifyContent: 'flex-end',
+            alignItems: 'flex-start',
+          }}
+        >
+          {rangeControl}
+        </View>
       </MotiView>
     </HeroCard>
   )
@@ -334,50 +354,63 @@ function PortfolioSummaryBody({
 
   return (
     <View style={style}>
-      <HeroValueCard
-        data={data}
-        rangeControl={rangeControl}
-        expanded={expanded}
-        instant={instant}
-      />
-
-      {/* Accordion under the card; the outer page ScrollView handles scrolling. */}
+      {/* The bordered card: the Total Value card fills it edge to edge, and the breakdown opens
+          inside it, padded, under that card. */}
       <MotiView
-        animate={{ height: expanded ? breakdownOpenHeight : 0, opacity: expanded ? 1 : 0 }}
+        animate={{ borderColor: expanded ? BORDER_COLOR_EXPANDED : BORDER_COLOR_COLLAPSED }}
         transition={{ type: 'timing', duration: instant ? 0 : BREAKDOWN_TOGGLE_MS }}
-        style={{ overflow: 'hidden' }}
+        style={{ borderWidth: BORDER_WIDTH, borderRadius: 20 }}
       >
-        {/* The whole expanded breakdown is the tour's "Track Your Items" spotlight. */}
-        {/* Absolute, so the closed (height 0) container can't squeeze it: it always lays out
-            at full height, which is what the container opens to. */}
-        <OnboardingTarget
-          id="collection-graphs"
-          style={{ position: 'absolute', top: 0, left: 0, right: 0 }}
+        <HeroValueCard
+          data={data}
+          rangeControl={rangeControl}
+          expanded={expanded}
+          instant={instant}
+        />
+
+        {/* Accordion under the card; the outer page ScrollView handles scrolling. */}
+        <MotiView
+          animate={{ height: expanded ? breakdownOpenHeight : 0, opacity: expanded ? 1 : 0 }}
+          transition={{ type: 'timing', duration: instant ? 0 : BREAKDOWN_TOGGLE_MS }}
+          style={{ overflow: 'hidden' }}
         >
-          <View
-            style={{ paddingTop: 8, paddingBottom: CHIP_HEIGHT / 2 + 4, gap: 12 }}
-            onLayout={(e) => {
-              const h = Math.ceil(e.nativeEvent.layout.height)
-              if (h === breakdownHeight.current) return
-              breakdownHeight.current = h
-              if (h > 0) setBreakdownOpenHeight(h)
-              // Content grew or shrank while open (e.g. the charts loaded): the header's
-              // height changes with it.
-              if (expandedRef.current) reportSize(BREAKDOWN_TOGGLE_MS)
-            }}
+          {/* The whole expanded breakdown is the tour's "Track Your Items" spotlight. */}
+          {/* Absolute, so the closed (height 0) container can't squeeze it: it always lays out
+              at full height, which is what the container opens to. */}
+          <OnboardingTarget
+            id="collection-graphs"
+            style={{ position: 'absolute', top: 0, left: 0, right: 0 }}
           >
-            <SecondaryStats data={data} />
-            {/* ITS-139: each row opens its cards on the Collection tab (PC → Vault, not
-                listed). */}
-            <BreakdownCompact data={data} onOpenBucket={openBucket} />
-          </View>
-        </OnboardingTarget>
+            <View
+              style={{
+                paddingHorizontal: 12,
+                paddingTop: 12,
+                paddingBottom: 12 + CHIP_HEIGHT / 2,
+                gap: 12,
+              }}
+              onLayout={(e) => {
+                const h = Math.ceil(e.nativeEvent.layout.height)
+                if (h === breakdownHeight.current) return
+                breakdownHeight.current = h
+                if (h > 0) setBreakdownOpenHeight(h)
+                // Content grew or shrank while open (e.g. the charts loaded): the header's
+                // height changes with it.
+                if (expandedRef.current) reportSize(BREAKDOWN_TOGGLE_MS)
+              }}
+            >
+              <SecondaryStats data={data} />
+              {/* ITS-139: each row opens its cards on the Collection tab (PC → Vault, not
+                  listed). */}
+              <BreakdownCompact data={data} onOpenBucket={openBucket} />
+            </View>
+          </OnboardingTarget>
+        </MotiView>
       </MotiView>
 
-      {/* Chip straddling the card's bottom edge while closed, and the breakdown's end while
-          open. Outlined, on an opaque base with the accent tint over it, and raised, so it reads
+      {/* Chip straddling the border's bottom edge (the Total Value card's own bottom edge while
+          closed). Outlined, on an opaque base with the accent tint over it, and raised, so it reads
           as a button against the purple card. */}
-      <View style={{ alignItems: 'center', marginTop: -(CHIP_HEIGHT / 2) }}>
+      <View style={{ alignItems: 'center', marginTop: -(CHIP_HEIGHT / 2 + BORDER_WIDTH) }}>
         <TouchableOpacity
           onPress={() => setOpen(!expandedRef.current)}
           activeOpacity={0.75}
