@@ -9,31 +9,31 @@ export default function TermsOfServicePage() {
   return (
     <ScrollView style={styles.scroll} contentContainerStyle={styles.container}>
       <View style={styles.content}>
-        <Text style={styles.h1}>Card Mania — Terms of Service</Text>
+        <Text style={styles.h1}>ShadowBx — Terms of Service</Text>
         <Text style={styles.meta}>Effective date: {EFFECTIVE_DATE}</Text>
         <Text style={styles.body}>
           {
-            'Welcome to Card Mania. These Terms of Service ("Terms") govern your use of the Card Mania platform, which allows collectors to message each other and trade sports cards. By creating an account or using Card Mania, you agree to these Terms.'
+            'Welcome to ShadowBx. These Terms of Service ("Terms") govern your use of the ShadowBx platform, which allows collectors to message each other and trade sports cards. By creating an account or using ShadowBx, you agree to these Terms.'
           }
         </Text>
 
         <Text style={styles.h2}>1. Eligibility and Accounts</Text>
         <Text style={styles.body}>
           You must be at least 18 years old (or the age of majority in your jurisdiction) to use
-          Card Mania. You are responsible for the accuracy of the information you provide, for
+          ShadowBx. You are responsible for the accuracy of the information you provide, for
           maintaining the security of your account, and for all activity that occurs under it. One
           account per person.
         </Text>
 
         <Text style={styles.h2}>2. SMS / Text Messaging Terms</Text>
         <Text style={styles.body}>
-          By providing your mobile phone number when creating or signing in to your Card Mania
-          account, you agree to receive text messages from Card Mania.
+          By providing your mobile phone number when creating or signing in to your ShadowBx
+          account, you agree to receive text messages from ShadowBx.
         </Text>
         <View style={styles.bullets}>
           <Bullet
             label="Program description:"
-            body="Card Mania sends account-related text messages, such as one-time verification codes used to confirm your identity and secure your account."
+            body="ShadowBx sends account-related text messages, such as one-time verification codes used to confirm your identity and secure your account."
           />
           <Bullet
             label="Message frequency:"
@@ -45,7 +45,7 @@ export default function TermsOfServicePage() {
           />
           <Bullet
             label="Opt-out:"
-            body="Reply STOP at any time to cancel and stop receiving text messages from Card Mania. After you opt out, you will receive one final message confirming your opt-out. Opting out may limit your ability to verify your account and sign in."
+            body="Reply STOP at any time to cancel and stop receiving text messages from ShadowBx. After you opt out, you will receive one final message confirming your opt-out. Opting out may limit your ability to verify your account and sign in."
           />
           <Bullet
             label="Help:"
@@ -63,11 +63,11 @@ export default function TermsOfServicePage() {
 
         <Text style={styles.h2}>3. Trading and Messaging</Text>
         <Text style={styles.body}>
-          Card Mania facilitates communication and trades between users. You acknowledge that:
+          ShadowBx facilitates communication and trades between users. You acknowledge that:
         </Text>
         <View style={styles.bullets}>
           <BulletPlain>
-            Trades are agreements between users. Card Mania is not a party to any trade and does not
+            Trades are agreements between users. ShadowBx is not a party to any trade and does not
             take possession of, authenticate, grade, or guarantee any card.
           </BulletPlain>
           <BulletPlain>
@@ -88,14 +88,14 @@ export default function TermsOfServicePage() {
         <Text style={styles.h2}>4. Prohibited Conduct</Text>
         <Text style={styles.body}>
           {
-            "You agree not to: misrepresent cards or their condition; list counterfeit or stolen items; attempt to defraud other users; harvest or misuse other users' personal information; interfere with the operation or security of the platform; or use Card Mania for any purpose that violates applicable law."
+            "You agree not to: misrepresent cards or their condition; list counterfeit or stolen items; attempt to defraud other users; harvest or misuse other users' personal information; interfere with the operation or security of the platform; or use ShadowBx for any purpose that violates applicable law."
           }
         </Text>
 
         <Text style={styles.h2}>5. Content</Text>
         <Text style={styles.body}>
           You retain ownership of the content you post (such as card photos and descriptions) and
-          grant Card Mania a limited license to display it as needed to operate the service. You are
+          grant ShadowBx a limited license to display it as needed to operate the service. You are
           responsible for your content and must have the right to share it.
         </Text>
 
@@ -110,24 +110,24 @@ export default function TermsOfServicePage() {
         <Text style={styles.h2}>7. Disclaimers</Text>
         <Text style={styles.body}>
           {
-            'Card Mania is provided "as is" and "as available," without warranties of any kind, express or implied. We do not guarantee the value, authenticity, or condition of any card traded on the platform, the conduct of other users, or uninterrupted availability of the service.'
+            'ShadowBx is provided "as is" and "as available," without warranties of any kind, express or implied. We do not guarantee the value, authenticity, or condition of any card traded on the platform, the conduct of other users, or uninterrupted availability of the service.'
           }
         </Text>
 
         <Text style={styles.h2}>8. Limitation of Liability</Text>
         <Text style={styles.body}>
-          To the maximum extent permitted by law, Card Mania and its operators will not be liable
-          for indirect, incidental, special, consequential, or punitive damages, or for losses
-          arising from trades between users, including lost, damaged, misdescribed, or undelivered
-          cards. Our total liability for any claim relating to the service will not exceed the
-          amount you paid us (if any) in the twelve months preceding the claim.
+          To the maximum extent permitted by law, ShadowBx and its operators will not be liable for
+          indirect, incidental, special, consequential, or punitive damages, or for losses arising
+          from trades between users, including lost, damaged, misdescribed, or undelivered cards.
+          Our total liability for any claim relating to the service will not exceed the amount you
+          paid us (if any) in the twelve months preceding the claim.
         </Text>
 
         <Text style={styles.h2}>9. Changes to These Terms</Text>
         <Text style={styles.body}>
           We may update these Terms from time to time. We will post the updated version with a
           revised effective date, and material changes will be communicated through the app or by
-          email. Continued use of Card Mania after changes take effect constitutes acceptance of the
+          email. Continued use of ShadowBx after changes take effect constitutes acceptance of the
           updated Terms.
         </Text>
 
@@ -140,7 +140,7 @@ export default function TermsOfServicePage() {
         <Text style={styles.h2}>11. Contact</Text>
         <Text style={styles.body}>Questions about these Terms can be sent to:</Text>
         <View style={[styles.bullets, { marginTop: 8 }]}>
-          <Text style={[styles.body, styles.bold]}>Card Mania</Text>
+          <Text style={[styles.body, styles.bold]}>ShadowBx</Text>
           <Text style={styles.body}>Email: {CONTACT_EMAIL}</Text>
         </View>
       </View>

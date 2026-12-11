@@ -9,18 +9,16 @@ export default function PrivacyPolicyPage() {
   return (
     <ScrollView style={styles.scroll} contentContainerStyle={styles.container}>
       <View style={styles.content}>
-        <Text style={styles.h1}>Card Mania — Privacy Policy</Text>
+        <Text style={styles.h1}>ShadowBx — Privacy Policy</Text>
         <Text style={styles.meta}>Effective date: {EFFECTIVE_DATE}</Text>
         <Text style={styles.body}>
           {
-            'Card Mania ("we," "us," or "our") provides a platform for collectors to message each other and trade sports cards. This Privacy Policy explains what information we collect, how we use it, and the choices you have.'
+            'ShadowBx ("we," "us," or "our") provides a platform for collectors to message each other and trade sports cards. This Privacy Policy explains what information we collect, how we use it, and the choices you have.'
           }
         </Text>
 
         <Text style={styles.h2}>1. Information We Collect</Text>
-        <Text style={styles.body}>
-          We collect only the information needed to operate Card Mania:
-        </Text>
+        <Text style={styles.body}>We collect only the information needed to operate ShadowBx:</Text>
         <View style={styles.bullets}>
           <Bullet
             label="Email address"
@@ -60,8 +58,7 @@ export default function PrivacyPolicyPage() {
         <Text style={styles.h2}>3. SMS / Text Messaging</Text>
         <Text style={styles.body}>
           By providing your phone number during sign-up, you consent to receive text messages from
-          Card Mania for account verification and security purposes (for example, one-time
-          passcodes).
+          ShadowBx for account verification and security purposes (for example, one-time passcodes).
         </Text>
         <View style={styles.bullets}>
           <BulletPlain>
@@ -135,7 +132,7 @@ export default function PrivacyPolicyPage() {
 
         <Text style={styles.h2}>{"8. Children's Privacy"}</Text>
         <Text style={styles.body}>
-          Card Mania is not directed to children under 13, and we do not knowingly collect personal
+          ShadowBx is not directed to children under 13, and we do not knowingly collect personal
           information from children under 13. If you believe a child has provided us with personal
           information, please contact us so we can remove it.
         </Text>
@@ -152,7 +149,7 @@ export default function PrivacyPolicyPage() {
           Questions or requests regarding this Privacy Policy can be sent to:
         </Text>
         <View style={[styles.bullets, { marginTop: 8 }]}>
-          <Text style={[styles.body, styles.bold]}>Card Mania</Text>
+          <Text style={[styles.body, styles.bold]}>ShadowBx</Text>
           <Text style={styles.body}>Email: {CONTACT_EMAIL}</Text>
         </View>
       </View>
