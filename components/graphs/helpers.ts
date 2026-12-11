@@ -52,6 +52,18 @@ export function fmtAxisValue(cents: number): string {
   return `$${d.toFixed(2)}`
 }
 
+/** As short as a price gets: $71, $940, $1.3k, $13k, $1.3M. */
+export function fmtShortValue(cents: number): string {
+  const d = Math.abs(cents) / 100
+  const sign = cents < 0 ? '-' : ''
+  const short = (n: number, unit: string) =>
+    `${sign}$${n >= 10 ? Math.round(n) : Math.round(n * 10) / 10}${unit}`
+  if (d >= 1_000_000) return short(d / 1_000_000, 'M')
+  if (d >= 1000) return short(d / 1000, 'k')
+  if (d >= 10) return `${sign}$${Math.round(d)}`
+  return `${sign}$${d.toFixed(d >= 1 ? 1 : 2).replace(/\.0$/, '')}`
+}
+
 export const getTimeRange = (timePeriod: string): [Date, Date] => {
   const duration = TIME_PERIODS_DURATION[timePeriod]
   const now = new Date()
@@ -157,4 +169,39 @@ export function findNearest(
     return candidates[lo - 1]
   }
   return candidates[lo]
+}
+
+export type SparkPoint = { x: number; y: number }
+
+/** A point is marked only when it's at least this far (as a share) from the latest value. */
+export const SIGNIFICANT_CHANGE = 0.15
+
+/** Index of the point a week before the last one: the last point on or before that day. */
+function weekAgoIndex(points: SparkPoint[]) {
+  const target = points[points.length - 1].x - 7 * DAY_MS
+  let idx = -1
+  for (let i = 0; i < points.length; i++) {
+    if (points[i].x <= target) idx = i
+    else break
+  }
+  return idx
+}
+
+/** The high, low and week-ago points that differ enough from the latest value to be worth a mark. */
+export function significantPoints(points: SparkPoint[], threshold = SIGNIFICANT_CHANGE) {
+  if (points.length < 2) return []
+  const last = points[points.length - 1].y
+  let hi = 0
+  let lo = 0
+  points.forEach((p, i) => {
+    if (p.y > points[hi].y) hi = i
+    if (p.y < points[lo].y) lo = i
+  })
+  const differs = (i: number) => {
+    if (i < 0 || i === points.length - 1) return false
+    const y = points[i].y
+    if (last === 0) return y !== 0
+    return Math.abs(y - last) / Math.abs(last) >= threshold
+  }
+  return [...new Set([hi, lo, weekAgoIndex(points)])].filter(differs).sort((a, b) => a - b)
 }
