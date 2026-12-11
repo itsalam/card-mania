@@ -111,7 +111,7 @@ export const BaseBadgeProps = (Colors: typeof ThemeColors) => ({
   containerStyle: {} as StyleProp<ViewStyle>,
   labelStyle: { color: Colors.$textDefault } as StyleProp<TextStyle>,
   size: { height: 28 } as ChipSize,
-  backgroundColor: Colors.$backgroundPrimaryMedium,
+  backgroundColor: Colors.$backgroundPrimaryLight,
   iconStrokeWidth: 2.5,
 })
 
@@ -120,7 +120,7 @@ export const SquareBadgeProps = (Colors: typeof ThemeColors) => ({
   containerStyle: {} as StyleProp<ViewStyle>,
   labelStyle: { color: Colors.$textDefault } as StyleProp<TextStyle>,
   size: { height: 28 } as ChipSize,
-  backgroundColor: Colors.$backgroundPrimaryMedium,
+  backgroundColor: Colors.$backgroundPrimaryLight,
   borderRadius: BorderRadiuses.br20 as number,
   iconStrokeWidth: 1.5,
 })
@@ -202,7 +202,12 @@ export function ToggleBadge({
   return (
     <GestureDetector gesture={tap}>
       <Animated.View style={[style, animatedStyle]}>
-        <Badge {...props} />
+        <Badge
+          {...(checked
+            ? { backgroundColor: ThemeColors.rgba(ThemeColors.$backgroundPrimaryHeavy, 0.35) }
+            : {})}
+          {...props}
+        />
       </Animated.View>
     </GestureDetector>
   )

@@ -205,7 +205,7 @@ export default function WebSearchPage() {
                   <Text
                     onPress={() => fetchNextPage()}
                     style={{
-                      color: Colors.$backgroundPrimaryLight,
+                      color: Colors.$textPrimary,
                       textDecorationLine: 'underline',
                       cursor: 'pointer' as any,
                     }}

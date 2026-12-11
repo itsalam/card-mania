@@ -15,7 +15,7 @@ import * as SplashScreen from 'expo-splash-screen'
 import React, { ReactNode } from 'react'
 
 import { useEffectiveColorScheme } from '@/features/settings/hooks/effective-color-scheme'
-import { NAV_THEME } from '@/lib/constants'
+import { BRAND_PURPLE, NAV_THEME } from '@/lib/constants'
 import {
   DarkTheme,
   DefaultTheme,
@@ -28,13 +28,13 @@ import { Colors } from 'react-native-ui-lib'
 Colors.supportDarkMode()
 Colors.loadSchemes({
   light: {
-    $backgroundPrimaryHeavy: Colors.blue30,
-    $backgroundPrimaryMedium: Colors.blue50,
-    $backgroundPrimaryLight: Colors.blue80,
-    $textPrimary: Colors.blue30,
-    $iconPrimary: Colors.blue30,
-    $iconPrimaryLight: Colors.blue30,
-    $outlinePrimary: Colors.blue30,
+    $backgroundPrimaryHeavy: BRAND_PURPLE[30],
+    $backgroundPrimaryMedium: BRAND_PURPLE[50],
+    $backgroundPrimaryLight: BRAND_PURPLE[80],
+    $textPrimary: BRAND_PURPLE[30],
+    $iconPrimary: BRAND_PURPLE[30],
+    $iconPrimaryLight: BRAND_PURPLE[50],
+    $outlinePrimary: BRAND_PURPLE[30],
     // Text and icons on a filled primary, danger or success surface: light in both themes.
     // ui-lib's $textDefaultLight is the inverse of $textDefault, so it turns dark in dark mode.
     $textOnFill: Colors.white,
@@ -51,13 +51,13 @@ Colors.loadSchemes({
     $accentGrey: Colors.grey30,
   },
   dark: {
-    $backgroundPrimaryHeavy: Colors.blue30,
-    $backgroundPrimaryMedium: Colors.blue5,
-    $backgroundPrimaryLight: Colors.blue1,
-    $textPrimary: Colors.blue50,
-    $iconPrimary: Colors.blue50,
-    $iconPrimaryLight: Colors.blue30,
-    $outlinePrimary: Colors.blue50,
+    $backgroundPrimaryHeavy: BRAND_PURPLE[40],
+    $backgroundPrimaryMedium: BRAND_PURPLE[10],
+    $backgroundPrimaryLight: BRAND_PURPLE[5],
+    $textPrimary: BRAND_PURPLE[60],
+    $iconPrimary: BRAND_PURPLE[60],
+    $iconPrimaryLight: BRAND_PURPLE[50],
+    $outlinePrimary: BRAND_PURPLE[60],
     $textOnFill: Colors.white,
     $iconOnFill: Colors.white,
     $accentViolet: Colors.violet50,
