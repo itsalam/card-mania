@@ -1,9 +1,10 @@
 import { useMyTransactions } from '@/client/transactions'
 import { TAB_CONTENT_BOTTOM_SPACING } from '@/components/consts'
-import { Skeleton } from '@/components/ui/skeleton'
 import { Text } from '@/components/ui/text/base-text'
+import { TradingLoadingScreen, isFirstLoad } from '@/features/trading/LoadingScreen'
 import { SubTabs } from '@/features/trading/SubTabs'
 import { TransactionListCard } from '@/features/transactions/ui'
+import { useProfiles } from '@/features/users/client/load-user'
 import { useRefresh } from '@/lib/hooks/useRefresh'
 import { useUserStore } from '@/lib/store/useUserStore'
 import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs'
@@ -40,6 +41,13 @@ export function TradesPane() {
   const active = side === 'buying' ? buyingQuery : sellingQuery
   const list = active.data ?? []
 
+  // One request for everyone in both lists; it also seeds each row's own profile lookup.
+  const counterpartyIds = [...(buyingQuery.data ?? []), ...(sellingQuery.data ?? [])].map((tx) =>
+    tx.offer.seller_id === currentUserId ? tx.offer.buyer_id : tx.offer.seller_id
+  )
+  const profilesQuery = useProfiles(counterpartyIds)
+  const firstLoad = isFirstLoad(active, profilesQuery)
+
   return (
     <View style={styles.container}>
       <SubTabs
@@ -57,8 +65,8 @@ export function TradesPane() {
         }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
       >
-        {active.isLoading ? (
-          <LoadingSkeleton />
+        {firstLoad ? (
+          <TradingLoadingScreen label="Loading trades" />
         ) : list.length === 0 ? (
           <View style={styles.empty}>
             <Text style={[styles.emptyTitle, { color: Colors.$textNeutral }]}>No trades yet</Text>
@@ -81,22 +89,6 @@ export function TradesPane() {
   )
 }
 
-function LoadingSkeleton() {
-  return (
-    <>
-      {[0, 1, 2].map((i) => (
-        <View key={i} style={[skeletonStyles.row, { borderBottomColor: Colors.$outlineDefault }]}>
-          <Skeleton style={skeletonStyles.avatar} />
-          <View style={{ flex: 1, gap: 6 }}>
-            <Skeleton style={skeletonStyles.line} />
-            <Skeleton style={skeletonStyles.lineShort} />
-          </View>
-        </View>
-      ))}
-    </>
-  )
-}
-
 const styles = StyleSheet.create({
   container: { flex: 1 },
   empty: {
@@ -113,18 +105,4 @@ const styles = StyleSheet.create({
     fontSize: 13,
     textAlign: 'center',
   },
-})
-
-const skeletonStyles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  avatar: { width: 40, height: 40, borderRadius: 20 },
-  line: { height: 13, borderRadius: 4, width: '60%' },
-  lineShort: { height: 12, borderRadius: 4, width: '40%' },
 })

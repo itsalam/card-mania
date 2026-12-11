@@ -11,7 +11,7 @@ import { SearchBar } from '@/components/ui/search'
 import { Text } from '@/components/ui/text/base-text'
 import { BuyerOfferCard } from '@/features/offers/buyer-history'
 import { InboxOfferCard } from '@/features/offers/index'
-import { SkeletonCard } from '@/features/offers/ui'
+import { TradingLoadingScreen, isFirstLoad } from '@/features/trading/LoadingScreen'
 import { SubTabs } from '@/features/trading/SubTabs'
 import { useProfiles } from '@/features/users/client/load-user'
 import { X } from 'lucide-react-native'
@@ -85,24 +85,26 @@ export function OffersPane() {
 
   const {
     data: inboxOffers,
-    isLoading: inboxLoading,
+    isPending: inboxPending,
     refetch: refetchInbox,
   } = useMyOffers('seller')
   const {
     data: myOffers,
-    isLoading: myOffersLoading,
+    isPending: myOffersPending,
     refetch: refetchMyOffers,
   } = useMyOffers('buyer')
   const { refreshing, onRefresh } = useRefresh([refetchInbox, refetchMyOffers])
 
-  const isLoading = view === 'inbox' ? inboxLoading : myOffersLoading
+  const listPending = view === 'inbox' ? inboxPending : myOffersPending
   const baseOffers = view === 'inbox' ? (inboxOffers ?? []) : (myOffers ?? [])
 
   // Collect all unique counterparty IDs from both lists so the profile cache
   // is warm regardless of which tab the user is on.
   const allOffers = [...(inboxOffers ?? []), ...(myOffers ?? [])]
   const counterpartyIds = [...new Set(allOffers.flatMap((o) => [o.buyer_id, o.seller_id]))]
-  const { data: profiles = {} } = useProfiles(counterpartyIds)
+  const profilesQuery = useProfiles(counterpartyIds)
+  const profiles = profilesQuery.data ?? {}
+  const firstLoad = isFirstLoad({ isPending: listPending }, profilesQuery)
 
   const query = searchQuery.trim().toLowerCase()
   const filtered = sortOffers(
@@ -218,8 +220,8 @@ export function OffersPane() {
         ]}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
       >
-        {isLoading ? (
-          <LoadingSkeleton />
+        {firstLoad ? (
+          <TradingLoadingScreen label="Loading offers" />
         ) : filtered.length === 0 ? (
           <EmptyState hasQuery={!!query} />
         ) : (
@@ -298,16 +300,6 @@ function EmptyState({ hasQuery }: { hasQuery?: boolean }) {
       <Text variant="default" style={[styles.emptySubtitle, { color: Colors.$textNeutral }]}>
         {hasQuery ? 'No offers match your search.' : 'No offers match the current filters.'}
       </Text>
-    </View>
-  )
-}
-
-function LoadingSkeleton() {
-  return (
-    <View style={styles.list}>
-      {[0, 1, 2].map((i) => (
-        <SkeletonCard key={i} />
-      ))}
     </View>
   )
 }
