@@ -50,7 +50,7 @@ const BREAKDOWN_TOGGLE_MS = 280
 const RANGE_LABEL: Record<string, string> = {
   '1W': 'past week',
   '1M': 'past month',
-  '3M': 'past 3 months',
+  '3M': 'past quarter',
   '1Y': 'past year',
   all: 'all time',
 }
@@ -191,7 +191,10 @@ function HeroValueCard({
           <Text variant="small" numberOfLines={1} style={{ color: onFill(0.92) }}>
             {data.isLoading ? ' ' : value ? formatGain(value.cents) : 'No history yet'}
             {value && !data.isLoading ? (
-              <Text variant="small" style={{ color: onFill(0.75) }}>{`  ${range}`}</Text>
+              // The breakdown's smaller size, so the change and its range fit beside the chart.
+              <Text variant="small" style={{ color: onFill(0.75), fontSize: 11 }}>
+                {`  ${range}`}
+              </Text>
             ) : null}
           </Text>
         </View>
