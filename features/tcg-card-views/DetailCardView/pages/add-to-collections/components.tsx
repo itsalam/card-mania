@@ -60,6 +60,10 @@ import { Text } from '@/components/ui/text/base-text'
 import { formatPrice } from '@/components/utils'
 import { sortCollectionItem } from '@/features/tcg-card-views/helpers'
 import { qk } from '@/lib/store/functions/helpers'
+import {
+  EntryStepperProvider,
+  useEntryStepper,
+} from '@/components/collections/items/entry-stepper-context'
 import { useRequiredUserId } from '@/lib/store/useUserStore'
 import { InfiniteData, useQueryClient } from '@tanstack/react-query'
 import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated'
@@ -186,7 +190,13 @@ export const CollectionCardItemEntries = ({
       useOnboardingStore.getState().advanceIfCurrentStep(onboardingTargets.gradeButton)
     }
   }, [onboardingTargets])
-  const openOptions = useCallback(() => setMenuOpen(true), [])
+  const stepper = useEntryStepper()
+  const showStepper = stepper?.show
+  // Options also brings up the − / + on this row's grades (they're hidden while browsing).
+  const openOptions = useCallback(() => {
+    showStepper?.()
+    setMenuOpen(true)
+  }, [showStepper])
   const actions = useMemo<EntryActions>(
     () => ({
       onGrade: openGrade,
@@ -481,7 +491,9 @@ export function EntryActionsSlot({ children }: { children: React.ReactNode }) {
   const [actions, setActions] = useState<EntryActions | null>(null)
   return (
     <EntryActionsSetterContext.Provider value={setActions}>
-      <EntryActionsContext.Provider value={actions}>{children}</EntryActionsContext.Provider>
+      <EntryActionsContext.Provider value={actions}>
+        <EntryStepperProvider>{children}</EntryStepperProvider>
+      </EntryActionsContext.Provider>
     </EntryActionsSetterContext.Provider>
   )
 }

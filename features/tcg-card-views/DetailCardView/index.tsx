@@ -69,6 +69,7 @@ import { Coordinates, useSelectedGrades, useTransitionAnimation } from './helper
 import { AddToCollectionsView } from './pages/add-to-collections'
 import { CreateCollectionView } from './pages/create-collection'
 import { CardDetailsProvider, useCardDetails } from './provider'
+import { displayCardTitle } from '@/lib/utils/card-title'
 
 function SalesListSkeleton() {
   const rowStyle = {
@@ -255,7 +256,7 @@ export default function FocusCardView({
           >
             <View style={{ paddingHorizontal: 4, gap: 2 }}>
               <Text variant="h1" style={{ textAlign: 'left' }}>
-                {cardData?.name}
+                {displayCardTitle(cardData?.name, cardData?.set_name)}
               </Text>
               <Text
                 className="font-spaceMono font-bold text-left"
