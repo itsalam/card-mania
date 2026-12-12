@@ -1,6 +1,7 @@
 import {
   countChange,
   bucketChange,
+  bucketSeries,
   bucketHistory,
   cardPricesAsOf,
   formatPriceDate,
@@ -137,5 +138,36 @@ describe('countChange', () => {
   })
   it('is null without history', () => {
     expect(countChange([], 3, null)).toBeNull()
+  })
+})
+
+describe('bucketSeries (Home value chart)', () => {
+  const day = (d: number) => new Date(2026, 10, d).getTime()
+  const rows = [
+    { day: day(1), pc: 1_000, for_sale: 0 },
+    { day: day(3), pc: 1_200, for_sale: 300 },
+    { day: day(5), pc: 900, for_sale: 300 },
+  ]
+  const now = day(8) + 12 * 3_600_000
+
+  it('opens on the value the range started from, then each day, then the live total', () => {
+    expect(bucketSeries(rows, ['pc', 'for_sale'], 1_400, day(2), now)).toEqual([
+      { x: day(2), y: 1_000 },
+      { x: day(3), y: 1_500 },
+      { x: day(5), y: 1_200 },
+      { x: now, y: 1_400 },
+    ])
+  })
+  it('starts at the first day when history starts after the range', () => {
+    expect(bucketSeries(rows, ['pc'], 950, null, now)[0]).toEqual({ x: day(1), y: 1_000 })
+  })
+  it("replaces today's snapshot with the live total", () => {
+    const withToday = [...rows, { day: day(8), pc: 500, for_sale: 0 }]
+    const s = bucketSeries(withToday, ['pc'], 777, day(4), now)
+    expect(s[s.length - 1]).toEqual({ x: now, y: 777 })
+    expect(s.filter((p) => p.x >= day(8))).toHaveLength(1)
+  })
+  it('is empty without history', () => {
+    expect(bucketSeries([], ['pc'], 10, null, now)).toEqual([])
   })
 })

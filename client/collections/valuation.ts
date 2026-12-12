@@ -186,6 +186,41 @@ export function bucketChange(
 }
 
 /**
+ * The given buckets' combined value per day over a range, for a chart: the range opens on the
+ * value it started from (the same day bucketChange compares against, plotted at the range's
+ * start), then each later day, then `nowCents` (the live total) for today. Empty without history.
+ */
+export function bucketSeries(
+  rows: BucketDay[],
+  buckets: readonly ValueBucket[],
+  nowCents: number,
+  startMs: number | null,
+  nowMs = Date.now()
+): { x: number; y: number }[] {
+  const withData = rows.filter((r) => buckets.some((b) => r[b] != null))
+  if (!withData.length) return []
+  const sum = (r: BucketDay) => buckets.reduce((acc, b) => acc + (r[b] ?? 0), 0)
+  const points: { x: number; y: number }[] = []
+  let from = withData[0]
+  for (const r of withData) {
+    if (startMs != null && r.day <= startMs) {
+      from = r
+      continue
+    }
+    if (!points.length) {
+      points.push({ x: startMs != null && from.day <= startMs ? startMs : from.day, y: sum(from) })
+      if (r === from) continue
+    }
+    points.push({ x: r.day, y: sum(r) })
+  }
+  if (!points.length) points.push({ x: startMs ?? from.day, y: sum(from) })
+  const today = new Date(nowMs).setHours(0, 0, 0, 0)
+  if (points[points.length - 1].x >= today) points.pop()
+  points.push({ x: nowMs, y: nowCents })
+  return points
+}
+
+/**
  * Net change in the number of cards over a range: `nowCount` against the snapshot count when
  * the range started (the last snapshot on or before the start, or the first one when the
  * history starts later). Null without history.
