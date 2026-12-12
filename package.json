@@ -154,7 +154,7 @@
     "@storybook/addon-ondevice-controls": "^8.4.6",
     "@storybook/react": "^8.6.0",
     "@storybook/react-native": "^8.4.6",
-    "@storybook/react-vite": "^8.6.0",
+    "@storybook/react-vite": "^11.0.3",
     "@testing-library/react-native": "^14.0.1",
     "@types/react": "~19.2.10",
     "@vitejs/plugin-react": "^6.0.3",
