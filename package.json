@@ -114,7 +114,7 @@
     "expo-web-browser": "~55.0.16",
     "install": "^0.13.0",
     "lodash": "^4.17.21",
-    "lucide-react-native": "^0.575.0",
+    "lucide-react-native": "^1.89.0",
     "metro-react-native-babel-transformer": "^0.77.0",
     "moti": "^0.30.0",
     "nativewind": "^4.2.4",
