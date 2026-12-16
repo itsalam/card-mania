@@ -169,7 +169,7 @@
     "jscodeshift": "^0.15.2",
     "lint-staged": "^17.7.0",
     "lucide-static": "^0.546.0",
-    "prettier": "^3.8.1",
+    "prettier": "^3.10.2",
     "react-native-svg-transformer": "^1.5.1",
     "sharp": "^0.34.4",
     "storybook": "^8.6.0",
