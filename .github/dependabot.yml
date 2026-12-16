@@ -16,6 +16,12 @@ updates:
         update-types: ['version-update:semver-major']
       - dependency-name: '@expo*'
         update-types: ['version-update:semver-major']
+      # Storybook majors wait until we decide how we use Storybook (after v0.6); all of its
+      # packages have to move together.
+      - dependency-name: 'storybook'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@storybook/*'
+        update-types: ['version-update:semver-major']
       # Libraries whose versions each Expo SDK pins (node_modules/expo/bundledNativeModules.json;
       # `npx expo install --check`). Bumping one on its own breaks the native build's match with
       # the SDK, so they move with SDK upgrades via `npx expo install --fix`.
