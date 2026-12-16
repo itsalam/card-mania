@@ -151,7 +151,7 @@
     "@babel/core": "^7.25.2",
     "@storybook/addon-essentials": "^8.6.0",
     "@storybook/addon-ondevice-actions": "^8.4.6",
-    "@storybook/addon-ondevice-controls": "^8.4.6",
+    "@storybook/addon-ondevice-controls": "^11.0.1",
     "@storybook/react": "^8.6.0",
     "@storybook/react-native": "^8.4.6",
     "@storybook/react-vite": "^8.6.0",
