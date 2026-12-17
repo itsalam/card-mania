@@ -24,13 +24,15 @@ for (const email of EMAILS) {
   const html = render(email)
   // The committed files must match what's sent, so review happens on the real HTML.
   const committed = readFileSync(join(root, 'supabase/templates', `${email.key}.html`), 'utf8')
-  if (committed !== html) throw new Error(`supabase/templates/${email.key}.html is stale: run build.mjs`)
+  if (committed !== html)
+    throw new Error(`supabase/templates/${email.key}.html is stale: run build.mjs`)
   body[`mailer_subjects_${email.key}`] = email.subject
   body[`mailer_templates_${email.key}_content`] = html
 }
 
 console.log(`${env} (${ref}): ${Object.keys(body).length} settings`)
-for (const [k, v] of Object.entries(body)) console.log(`  ${k}: ${v.length > 70 ? `<${v.length} chars>` : v}`)
+for (const [k, v] of Object.entries(body))
+  console.log(`  ${k}: ${v.length > 70 ? `<${v.length} chars>` : v}`)
 if (dryRun) process.exit(0)
 
 const token = process.env.SUPABASE_ACCESS_TOKEN
