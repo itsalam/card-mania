@@ -1,3 +1,8 @@
+{{/* Supabase Auth "Confirm signup" template (ITS-218). Staging's copy lives in the Dashboard (Auth
+-> Email Templates) and must match this file; subject: "Your ShadowBx verification code". Logo:
+shadowbx-mark.png (224x256, shown at 56x64) in staging's public email-assets bucket. Use PNG, not
+SVG: Gmail and Outlook don't show SVG images. Colours: BRAND_PURPLE in lib/constants.ts (5 = #2a1540
+header, 30 = #662d91 button). Footer links move to the ShadowBx domain with ITS-217. */}}
 <!doctype html>
 <html lang="en">
   <head>
@@ -14,7 +19,6 @@
       font-family: -apple-system, 'Helvetica Neue', Arial, sans-serif;
     "
   >
-    <!-- Outer wrapper -->
     <table
       width="100%"
       cellpadding="0"
@@ -24,7 +28,6 @@
     >
       <tr>
         <td align="center">
-          <!-- Card -->
           <table
             width="100%"
             cellpadding="0"
@@ -37,16 +40,11 @@
               box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
             "
           >
-            <!-- ── Header ─────────────────────────────────────────────── -->
             <tr>
-              <td style="background-color: #0f172a; padding: 28px 40px">
+              <td style="background-color: #2a1540; padding: 28px 40px">
                 <table width="100%" cellpadding="0" cellspacing="0" border="0">
                   <tr>
                     <td>
-                      <!--
-                      LOGO: the ShadowBx mark (assets/brand/shadowbx-mark.png, 224x256), hosted in
-                      staging's public email-assets bucket.
-                    -->
                       <img
                         src="https://zijgqgpwmqrgnzcictcb.supabase.co/storage/v1/object/public/email-assets/shadowbx-mark.png"
                         alt="ShadowBx"
@@ -73,7 +71,6 @@
               </td>
             </tr>
 
-            <!-- ── Body ──────────────────────────────────────────────── -->
             <tr>
               <td style="background-color: #ffffff; padding: 40px 40px 32px">
                 <p
@@ -114,7 +111,6 @@
                   share it with anyone.
                 </p>
 
-                <!-- Divider -->
                 <table
                   width="100%"
                   cellpadding="0"
@@ -129,7 +125,6 @@
                   </tr>
                 </table>
 
-                <!-- CTA button -->
                 <p style="margin: 0 0 12px; font-size: 14px; color: #64748b; text-align: center">
                   Or confirm via link:
                 </p>
@@ -155,7 +150,6 @@
                   </tr>
                 </table>
 
-                <!-- Safety note -->
                 <p
                   style="
                     margin: 0;
@@ -170,18 +164,15 @@
               </td>
             </tr>
 
-            <!-- ── Footer ─────────────────────────────────────────────── -->
             <tr>
               <td
                 style="background-color: #f8fafc; padding: 24px 40px; border-top: 1px solid #e2e8f0"
               >
                 <table width="100%" cellpadding="0" cellspacing="0" border="0">
-                  <!-- Legal links -->
                   <tr>
                     <td align="center" style="padding-bottom: 12px">
-                      <!-- LINK: support email  e.g. mailto:support@shadowbx.app -->
                       <a
-                        href="#"
+                        href="mailto:team@cardmania.info"
                         style="
                           font-size: 12px;
                           color: #64748b;
@@ -191,9 +182,8 @@
                         >Support</a
                       >
                       &middot;
-                      <!-- LINK: privacy policy URL  e.g. https://shadowbx.io/policy -->
                       <a
-                        href="#"
+                        href="https://cardmania.info/policy"
                         style="
                           font-size: 12px;
                           color: #64748b;
@@ -203,9 +193,8 @@
                         >Privacy Policy</a
                       >
                       &middot;
-                      <!-- LINK: terms of service URL  e.g. https://shadowbx.io/terms -->
                       <a
-                        href="#"
+                        href="https://cardmania.info/terms"
                         style="
                           font-size: 12px;
                           color: #64748b;
@@ -217,48 +206,6 @@
                     </td>
                   </tr>
 
-                  <!-- Social links -->
-                  <tr>
-                    <td align="center" style="padding-bottom: 16px">
-                      <!-- LINK: Twitter/X profile URL  e.g. https://x.com/shadowbx -->
-                      <a
-                        href="#"
-                        style="
-                          font-size: 12px;
-                          color: #94a3b8;
-                          text-decoration: none;
-                          margin: 0 8px;
-                        "
-                        >Twitter / X</a
-                      >
-                      &middot;
-                      <!-- LINK: Instagram profile URL  e.g. https://instagram.com/shadowbx -->
-                      <a
-                        href="#"
-                        style="
-                          font-size: 12px;
-                          color: #94a3b8;
-                          text-decoration: none;
-                          margin: 0 8px;
-                        "
-                        >Instagram</a
-                      >
-                      &middot;
-                      <!-- LINK: Discord invite URL  e.g. https://discord.gg/shadowbx -->
-                      <a
-                        href="#"
-                        style="
-                          font-size: 12px;
-                          color: #94a3b8;
-                          text-decoration: none;
-                          margin: 0 8px;
-                        "
-                        >Discord</a
-                      >
-                    </td>
-                  </tr>
-
-                  <!-- Copyright -->
                   <tr>
                     <td align="center">
                       <p style="margin: 0; font-size: 11px; color: #cbd5e1">
@@ -270,10 +217,8 @@
               </td>
             </tr>
           </table>
-          <!-- /Card -->
         </td>
       </tr>
     </table>
-    <!-- /Outer wrapper -->
   </body>
 </html>
