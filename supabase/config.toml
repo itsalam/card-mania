@@ -447,6 +447,13 @@ enabled = true
 verify_jwt = true
 entrypoint = "./functions/promo-asset-upload/index.ts"
 
+[functions.admin-sentry]
+enabled = true
+# Admin console Sentry reports (ITS-213). The caller's own session is required; the function
+# checks admin.has_role('ops') with it.
+verify_jwt = true
+entrypoint = "./functions/admin-sentry/index.ts"
+
 [functions.spoof_price]
 enabled = true
 verify_jwt = true
