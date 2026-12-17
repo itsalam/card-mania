@@ -16,3 +16,25 @@ export function parseSampleRate(value: unknown, fallback = 1.0): number {
 export function sentryUser(session: { user: { id: string } } | null): { id: string } | null {
   return session ? { id: session.user.id } : null
 }
+
+export type SentryEnvironment = 'development' | 'staging' | 'production'
+
+/**
+ * ITS-237: which environment a build reports as. A dev bundle (Metro, `__DEV__`) is always
+ * `development`. A release build goes by the EAS profile it was built with: only `production`
+ * reports as production; `preview` (the TestFlight builds) and `beta` use the staging backend,
+ * so they're `staging`. A release build with no profile (a local `expo run --configuration
+ * Release`) is also `staging`, since every backend is staging until there's a production one.
+ */
+export function sentryEnvironment({
+  isDev,
+  buildProfile,
+}: {
+  isDev: boolean
+  buildProfile?: string | null
+}): SentryEnvironment {
+  if (isDev) return 'development'
+  if (buildProfile === 'development') return 'development'
+  if (buildProfile === 'production') return 'production'
+  return 'staging'
+}

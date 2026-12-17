@@ -1,4 +1,4 @@
-import { parseSampleRate, sentryUser } from '@/lib/sentry/config'
+import { parseSampleRate, sentryEnvironment, sentryUser } from '@/lib/sentry/config'
 
 describe('parseSampleRate', () => {
   it('falls back when the setting is missing or malformed', () => {
@@ -29,5 +29,24 @@ describe('sentryUser', () => {
       })
     ).toEqual({ id: 'u1' })
     expect(sentryUser(null)).toBeNull()
+  })
+})
+
+describe('sentryEnvironment', () => {
+  it('reports a dev bundle as development, whatever the profile', () => {
+    expect(sentryEnvironment({ isDev: true })).toBe('development')
+    expect(sentryEnvironment({ isDev: true, buildProfile: 'production' })).toBe('development')
+  })
+
+  it('maps release builds by EAS profile', () => {
+    expect(sentryEnvironment({ isDev: false, buildProfile: 'production' })).toBe('production')
+    expect(sentryEnvironment({ isDev: false, buildProfile: 'preview' })).toBe('staging')
+    expect(sentryEnvironment({ isDev: false, buildProfile: 'beta' })).toBe('staging')
+    expect(sentryEnvironment({ isDev: false, buildProfile: 'development' })).toBe('development')
+  })
+
+  it('treats a release build with no profile as staging', () => {
+    expect(sentryEnvironment({ isDev: false })).toBe('staging')
+    expect(sentryEnvironment({ isDev: false, buildProfile: null })).toBe('staging')
   })
 })
