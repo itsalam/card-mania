@@ -196,7 +196,11 @@ otp_expiry = 86400
 # sender_name = "Admin"
 
 # Sign-up code email (ITS-218). Staging's copy is set in the Dashboard (Auth → Email Templates)
-# or the Management API; keep the two in sync.
+# or the Management API; keep the two in sync. The template has no comments on purpose: HTML
+# comments go out in every email. Logo: email-assets/shadowbx-mark.png (224x256, shown at
+# 56x64); use PNG, since Gmail and Outlook don't show SVG. Colours: BRAND_PURPLE in
+# lib/constants.ts (5 = #2a1540 header, 30 = #662d91 button). Footer links move to the
+# ShadowBx domain with ITS-217.
 [auth.email.template.confirmation]
 subject = "Your ShadowBx verification code"
 content_path = "./supabase/templates/confirmation.html"
