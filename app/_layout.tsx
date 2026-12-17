@@ -11,7 +11,7 @@ import { PortalHost } from '@rn-primitives/portal'
 import * as Sentry from '@sentry/react-native'
 import { supabaseIntegration } from '@sentry/core'
 import { getSupabase } from '@/lib/store/client'
-import { parseSampleRate } from '@/lib/sentry/config'
+import { parseSampleRate, sentryEnvironment } from '@/lib/sentry/config'
 import { isRunningInExpoGo } from 'expo'
 import Constants from 'expo-constants'
 import { useNavigationContainerRef } from 'expo-router'
@@ -30,6 +30,12 @@ const navigationIntegration = Sentry.reactNavigationIntegration({
 Sentry.init({
   dsn: Constants.expoConfig?.extra?.sentryDSN,
   tracesSampleRate: parseSampleRate(Constants.expoConfig?.extra?.sentrySampleRate),
+  // ITS-237: dev bundles report as development (still sent, so they can be filtered out),
+  // TestFlight/preview builds as staging, and only the production profile as production.
+  environment: sentryEnvironment({
+    isDev: __DEV__,
+    buildProfile: Constants.expoConfig?.extra?.sentryBuildProfile,
+  }),
   integrations: [
     navigationIntegration,
     // ITS-210: Supabase queries and auth calls become spans, failed ones become errors, and
@@ -39,7 +45,8 @@ Sentry.init({
   ],
   enableNativeFramesTracking: !isRunningInExpoGo(),
 
-  enabled: true, // <—— force enabled in dev
+  // Sent from dev too, labelled `development` above.
+  enabled: true,
   // debug: true,
 })
 

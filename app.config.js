@@ -105,6 +105,11 @@ const config = {
       },
       sentryDSN:
         'https://6ece37dd94482fb17a990e2a444d190a@o4511347914637312.ingest.us.sentry.io/4511347916668928',
+      // ITS-237: the app labels Sentry events from the EAS profile (lib/sentry/config.ts) and
+      // reads the traces sample rate from here; both were missing, so every release build
+      // reported as "production" at a 100% sample rate.
+      sentryBuildProfile: process.env.EAS_BUILD_PROFILE ?? null,
+      sentrySampleRate: process.env.EXPO_PUBLIC_SENTRY_SAMPLE_RATE ?? null,
       // .env.local (EXPO_PUBLIC_SUPABASE_URL/KEY) wins when present — e.g. pointing local
       // dev at `supabase start`'s local instance — falling back to the hosted staging project
       // (supabase/environments.json; there is no production project yet) for builds
