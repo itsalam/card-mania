@@ -65,7 +65,7 @@ Deno.test('tags the function, region and execution id, and flushes', async () =>
     {
       error: err,
       tags: {
-        function: 'stripe-webhook',
+        edge_function: 'stripe-webhook',
         region: 'us-east-1',
         execution_id: 'exec-1',
         event_type: 'checkout.session.completed',
@@ -92,11 +92,11 @@ Deno.test('concurrent reports keep their own context', async () => {
   ])
   assertEquals(f.inits(), 1)
   const [a, b] = f.captured
-  assertEquals(a.tags.function, 'stripe-webhook')
+  assertEquals(a.tags.edge_function, 'stripe-webhook')
   assertEquals(a.tags.event_type, 'A')
   assertFalse('action' in a.tags)
   assertEquals(a.extra, { id: 1 })
-  assertEquals(b.tags.function, 'stripe-connect')
+  assertEquals(b.tags.edge_function, 'stripe-connect')
   assertEquals(b.tags.action, 'B')
   assertFalse('event_type' in b.tags)
   assertEquals(b.extra, { id: 2 })
@@ -111,7 +111,7 @@ Deno.test('withSentry: a throw is reported and answered with a 500', async () =>
   const res = await handler(new Request('http://x/functions/v1/price-fetch', { method: 'POST' }))
   assertEquals(res.status, 500)
   assertEquals(await res.json(), { error: 'Internal error' })
-  assertEquals(f.captured[0].tags.function, 'price-fetch')
+  assertEquals(f.captured[0].tags.edge_function, 'price-fetch')
   assertEquals(f.captured[0].extra, { method: 'POST', path: '/functions/v1/price-fetch' })
 })
 
