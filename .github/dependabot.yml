@@ -38,6 +38,12 @@ updates:
       # jest-expo's major is the SDK number; a newer one needs that SDK's React Native.
       - dependency-name: 'jest-expo'
         update-types: ['version-update:semver-major']
+      # ESLint 10 crashes eslint-plugin-react (via eslint-config-expo); wait for the plugins.
+      - dependency-name: 'eslint'
+        update-types: ['version-update:semver-major']
+      # Native module: a major needs a native rebuild and a device check, not a lockfile bump.
+      - dependency-name: 'react-native-performance'
+        update-types: ['version-update:semver-major']
       - dependency-name: 'react-native-gesture-handler'
       - dependency-name: 'react-native-get-random-values'
       - dependency-name: 'react-native-keyboard-controller'
