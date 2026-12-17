@@ -9,6 +9,11 @@ updates:
     groups:
       expo: { patterns: ['expo*', '@expo*'] }
       supabase: { patterns: ['@supabase*'] }
+      # Everything else that isn't a major: one PR a week instead of one per package.
+      # Majors still come one per PR, so each gets its own look.
+      minor-and-patch:
+        patterns: ['*']
+        update-types: ['minor', 'patch']
     ignore:
       # Expo SDK upgrades (e.g. 55 → 58) are planned work: run `npx expo upgrade` and
       # `npx expo install --fix` together, not as a grouped Dependabot bump.
@@ -43,6 +48,13 @@ updates:
         update-types: ['version-update:semver-major']
       # Native module: a major needs a native rebuild and a device check, not a lockfile bump.
       - dependency-name: 'react-native-performance'
+        update-types: ['version-update:semver-major']
+      # TypeScript 7 is the native (Go) rewrite; Expo 55 is built for 5.9. Move with the SDK.
+      - dependency-name: 'typescript'
+        update-types: ['version-update:semver-major']
+      # Must match the @sentry/core bundled in @sentry/react-native (held above), or the two
+      # Sentry hubs diverge. Upgrade alongside @sentry/react-native.
+      - dependency-name: '@sentry/core'
         update-types: ['version-update:semver-major']
       - dependency-name: 'react-native-gesture-handler'
       - dependency-name: 'react-native-get-random-values'
