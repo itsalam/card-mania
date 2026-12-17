@@ -133,7 +133,7 @@
     "react-native-safe-area-context": "~5.6.0",
     "react-native-screens": "~4.23.0",
     "react-native-svg": "15.15.3",
-    "react-native-ui-lib": "^9.1.0",
+    "react-native-ui-lib": "^10.0.0",
     "react-native-url-polyfill": "^4.0.0",
     "react-native-web": "^0.21.0",
     "react-native-webview": "13.16.0",
