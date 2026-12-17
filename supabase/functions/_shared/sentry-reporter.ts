@@ -22,10 +22,11 @@ export type ErrorContext = {
 
 type Env = (name: string) => string | undefined
 
-/** Tags every event carries: the function, the region and the runtime's execution id. */
+/** Tags every event carries: the function (`edge_function`), the region and the runtime's execution id. */
 export function baseTags(fn: string, env: Env): Record<string, string> {
   return {
-    function: fn,
+    // Not `function`: Sentry reserves that key (it searches stack frames) and drops the tag.
+    edge_function: fn,
     region: env('SB_REGION') ?? 'unknown',
     execution_id: env('SB_EXECUTION_ID') ?? 'unknown',
   }
