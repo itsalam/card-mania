@@ -168,7 +168,7 @@
     "jest-expo": "~55.0.22",
     "jscodeshift": "^17.4.1",
     "lint-staged": "^17.7.0",
-    "lucide-static": "^0.546.0",
+    "lucide-static": "^1.91.0",
     "prettier": "^3.10.2",
     "react-native-svg-transformer": "^1.5.1",
     "sharp": "^0.35.6",
