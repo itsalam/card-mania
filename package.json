@@ -118,7 +118,7 @@
     "metro-react-native-babel-transformer": "^0.77.0",
     "moti": "^0.30.0",
     "nativewind": "^4.2.4",
-    "prettier-plugin-tailwindcss": "^0.5.14",
+    "prettier-plugin-tailwindcss": "^0.8.1",
     "react": "19.2.0",
     "react-dom": "19.2.0",
     "react-native": "^0.83.6",
