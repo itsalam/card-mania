@@ -45,6 +45,12 @@ export function createReporter(opts: { client: SentryClient; env: Env }) {
       // mix requests on a shared runtime.
       defaultIntegrations: false,
       tracesSampleRate: 0,
+      // ITS-211: client reports start an interval and call Deno.unrefTimer on it, which the
+      // Supabase edge runtime rejects ("expected f64"), so init threw and nothing was ever sent.
+      // They only count dropped events, which we don't need.
+      sendClientReports: false,
+      // We send errors only, so skip the OpenTelemetry tracer the SDK installs by default.
+      enableOpenTelemetrySetup: false,
     })
     initialised = true
   }

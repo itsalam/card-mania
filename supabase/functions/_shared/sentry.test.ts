@@ -9,9 +9,11 @@ function fakeClient() {
   const captured: Captured[] = []
   let inits = 0
   let flushes = 0
+  let initOptions: Record<string, unknown> | undefined
   const client: SentryClient = {
-    init: () => {
+    init: (options) => {
       inits++
+      initOptions = options
     },
     captureException: (error, ctx) => {
       captured.push({ error, ...ctx })
@@ -20,7 +22,13 @@ function fakeClient() {
     // Resolve later, so concurrent reports overlap.
     flush: () => new Promise((r) => setTimeout(() => (flushes++, r(true)), 5)),
   }
-  return { client, captured, inits: () => inits, flushes: () => flushes }
+  return {
+    client,
+    captured,
+    inits: () => inits,
+    flushes: () => flushes,
+    initOptions: () => initOptions,
+  }
 }
 
 const env =
@@ -127,3 +135,18 @@ Deno.test('a failing Sentry client never breaks the caller', async () => {
   const r = createReporter({ client: f.client, env: ENV })
   await r.reportError(new Error('x'), { fn: 'x' }) // resolves, doesn't throw
 })
+
+Deno.test(
+  "init turns off client reports and tracing, which the edge runtime can't run",
+  async () => {
+    const f = fakeClient()
+    const r = createReporter({ client: f.client, env: ENV })
+    await r.reportError(new Error('x'), { fn: 'price-fetch' })
+    const o = f.initOptions()!
+    assertEquals(o.sendClientReports, false)
+    assertEquals(o.enableOpenTelemetrySetup, false)
+    assertEquals(o.defaultIntegrations, false)
+    assertEquals(o.tracesSampleRate, 0)
+    assertEquals(o.environment, 'staging')
+  }
+)
