@@ -6,6 +6,7 @@ const EFFECTIVE_DATE = 'May 1, 2025'
 const CONTACT_EMAIL = 'support@cardmania.info'
 
 export default function PrivacyPolicyPage() {
+  const styles = makeStyles()
   return (
     <ScrollView style={styles.scroll} contentContainerStyle={styles.container}>
       <View style={styles.content}>
@@ -158,6 +159,7 @@ export default function PrivacyPolicyPage() {
 }
 
 function Bullet({ label, body }: { label: string; body: string }) {
+  const styles = makeStyles()
   return (
     <View style={styles.bulletRow}>
       <Text style={styles.bulletDot}>•</Text>
@@ -171,6 +173,7 @@ function Bullet({ label, body }: { label: string; body: string }) {
 }
 
 function BulletPlain({ children }: { children: string }) {
+  const styles = makeStyles()
   return (
     <View style={styles.bulletRow}>
       <Text style={styles.bulletDot}>•</Text>
@@ -179,60 +182,62 @@ function BulletPlain({ children }: { children: string }) {
   )
 }
 
-const styles = StyleSheet.create({
-  scroll: {
-    flex: 1,
-    backgroundColor: '#0C0C0C',
-  },
-  container: {
-    alignItems: 'center',
-    paddingVertical: 64,
-    paddingHorizontal: 24,
-  },
-  content: {
-    width: '100%',
-    maxWidth: 720,
-    gap: 12,
-  },
-  h1: {
-    fontSize: 28,
-    fontWeight: '700',
-    color: Colors.$textDefault ?? '#fff',
-    marginBottom: 4,
-  },
-  h2: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: Colors.$textDefault ?? '#fff',
-    marginTop: 20,
-    marginBottom: 2,
-  },
-  meta: {
-    fontSize: 13,
-    color: Colors.$textNeutral ?? 'rgba(255,255,255,0.5)',
-    marginBottom: 12,
-  },
-  body: {
-    fontSize: 15,
-    lineHeight: 24,
-    color: Colors.$textNeutralHeavy ?? 'rgba(255,255,255,0.75)',
-  },
-  bold: {
-    fontWeight: '600',
-    color: Colors.$textDefault ?? '#fff',
-  },
-  bullets: {
-    gap: 6,
-    paddingLeft: 4,
-  },
-  bulletRow: {
-    flexDirection: 'row',
-    gap: 8,
-    alignItems: 'flex-start',
-  },
-  bulletDot: {
-    fontSize: 15,
-    lineHeight: 24,
-    color: Colors.$textNeutral ?? 'rgba(255,255,255,0.5)',
-  },
-})
+// Built on render, not at import: the theme's colours aren't set until then.
+const makeStyles = () =>
+  StyleSheet.create({
+    scroll: {
+      flex: 1,
+      backgroundColor: Colors.$backgroundDefault,
+    },
+    container: {
+      alignItems: 'center',
+      paddingVertical: 64,
+      paddingHorizontal: 24,
+    },
+    content: {
+      width: '100%',
+      maxWidth: 720,
+      gap: 12,
+    },
+    h1: {
+      fontSize: 28,
+      fontWeight: '700',
+      color: Colors.$textDefault,
+      marginBottom: 4,
+    },
+    h2: {
+      fontSize: 18,
+      fontWeight: '600',
+      color: Colors.$textDefault,
+      marginTop: 20,
+      marginBottom: 2,
+    },
+    meta: {
+      fontSize: 13,
+      color: Colors.$textNeutral,
+      marginBottom: 12,
+    },
+    body: {
+      fontSize: 15,
+      lineHeight: 24,
+      color: Colors.$textNeutralHeavy,
+    },
+    bold: {
+      fontWeight: '600',
+      color: Colors.$textDefault,
+    },
+    bullets: {
+      gap: 6,
+      paddingLeft: 4,
+    },
+    bulletRow: {
+      flexDirection: 'row',
+      gap: 8,
+      alignItems: 'flex-start',
+    },
+    bulletDot: {
+      fontSize: 15,
+      lineHeight: 24,
+      color: Colors.$textNeutral,
+    },
+  })

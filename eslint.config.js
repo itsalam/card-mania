@@ -13,6 +13,8 @@ module.exports = defineConfig([
   },
   {
     ignores: [
+      // Other git worktrees (gitignored).
+      '.claude/**',
       'dist/*',
       'supabase/functions/**/*.ts',
       'etc/*',
