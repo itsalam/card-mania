@@ -156,7 +156,7 @@ export function NotificationSettingsPage() {
             body={
               canAskAgain
                 ? 'Turn them on to hear about offers and wishlist hits when the app is closed.'
-                : 'Notifications are blocked for Card Mania. Turn them on in your device settings.'
+                : 'Notifications are blocked for ShadowBx. Turn them on in your device settings.'
             }
             action={canAskAgain ? 'Turn on' : 'Open settings'}
             onAction={enableOsPush}

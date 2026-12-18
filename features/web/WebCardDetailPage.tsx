@@ -511,7 +511,7 @@ export default function WebCardDetailPage({ cardId }: { cardId: string }) {
                 }}
               >
                 <Text variant="h3" style={{ fontSize: 16, fontWeight: '600' }}>
-                  Get CardMania
+                  Get ShadowBx
                 </Text>
                 <Text variant="muted" style={{ fontSize: 12 }}>
                   Track prices, manage your collection, and make offers — all from the app.
@@ -523,14 +523,14 @@ export default function WebCardDetailPage({ cardId }: { cardId: string }) {
                       flexDirection: 'row',
                       alignItems: 'center',
                       gap: 6,
-                      backgroundColor: Colors.$backgroundPrimaryLight ?? '#3B82F6',
+                      backgroundColor: Colors.$backgroundPrimaryHeavy,
                       borderRadius: 8,
                       paddingHorizontal: 14,
                       paddingVertical: 8,
                     }}
                   >
-                    <Download size={14} color="#fff" />
-                    <Text style={{ color: '#fff', fontWeight: '600', fontSize: 13 }}>
+                    <Download size={14} color={Colors.$iconOnFill} />
+                    <Text style={{ color: Colors.$textOnFill, fontWeight: '600', fontSize: 13 }}>
                       App Store
                     </Text>
                   </Pressable>

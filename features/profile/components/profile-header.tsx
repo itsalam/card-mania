@@ -1,16 +1,15 @@
 import { useToast } from '@/components/Toast'
 import { Badge } from '@/components/ui/badge'
 import { StatCard } from '@/components/ui/stat-card'
-import { Button } from '@/components/ui/button'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { ExpandableText, Text } from '@/components/ui/text'
 import { useFollowCounts, useToggleSellerFollow } from '@/features/users/client/follow'
 import { UserContact } from '@/features/users/components/UserAvatars'
 import { useUserStore } from '@/lib/store/useUserStore'
-import { Check, Ellipsis, LucideIcon, MapPin, Share2, Star, TrendingUp } from 'lucide-react-native'
+import { Check, LucideIcon, MapPin, Pencil, Share2, Star, TrendingUp } from 'lucide-react-native'
 import React, { ReactNode, useMemo, useState } from 'react'
 import { FlatList, Platform, Share as RNShare, TouchableOpacity, View } from 'react-native'
 import { Colors } from 'react-native-ui-lib'
+import { useRouter } from 'expo-router'
 import { useUserProfilePage } from '../providers'
 import { WEB_ORIGIN } from '@/lib/web-origin'
 import { formatRating, reviewCountLabel, useUserReviewSummary } from '@/client/transactions/reviews'
@@ -30,26 +29,14 @@ type Tag = {
 export function ProfileHeader() {
   const user = useUserProfilePage((s) => s.user)
   const { user: authUser } = useUserStore()
-  const { showToast } = useToast()
 
   const isOwnProfile = !!authUser?.id && authUser.id === user?.user_id
-  const storefrontUrl = user?.username ? `${WEB_ORIGIN}/storefront/${user.username}` : null
 
   // Follow sits beside the name on other people's profiles (ITS-155, ITS-230).
   const { data: counts } = useFollowCounts(user?.user_id)
   const toggleFollow = useToggleSellerFollow()
   const isFollowing = counts?.isFollowing ?? false
   const canFollow = !!authUser?.id && !!user?.user_id && !isOwnProfile
-
-  const handleShareStorefront = async () => {
-    if (!storefrontUrl) return
-    if (Platform.OS === 'web') {
-      await navigator.clipboard.writeText(storefrontUrl)
-      showToast({ message: 'Link copied to clipboard!' })
-    } else {
-      await RNShare.share({ url: storefrontUrl, message: storefrontUrl })
-    }
-  }
 
   return (
     <View
@@ -86,40 +73,6 @@ export function ProfileHeader() {
                 username={user?.username}
                 onPress={() => toggleFollow.mutate(user!.user_id!)}
               />
-            ) : null}
-            {/* Its only item is your own storefront, so other profiles get no empty menu. */}
-            {isOwnProfile && storefrontUrl ? (
-              <Popover>
-                {/* The Button is the trigger itself: wrapped in another touchable, its own
-                  TouchableOpacity took the tap and the menu never opened. */}
-                <PopoverTrigger asChild>
-                  <Button size={'icon'} accessibilityLabel="Profile options">
-                    <Ellipsis size={22} color={Colors.$iconDefault} />
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-64 p-2">
-                  {/* Moved here from the page body (ITS-230). */}
-                  <TouchableOpacity
-                    onPress={handleShareStorefront}
-                    accessibilityRole="button"
-                    accessibilityLabel="Share your storefront"
-                    style={{ padding: 8, flexDirection: 'row', alignItems: 'center', gap: 10 }}
-                  >
-                    <Share2 size={18} color={Colors.$iconDefault} />
-                    <View style={{ flex: 1, gap: 2 }}>
-                      <Text>Share your storefront</Text>
-                      <Text
-                        variant="small"
-                        numberOfLines={1}
-                        ellipsizeMode="middle"
-                        style={{ color: Colors.$textNeutral }}
-                      >
-                        {storefrontUrl.replace(/^https?:\/\//, '')}
-                      </Text>
-                    </View>
-                  </TouchableOpacity>
-                </PopoverContent>
-              </Popover>
             ) : null}
           </View>
         </View>
@@ -187,6 +140,8 @@ function FollowButton({
 
 export function SubHeader() {
   const user = useUserProfilePage((s) => s.user)
+  const { user: authUser } = useUserStore()
+  const isOwnProfile = !!authUser?.id && authUser.id === user?.user_id
 
   const tags = useMemo(() => {
     const tags: Tag[] = [
@@ -246,6 +201,7 @@ export function SubHeader() {
           />
         ))}
       </View>
+      {isOwnProfile ? <OwnProfileActions username={user?.username} /> : null}
       <FlatList
         contentContainerStyle={{
           justifyContent: 'center',
@@ -307,5 +263,85 @@ export function SubHeader() {
         />
       ) : null}
     </View>
+  )
+}
+
+/**
+ * Edit profile (filled) and Share (outlined) under your own stats, as in the adjusted Master File
+ * mockup (ITS-169/170). Share sends your storefront link; it was the only item in the old … menu.
+ */
+function OwnProfileActions({ username }: { username?: string | null }) {
+  const router = useRouter()
+  const { showToast } = useToast()
+  const storefrontUrl = username ? `${WEB_ORIGIN}/storefront/${username}` : null
+
+  const share = async () => {
+    if (!storefrontUrl) return
+    if (Platform.OS === 'web') {
+      await navigator.clipboard.writeText(storefrontUrl)
+      showToast({ message: 'Link copied to clipboard!' })
+    } else {
+      await RNShare.share({ url: storefrontUrl, message: storefrontUrl })
+    }
+  }
+
+  return (
+    <View style={{ flexDirection: 'row', gap: 8, marginTop: 12, width: '100%' }}>
+      <ProfileActionButton
+        filled
+        icon={Pencil}
+        label="Edit profile"
+        onPress={() => router.push('/(tabs)/profile/edit')}
+      />
+      {storefrontUrl ? <ProfileActionButton icon={Share2} label="Share" onPress={share} /> : null}
+    </View>
+  )
+}
+
+function ProfileActionButton({
+  icon: Icon,
+  label,
+  filled,
+  onPress,
+}: {
+  icon: LucideIcon
+  label: string
+  filled?: boolean
+  onPress: () => void
+}) {
+  return (
+    <TouchableOpacity
+      onPress={onPress}
+      activeOpacity={0.7}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={{
+        flex: 1,
+        height: FOLLOW_BUTTON_HEIGHT,
+        borderRadius: 999,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 7,
+        borderWidth: filled ? 0 : 1,
+        borderColor: Colors.rgba(Colors.$outlineNeutral, 0.4),
+        backgroundColor: filled
+          ? Colors.$backgroundPrimaryHeavy
+          : Colors.rgba(Colors.$backgroundDefault, 0.92),
+      }}
+    >
+      <Icon size={16} color={filled ? Colors.$iconOnFill : Colors.$iconDefault} />
+      <Text
+        style={{
+          fontFamily: 'Montserrat_600SemiBold',
+          fontSize: 14,
+          lineHeight: 18,
+          includeFontPadding: false,
+          color: filled ? Colors.$textOnFill : Colors.$textDefault,
+        }}
+      >
+        {label}
+      </Text>
+    </TouchableOpacity>
   )
 }

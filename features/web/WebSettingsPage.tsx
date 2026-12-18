@@ -262,7 +262,7 @@ export default function WebSettingsPage() {
               backgroundColor: Colors.$backgroundPrimaryHeavy,
             }}
           >
-            <Text style={{ color: '#fff', fontWeight: '600' }}>Sign in</Text>
+            <Text style={{ color: Colors.$textOnFill, fontWeight: '600' }}>Sign in</Text>
           </Pressable>
         </View>
       </GradientBackground>

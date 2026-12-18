@@ -101,6 +101,8 @@ export function useConfirmShippingAddress() {
 export function myTransactionsQueryOptions(role: 'buyer' | 'seller') {
   return queryOptions({
     queryKey: ['transactions', role] as const,
+    // Served from cache when switching tabs/pages; mutations and realtime invalidate it.
+    staleTime: 60_000,
     queryFn: async (): Promise<TransactionWithOffer[]> => {
       const user = await requireUser()
       const supabase = getSupabase()

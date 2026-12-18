@@ -47,6 +47,8 @@ export default function Providers({ children }: { children: React.ReactNode }) {
 
   const { setAuth, setStatus } = useUserStore.getState()
   const subOnce = useRef(false)
+  // undefined until the first auth event; then the signed-in user's id, or null.
+  const lastUserId = useRef<string | null | undefined>(undefined)
 
   useIsomorphicLayoutEffect(() => {
     const updateStatus = async (session: Session | null) => {
@@ -96,6 +98,12 @@ export default function Providers({ children }: { children: React.ReactNode }) {
     // lock → deadlock. Deferring with setTimeout(0) lets the lock release first.
     const { data: sub } = getSupabase().auth.onAuthStateChange((_event, session) => {
       setTimeout(() => {
+        // Cached queries (offers, orders, collections…) belong to whoever was signed in, and
+        // several keys don't carry the user id: drop them when the user changes so the next
+        // account never sees the previous one's data, even within a query's staleTime.
+        const nextUserId = session?.user?.id ?? null
+        if (lastUserId.current !== undefined && lastUserId.current !== nextUserId) qc.clear()
+        lastUserId.current = nextUserId
         updateStatus(session).catch(console.error)
       }, 0)
     })

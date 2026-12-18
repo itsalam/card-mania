@@ -20,6 +20,9 @@ export type OnboardingStepId =
  *  comment in steps.ts). */
 export type TourId = 'main' | 'collection' | 'add-card' | 'offers'
 
+/** Spotlight breathing room: px on every side, or per side (`x: 'full'` spans the screen). */
+export type SpotlightPadding = number | { x?: number | 'full'; top?: number; bottom?: number }
+
 export type OnboardingStep = {
   id: OnboardingStepId
   title: string
@@ -28,7 +31,7 @@ export type OnboardingStep = {
   /** Extra breathing room (px) added around this step's measured target when drawing the
    *  spotlight cutout/ring — purely a tour-overlay visual, doesn't touch the target's own
    *  layout/padding. Defaults to 0 (the existing fixed 3px ring inset still applies on top). */
-  spotlightPadding?: number
+  spotlightPadding?: SpotlightPadding
   /** True when this step only advances via a real action (see advanceIfCurrentStep) rather than
    *  the panel's own Next button — typically because the next step's target lives on a screen
    *  only reached by performing that action. The panel hides Next/Done for these steps so

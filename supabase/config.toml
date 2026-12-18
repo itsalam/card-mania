@@ -195,10 +195,33 @@ otp_expiry = 86400
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
 
-# Uncomment to customize email template
-# [auth.email.template.invite]
-# subject = "You have been invited"
-# content_path = "./supabase/templates/invite.html"
+# Auth emails (ITS-218). Generated: edit scripts/email-templates/emails.mjs, then run
+# `node scripts/email-templates/build.mjs`. Hosted projects get them from
+# `node scripts/email-templates/push.mjs` (Management API), not from this file. The seven
+# security-notification templates are generated too, but only used on hosted projects.
+[auth.email.template.confirmation]
+subject = "Your ShadowBx verification code"
+content_path = "./supabase/templates/confirmation.html"
+
+[auth.email.template.recovery]
+subject = "Reset your ShadowBx password"
+content_path = "./supabase/templates/recovery.html"
+
+[auth.email.template.magic_link]
+subject = "Your ShadowBx sign-in code"
+content_path = "./supabase/templates/magic_link.html"
+
+[auth.email.template.invite]
+subject = "You're invited to ShadowBx"
+content_path = "./supabase/templates/invite.html"
+
+[auth.email.template.email_change]
+subject = "Confirm your new ShadowBx email"
+content_path = "./supabase/templates/email_change.html"
+
+[auth.email.template.reauthentication]
+subject = "Your ShadowBx verification code"
+content_path = "./supabase/templates/reauthentication.html"
 
 [auth.sms]
 # Allow/disallow new user signups via SMS to your project.
@@ -440,6 +463,13 @@ enabled = true
 # The caller's own session is required; storage policies decide who may write (ITS-193).
 verify_jwt = true
 entrypoint = "./functions/promo-asset-upload/index.ts"
+
+[functions.admin-sentry]
+enabled = true
+# Admin console Sentry reports (ITS-213). The caller's own session is required; the function
+# checks admin.has_role('ops') with it.
+verify_jwt = true
+entrypoint = "./functions/admin-sentry/index.ts"
 
 [functions.spoof_price]
 enabled = true

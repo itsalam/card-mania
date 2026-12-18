@@ -25,6 +25,22 @@ github.com/itsalam/card-mania
 - **Vault vs. function secrets** — two separate stores. Edge function env vars are `supabase secrets set/list` (read via `Deno.env.get`). pg_cron jobs read `project_url` and `edge_token` from the **Postgres Vault** (`vault.decrypted_secrets`), managed only via SQL (`vault.create_secret` / `vault.update_secret`) or Dashboard → Integrations → Vault — `supabase secrets set edge_token=…` does _not_ update it. `edge_token` must be one of the project's service keys; staging uses the new API keys, so that's the `sb_secret_…` key, not the legacy `service_role` JWT. Internal cron-only functions check it with `isServiceRequest` (`_shared/service-auth.ts`). `cron.job_run_details` reports `succeeded` even when the call 401s — check `net._http_response` / the function's own ledger instead.
 - **CardHedger budget** — every CardHedger request goes through `_shared/cardhedge.ts` (global daily budget in `public.cardhedger_budget`, per-call ledger `public.cardhedger_calls`); never fetch the API directly. Limits, statuses (`budget_exhausted`) and queries: `docs/api-docs/card-hedge/RATE_LIMITS.md`.
 
+## Web deploys
+
+The website is **not** deployed from git: merging or pushing deploys no web code. Connecting Vercel to GitHub is ITS-233.
+
+- **Vercel team** `vincent-lam-s-projects`, which needs that team's login; the `itsalam` Vercel account can't see it. Two projects:
+  - `card-mania` serves **cardmania.info** and is deployed from `main`.
+  - `card-mania-staging` serves **card-mania-staging.vercel.app** and is deployed from `staging`.
+  - Both use the **staging** Supabase project for now.
+- **To deploy:** make a clean worktree of the branch, run `vercel link --yes --project <project>`, then `vercel deploy --prod --yes`. Vercel runs the build (`npx expo export --platform web`, see `vercel.json`), with the env vars set in the Vercel project, not your local `.env*`. The build takes about 5 minutes. Check that it went live with `curl -sI <site> | grep last-modified`.
+- **Rolling back:** `scripts/rollback.sh web live|staging` or `scripts/rollback.sh backend staging` (add `--dry-run` first), then revert the bad PR. Runbook: `docs/rollback.md`.
+- **`main` is protected:** changes need a PR with the `quality` check passing, admins included; no force-pushes. Promote with a `staging` → `main` PR and a **merge commit**, never a squash, or later promotions conflict.
+- **`main` means "what's on cardmania.info".** Promote `staging` to `main` right before deploying the live site, and deploy that site only from `main`.
+- **Env vars:** `EXPO_PUBLIC_*` values are compiled into the bundle and public. The CLI refuses key-looking ones (Supabase publishable key, Sentry DSN, Stripe `pk_`) unless you pass `--type config`. cardmania.info has no `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY` yet, so checkout there shows "Payments aren't set up in this build". `vercel env rm` needs the user's approval, even with `--yes`.
+- **`.vercelignore`:** keep `supabase/functions/` in the upload, because the app imports `supabase/functions/_shared/grade-key.ts`. Leave out other backend paths by name; `!` negation rules aren't honoured by the upload.
+- **Domains (ITS-217):** moving from cardmania.info to **shadowbx.app** (the product) and **shadowbx.io** (landing, `/terms`, `/policy`), with `staging.shadowbx.app` for staging. One build serves all of them: `vercel.json` redirects by host. cardmania.info sends `/`, `/terms` and `/policy` to .io and every other path to the same path on .app, except `/api/ebay/deletion` until eBay's registered URL changes. .io sends anything that isn't its own page to .app. DNS for all three domains is at Porkbun, where a wildcard sends unknown subdomains to a parking page, so each host needs its own record. Don't deploy the redirects until both new domains serve HTTPS.
+
 ## Admin console
 
 Retool Cloud on top of the `admin` Postgres schema (ITS-114/116). All logic is in `admin.*` security-definer RPCs that check `admin.members` via `auth.uid()`; Retool calls them over PostgREST with each admin's own session token (`Content-Profile: admin`) and holds no DB credential or service key. The `admin` schema must be in the API's exposed schemas — `supabase/config.toml` locally, Dashboard → Data API on staging (not changed by `db push`). Setup, roles and the checklist for new admin RPCs: `docs/admin-console.md`.
@@ -72,6 +88,10 @@ Buttons and other interactive controls must respond to a tap immediately — nev
 
 ## Design system
 
+### Theme and brand colour
+
+Light is the default theme (users can pick Dark or System in Settings). The accent is ShadowBx purple, taken from the box mark: `BRAND_PURPLE` in `lib/constants.ts` feeds the `$…Primary…` tokens in `components/ui/theme/index.tsx`. Use the tokens, not the palette: `$backgroundPrimaryHeavy` for filled buttons (with `$textOnFill`), `$textPrimary`/`$iconPrimary` for links and active states, `$backgroundPrimaryLight` only as a tint behind dark text — never as a fill under white text or as a text colour. Design reference: the adjusted Master File mockup (ITS-170).
+
 ### Color usage
 
 All colors must come from `Colors` (`react-native-ui-lib`, imported as `import { Colors } from 'react-native-ui-lib'`) — e.g. `Colors.$textDefault`, `Colors.$textDanger`, `Colors.$backgroundElevated`, `Colors.rgba(Colors.$outlineNeutral, 0.4)`. `Colors.$xxx` tokens are resolved from the active theme (light/dark) at runtime; a literal hardcoded at compile time (`'white'`, `'#fff'`, `color="white"`) or a static Tailwind color utility (`text-white`, `bg-white`, `text-red-400`) is frozen to that literal value regardless of theme and will visibly mismatch the surrounding UI when the theme changes.
@@ -115,7 +135,7 @@ Use the `tab-slide` preset for any animated indicator that slides between fixed 
 
 ### Accent borders vs. visibility borders
 
-Cards/chips that carry a colored left accent border (e.g. grade chips in `Prices.tsx`, the KPI card in `PriceSummaryBar.tsx`) also need a subtle full border for contrast against the dark background. Add `borderWidth: 1, borderColor: Colors.rgba(Colors.$outlineNeutral, 0.4)` alongside the existing `borderLeftWidth`/`borderLeftColor` in the same style object — React Native applies per-edge border props independently, so the colored left accent stays visually distinct and isn't overridden by the general border.
+Cards/chips that carry a colored left accent border (e.g. grade chips in `Prices.tsx`, the KPI card in `PriceSummaryBar.tsx`) also need a subtle full border so they read as cards on both the white (default) and dark backgrounds. Add `borderWidth: 1, borderColor: Colors.rgba(Colors.$outlineNeutral, 0.4)` alongside the existing `borderLeftWidth`/`borderLeftColor` in the same style object — React Native applies per-edge border props independently, so the colored left accent stays visually distinct and isn't overridden by the general border.
 
 ## Web platform
 

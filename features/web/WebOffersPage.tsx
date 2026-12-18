@@ -132,7 +132,7 @@ export default function WebOffersPage() {
               backgroundColor: Colors.$backgroundPrimaryHeavy,
             }}
           >
-            <Text style={{ color: '#fff', fontWeight: '600' }}>Sign in</Text>
+            <Text style={{ color: Colors.$textOnFill, fontWeight: '600' }}>Sign in</Text>
           </Pressable>
         </View>
       </GradientBackground>
@@ -186,9 +186,11 @@ export default function WebOffersPage() {
               style={{
                 flexDirection: 'row',
                 borderWidth: 1,
-                borderColor: Colors.$outlineNeutral,
-                borderRadius: 8,
-                overflow: 'hidden',
+                borderColor: Colors.rgba(Colors.$outlineNeutral, 0.4),
+                borderRadius: 999,
+                backgroundColor: Colors.rgba(Colors.$backgroundDefault, 0.92),
+                padding: 3,
+                gap: 2,
               }}
             >
               {VIEW_FILTERS.map((f) => (
@@ -199,13 +201,16 @@ export default function WebOffersPage() {
                     paddingVertical: 8,
                     paddingHorizontal: 16,
                     backgroundColor:
-                      view === f.value ? Colors.$backgroundPrimaryHeavy : 'transparent',
+                      view === f.value
+                        ? Colors.rgba(Colors.$backgroundPrimaryHeavy, 0.35)
+                        : 'transparent',
+                    borderRadius: 999,
                   }}
                 >
                   <Text
                     style={{
                       fontWeight: view === f.value ? '600' : '400',
-                      color: view === f.value ? '#fff' : Colors.$textNeutral,
+                      color: view === f.value ? Colors.$textDefault : Colors.$textNeutral,
                     }}
                   >
                     {f.label}
@@ -253,9 +258,11 @@ export default function WebOffersPage() {
                 style={{
                   flexDirection: 'row',
                   borderWidth: 1,
-                  borderColor: Colors.$outlineNeutral,
-                  borderRadius: 8,
-                  overflow: 'hidden',
+                  borderColor: Colors.rgba(Colors.$outlineNeutral, 0.4),
+                  borderRadius: 999,
+                  backgroundColor: Colors.rgba(Colors.$backgroundDefault, 0.92),
+                  padding: 3,
+                  gap: 2,
                 }}
               >
                 {SORT_OPTIONS.map((opt) => (
@@ -266,14 +273,17 @@ export default function WebOffersPage() {
                       paddingVertical: 6,
                       paddingHorizontal: 8,
                       backgroundColor:
-                        sort === opt.value ? Colors.$backgroundPrimaryHeavy : 'transparent',
+                        sort === opt.value
+                          ? Colors.rgba(Colors.$backgroundPrimaryHeavy, 0.35)
+                          : 'transparent',
+                      borderRadius: 999,
                     }}
                   >
                     <Text
                       style={{
                         fontSize: 12,
                         fontWeight: sort === opt.value ? '600' : '400',
-                        color: sort === opt.value ? '#fff' : Colors.$textNeutralLight,
+                        color: sort === opt.value ? Colors.$textDefault : Colors.$textNeutralLight,
                       }}
                     >
                       {opt.label}

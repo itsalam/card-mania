@@ -40,7 +40,7 @@ function CTAButton({
     <Pressable
       onPress={onPress}
       style={({ pressed }) => ({
-        backgroundColor: secondary ? 'transparent' : (Colors.$backgroundPrimaryLight ?? '#3B82F6'),
+        backgroundColor: secondary ? 'transparent' : Colors.$backgroundPrimaryHeavy,
         borderWidth: secondary ? 1 : 0,
         borderColor: Colors.$outlineNeutralLight,
         paddingHorizontal: 28,
@@ -55,7 +55,7 @@ function CTAButton({
         variant="default"
         style={{
           fontWeight: '600',
-          color: secondary ? Colors.$textNeutral : '#fff',
+          color: secondary ? Colors.$textNeutral : Colors.$textOnFill,
         }}
       >
         {label}
@@ -193,7 +193,7 @@ export default function LandingPage() {
             {
               icon: '🏪',
               title: 'Public Storefront',
-              body: 'Share your store with a personal link: cardmania.app/you.',
+              body: 'Share your store with a personal link: shadowbx.app/you.',
             },
             {
               icon: '💬',
@@ -239,7 +239,7 @@ export default function LandingPage() {
           }}
         >
           <Text variant="muted" style={{ textAlign: 'center' }}>
-            © {new Date().getFullYear()} CardMania. All rights reserved.
+            © {new Date().getFullYear()} ShadowBx. All rights reserved.
           </Text>
         </View>
       </ScrollView>

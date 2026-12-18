@@ -20,6 +20,7 @@ import { FullWindowOverlay } from 'react-native-screens'
 import { ClipPath, Defs, Path, Rect, Svg } from 'react-native-svg'
 import { Colors } from 'react-native-ui-lib'
 import { getTourProgress, useOnboardingStore } from './OnboardingProvider'
+import { inflateMeasurement } from './spotlight'
 import { TOURS } from './steps'
 import { OnboardingStep, TargetMeasurement } from './types'
 
@@ -47,18 +48,6 @@ function buildCutoutPath(W: number, H: number, m: TargetMeasurement, radius = 8)
     `Z`,
   ].join(' ')
   return `${outer} ${inner}`
-}
-
-/** Expands a measured target by `padding` on every side for the spotlight highlight only —
- *  the target's own layout/component is never touched. */
-function inflateMeasurement(m: TargetMeasurement, padding = 0): TargetMeasurement {
-  if (!padding) return m
-  return {
-    x: m.x - padding,
-    y: m.y - padding,
-    width: m.width + padding * 2,
-    height: m.height + padding * 2,
-  }
 }
 
 // panelHeight defaults to PANEL_HEIGHT (a guess used for the very first render, before the panel
@@ -242,7 +231,7 @@ function OnboardingOverlayContent({ mounted }: { mounted: boolean }) {
   const step = steps[currentIndex]
   const rawMeasurement = step ? measurements[step.id] : undefined
   const measurement = rawMeasurement
-    ? inflateMeasurement(rawMeasurement, step?.spotlightPadding)
+    ? inflateMeasurement(rawMeasurement, step?.spotlightPadding, screenW)
     : undefined
   // Counter and Back only count steps whose target exists (see getTourProgress) — Back skips
   // earlier steps whose screen has been left behind.

@@ -384,7 +384,7 @@ export function CartPanel() {
                   onPress={handleSubmit}
                   disabled={submitOffer.isPending || items.length === 0}
                 >
-                  <Text style={{ color: '#fff', fontWeight: '600' }}>
+                  <Text style={{ color: Colors.$textOnFill, fontWeight: '600' }}>
                     {submitOffer.isPending ? 'Sending…' : 'Make Offer'}
                   </Text>
                 </Button>

@@ -1,4 +1,5 @@
 import { useViewCollectionForUser } from '@/client/collections/query'
+import { BrandBar } from '@/components/ui/brand-bar'
 import { CollectionCard } from '@/components/collections/collection-card'
 import { CollectionGroupLabel, CollectionGroupList } from '@/components/collections/group-label'
 import { TAB_CONTENT_BOTTOM_SPACING } from '@/components/consts'
@@ -162,6 +163,7 @@ export const CollectionsPageLayout = () => {
 
   return (
     <View style={{ paddingTop: insets.top }} className="flex-1 w-full overflow-hidden">
+      <BrandBar />
       <Tabs
         style={{ flex: 1, display: 'flex', height: '100%' }}
         value={currentPage}

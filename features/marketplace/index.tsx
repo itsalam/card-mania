@@ -1,4 +1,5 @@
 import { HeaderTitle } from '@/components/ui/header-title'
+import { BrandBar } from '@/components/ui/brand-bar'
 import { useMarketplaceSections, usePublicStorefronts } from '@/client/marketplace'
 import {
   DEFAULT_MARKET_FILTERS,
@@ -335,6 +336,7 @@ export default function MarketplaceScreen() {
 
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
+      <BrandBar />
       {/* ── Header ── */}
       <View style={styles.header}>
         <HeaderTitle size="page" style={{ flex: 1 }} caption={caption} title="Market" />

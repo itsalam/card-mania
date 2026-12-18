@@ -300,9 +300,11 @@ function SortToggle({ current, onChange, isPortrait }: SortToggleProps) {
         alignSelf: isPortrait ? 'baseline' : 'auto',
         flexDirection: 'row',
         borderWidth: 1,
-        borderColor: Colors.$outlineNeutral,
-        borderRadius: 8,
-        overflow: 'hidden',
+        borderColor: Colors.rgba(Colors.$outlineNeutral, 0.4),
+        borderRadius: 999,
+        backgroundColor: Colors.rgba(Colors.$backgroundDefault, 0.92),
+        padding: 3,
+        gap: 2,
       }}
     >
       {options.map((opt) => (
@@ -312,13 +314,17 @@ function SortToggle({ current, onChange, isPortrait }: SortToggleProps) {
           style={{
             paddingVertical: 8,
             paddingHorizontal: 12,
-            backgroundColor: current === opt.value ? Colors.$backgroundPrimaryHeavy : 'transparent',
+            backgroundColor:
+              current === opt.value
+                ? Colors.rgba(Colors.$backgroundPrimaryHeavy, 0.35)
+                : 'transparent',
+            borderRadius: 999,
           }}
         >
           <Text
             variant="small"
             style={{
-              color: current === opt.value ? Colors.$textDefault : Colors.$textNeutralLight,
+              color: current === opt.value ? Colors.$textDefault : Colors.$textNeutral,
               fontWeight: current === opt.value ? '600' : '400',
             }}
           >

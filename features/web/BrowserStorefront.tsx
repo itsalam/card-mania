@@ -1,8 +1,8 @@
 /**
  * Root-level dynamic username route.
  *
- * Creates clean public URLs:  cardmania.app/johndoe
- *   → renders the same storefront as  cardmania.app/storefront/johndoe
+ * Creates clean public URLs:  shadowbx.app/johndoe
+ *   → renders the same storefront as  shadowbx.app/storefront/johndoe
  *
  * Expo Router evaluates static routes before dynamic ones, so known paths
  * like /cart, /cards/*, /storefront/*, etc. are NEVER matched here.
@@ -103,7 +103,7 @@ export default function UsernameStorefrontPage() {
           </Text>
           <Link href="/" style={{ marginTop: 16 }}>
             <Text variant="muted" style={{ textDecorationLine: 'underline' }}>
-              Back to CardMania
+              Back to ShadowBx
             </Text>
           </Link>
         </View>

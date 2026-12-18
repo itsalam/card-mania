@@ -19,7 +19,8 @@ const SETTINGS = {
   // This is a *preference* stored locally (and optionally remote):
   themeMode: {
     key: settingKeys.themeMode,
-    defaultValue: 'system' as ThemeMode,
+    // Light by default (ITS-171); users can still pick Dark or System in Settings.
+    defaultValue: 'light' as ThemeMode,
     tiers: ['local', 'remote'],
     validate: (v: unknown): v is ThemeMode => v === 'system' || v === 'light' || v === 'dark',
     // Debounce remote writes if user toggles quickly

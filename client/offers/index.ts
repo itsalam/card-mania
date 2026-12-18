@@ -57,6 +57,8 @@ export function useSubmitOffer({ keepCart = false }: { keepCart?: boolean } = {}
 export function myOffersQueryOptions(role: 'buyer' | 'seller') {
   return queryOptions({
     queryKey: offersQk(role),
+    // Served from cache when switching tabs/pages; mutations and realtime invalidate it.
+    staleTime: 60_000,
     queryFn: async () => {
       const user = await requireUser()
       const supabase = getSupabase()

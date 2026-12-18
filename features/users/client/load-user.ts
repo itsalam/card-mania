@@ -1,7 +1,7 @@
 import { getSupabase } from '@/lib/store/client'
 import { qk } from '@/lib/store/functions/helpers'
 import { useUserStore } from '@/lib/store/useUserStore'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 
 const getUserProfile = async (userId: string) => {
   let q = await getSupabase()
@@ -77,12 +77,26 @@ export const useSellers = (limit = 10) => {
  * Safe to call with a changing array — React Query re-fetches only when the
  * sorted key string changes.
  */
+const profilesKey = (ids: string[]) => [qk.profile, 'batch', ids] as const
+
 export const useProfiles = (userIds: string[]) => {
+  const qc = useQueryClient()
   // stable, deduplicated key so React Query doesn't refetch on every render
   const dedupedIds = [...new Set(userIds)].sort()
   return useQuery({
-    queryKey: [qk.profile, 'batch', dedupedIds],
-    queryFn: () => getPublicProfiles(dedupedIds),
+    queryKey: profilesKey(dedupedIds),
+    queryFn: async () => {
+      const profiles = await getPublicProfiles(dedupedIds)
+      // A list batch-loads everyone it shows; seed each person's single-id entry too, so rows
+      // that look up one profile (offer and order cards) paint their name from cache instead of
+      // fetching it one by one.
+      if (dedupedIds.length > 1) {
+        for (const id of dedupedIds) {
+          if (profiles[id]) qc.setQueryData(profilesKey([id]), { [id]: profiles[id] })
+        }
+      }
+      return profiles
+    },
     enabled: dedupedIds.length > 0,
     staleTime: 60 * 60 * 1000 * 24, // 24h
     gcTime: 60 * 60 * 1000 * 48, // 48h

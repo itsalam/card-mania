@@ -2,6 +2,118 @@
   "buildCommand": "npx expo export --platform web",
   "outputDirectory": "dist",
   "framework": null,
+  "redirects": [
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "cardmania.info"
+        }
+      ],
+      "destination": "https://shadowbx.io/",
+      "permanent": true
+    },
+    {
+      "source": "/terms",
+      "has": [
+        {
+          "type": "host",
+          "value": "cardmania.info"
+        }
+      ],
+      "destination": "https://shadowbx.io/terms",
+      "permanent": true
+    },
+    {
+      "source": "/policy",
+      "has": [
+        {
+          "type": "host",
+          "value": "cardmania.info"
+        }
+      ],
+      "destination": "https://shadowbx.io/policy",
+      "permanent": true
+    },
+    {
+      "source": "/:path((?!api/ebay/deletion$).+)",
+      "has": [
+        {
+          "type": "host",
+          "value": "cardmania.info"
+        }
+      ],
+      "destination": "https://shadowbx.app/:path",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.cardmania.info"
+        }
+      ],
+      "destination": "https://shadowbx.io/",
+      "permanent": true
+    },
+    {
+      "source": "/terms",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.cardmania.info"
+        }
+      ],
+      "destination": "https://shadowbx.io/terms",
+      "permanent": true
+    },
+    {
+      "source": "/policy",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.cardmania.info"
+        }
+      ],
+      "destination": "https://shadowbx.io/policy",
+      "permanent": true
+    },
+    {
+      "source": "/:path((?!api/ebay/deletion$).+)",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.cardmania.info"
+        }
+      ],
+      "destination": "https://shadowbx.app/:path",
+      "permanent": true
+    },
+    {
+      "source": "/:path((?!terms$|policy$|_expo/|assets/|favicon\\.ico$|metadata\\.json$).+)",
+      "has": [
+        {
+          "type": "host",
+          "value": "shadowbx.io"
+        }
+      ],
+      "destination": "https://shadowbx.app/:path",
+      "permanent": true
+    },
+    {
+      "source": "/:path((?!terms$|policy$|_expo/|assets/|favicon\\.ico$|metadata\\.json$).+)",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.shadowbx.io"
+        }
+      ],
+      "destination": "https://shadowbx.app/:path",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/api/ebay/deletion",

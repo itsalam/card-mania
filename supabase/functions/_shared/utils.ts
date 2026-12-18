@@ -3,6 +3,9 @@ import { Candidate, CardImageFields } from '@types'
 import { crypto } from 'https://deno.land/std@0.224.0/crypto/mod.ts'
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js'
 import { Database } from './supabase.ts'
+import { corsHeaders } from './cors.ts'
+
+export { ALLOWED_ORIGINS, corsHeaders } from './cors.ts'
 
 export async function requireUser(userClient: SupabaseClient<Database>) {
   const {
@@ -91,27 +94,6 @@ export const json = (v: unknown, init: ResponseInit = {}) =>
     ...init,
     headers: { 'content-type': 'application/json', ...(init.headers ?? {}) },
   })
-
-export const ALLOWED_ORIGINS = new Set(
-  [
-    Deno.env.get('WEB_ORIGIN') ?? '',
-    'http://localhost:8081',
-    'http://localhost:19006',
-    'http://127.0.0.1:8081',
-  ].filter(Boolean)
-)
-
-export function corsHeaders(origin: string, methods = 'GET, OPTIONS'): Record<string, string> {
-  if (!ALLOWED_ORIGINS.has(origin)) return {}
-  return {
-    'Access-Control-Allow-Origin': origin,
-    'Access-Control-Allow-Methods': methods,
-    'Access-Control-Allow-Headers':
-      'authorization, content-type, x-client-info, apikey, idempotency-key, x-internal',
-    'Access-Control-Max-Age': '86400',
-    Vary: 'Origin',
-  }
-}
 
 export function ok(res: Response, origin = '', cacheSeconds = 600) {
   const h = new Headers(res.headers)

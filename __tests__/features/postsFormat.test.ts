@@ -72,7 +72,7 @@ describe('countLabel', () => {
 
 describe('postShareUrl', () => {
   it('links to the public web post page', () => {
-    expect(postShareUrl('abc')).toBe('https://cardmania.vercel.app/post/abc')
+    expect(postShareUrl('abc')).toBe('https://shadowbx.app/post/abc')
   })
 })
 

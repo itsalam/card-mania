@@ -6,21 +6,20 @@ const EFFECTIVE_DATE = 'May 1, 2025'
 const CONTACT_EMAIL = 'support@cardmania.info'
 
 export default function PrivacyPolicyPage() {
+  const styles = makeStyles()
   return (
     <ScrollView style={styles.scroll} contentContainerStyle={styles.container}>
       <View style={styles.content}>
-        <Text style={styles.h1}>Card Mania — Privacy Policy</Text>
+        <Text style={styles.h1}>ShadowBx — Privacy Policy</Text>
         <Text style={styles.meta}>Effective date: {EFFECTIVE_DATE}</Text>
         <Text style={styles.body}>
           {
-            'Card Mania ("we," "us," or "our") provides a platform for collectors to message each other and trade sports cards. This Privacy Policy explains what information we collect, how we use it, and the choices you have.'
+            'ShadowBx ("we," "us," or "our") provides a platform for collectors to message each other and trade sports cards. This Privacy Policy explains what information we collect, how we use it, and the choices you have.'
           }
         </Text>
 
         <Text style={styles.h2}>1. Information We Collect</Text>
-        <Text style={styles.body}>
-          We collect only the information needed to operate Card Mania:
-        </Text>
+        <Text style={styles.body}>We collect only the information needed to operate ShadowBx:</Text>
         <View style={styles.bullets}>
           <Bullet
             label="Email address"
@@ -60,8 +59,7 @@ export default function PrivacyPolicyPage() {
         <Text style={styles.h2}>3. SMS / Text Messaging</Text>
         <Text style={styles.body}>
           By providing your phone number during sign-up, you consent to receive text messages from
-          Card Mania for account verification and security purposes (for example, one-time
-          passcodes).
+          ShadowBx for account verification and security purposes (for example, one-time passcodes).
         </Text>
         <View style={styles.bullets}>
           <BulletPlain>
@@ -135,7 +133,7 @@ export default function PrivacyPolicyPage() {
 
         <Text style={styles.h2}>{"8. Children's Privacy"}</Text>
         <Text style={styles.body}>
-          Card Mania is not directed to children under 13, and we do not knowingly collect personal
+          ShadowBx is not directed to children under 13, and we do not knowingly collect personal
           information from children under 13. If you believe a child has provided us with personal
           information, please contact us so we can remove it.
         </Text>
@@ -152,7 +150,7 @@ export default function PrivacyPolicyPage() {
           Questions or requests regarding this Privacy Policy can be sent to:
         </Text>
         <View style={[styles.bullets, { marginTop: 8 }]}>
-          <Text style={[styles.body, styles.bold]}>Card Mania</Text>
+          <Text style={[styles.body, styles.bold]}>ShadowBx</Text>
           <Text style={styles.body}>Email: {CONTACT_EMAIL}</Text>
         </View>
       </View>
@@ -161,6 +159,7 @@ export default function PrivacyPolicyPage() {
 }
 
 function Bullet({ label, body }: { label: string; body: string }) {
+  const styles = makeStyles()
   return (
     <View style={styles.bulletRow}>
       <Text style={styles.bulletDot}>•</Text>
@@ -174,6 +173,7 @@ function Bullet({ label, body }: { label: string; body: string }) {
 }
 
 function BulletPlain({ children }: { children: string }) {
+  const styles = makeStyles()
   return (
     <View style={styles.bulletRow}>
       <Text style={styles.bulletDot}>•</Text>
@@ -182,60 +182,62 @@ function BulletPlain({ children }: { children: string }) {
   )
 }
 
-const styles = StyleSheet.create({
-  scroll: {
-    flex: 1,
-    backgroundColor: '#0C0C0C',
-  },
-  container: {
-    alignItems: 'center',
-    paddingVertical: 64,
-    paddingHorizontal: 24,
-  },
-  content: {
-    width: '100%',
-    maxWidth: 720,
-    gap: 12,
-  },
-  h1: {
-    fontSize: 28,
-    fontWeight: '700',
-    color: Colors.$textDefault ?? '#fff',
-    marginBottom: 4,
-  },
-  h2: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: Colors.$textDefault ?? '#fff',
-    marginTop: 20,
-    marginBottom: 2,
-  },
-  meta: {
-    fontSize: 13,
-    color: Colors.$textNeutral ?? 'rgba(255,255,255,0.5)',
-    marginBottom: 12,
-  },
-  body: {
-    fontSize: 15,
-    lineHeight: 24,
-    color: Colors.$textNeutralHeavy ?? 'rgba(255,255,255,0.75)',
-  },
-  bold: {
-    fontWeight: '600',
-    color: Colors.$textDefault ?? '#fff',
-  },
-  bullets: {
-    gap: 6,
-    paddingLeft: 4,
-  },
-  bulletRow: {
-    flexDirection: 'row',
-    gap: 8,
-    alignItems: 'flex-start',
-  },
-  bulletDot: {
-    fontSize: 15,
-    lineHeight: 24,
-    color: Colors.$textNeutral ?? 'rgba(255,255,255,0.5)',
-  },
-})
+// Built on render, not at import: the theme's colours aren't set until then.
+const makeStyles = () =>
+  StyleSheet.create({
+    scroll: {
+      flex: 1,
+      backgroundColor: Colors.$backgroundDefault,
+    },
+    container: {
+      alignItems: 'center',
+      paddingVertical: 64,
+      paddingHorizontal: 24,
+    },
+    content: {
+      width: '100%',
+      maxWidth: 720,
+      gap: 12,
+    },
+    h1: {
+      fontSize: 28,
+      fontWeight: '700',
+      color: Colors.$textDefault,
+      marginBottom: 4,
+    },
+    h2: {
+      fontSize: 18,
+      fontWeight: '600',
+      color: Colors.$textDefault,
+      marginTop: 20,
+      marginBottom: 2,
+    },
+    meta: {
+      fontSize: 13,
+      color: Colors.$textNeutral,
+      marginBottom: 12,
+    },
+    body: {
+      fontSize: 15,
+      lineHeight: 24,
+      color: Colors.$textNeutralHeavy,
+    },
+    bold: {
+      fontWeight: '600',
+      color: Colors.$textDefault,
+    },
+    bullets: {
+      gap: 6,
+      paddingLeft: 4,
+    },
+    bulletRow: {
+      flexDirection: 'row',
+      gap: 8,
+      alignItems: 'flex-start',
+    },
+    bulletDot: {
+      fontSize: 15,
+      lineHeight: 24,
+      color: Colors.$textNeutral,
+    },
+  })

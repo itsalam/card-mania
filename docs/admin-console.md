@@ -195,6 +195,38 @@ The **Client errors** tab groups `public.client_errors` by `context` over 24 hou
 | `client_error_groups(hours)`                | ops  | One row per context: errors, users, first/last seen, latest message |
 | `list_client_errors(context, hours, limit)` | ops  | The errors themselves, newest first, with the user's email          |
 
+### Sentry errors (ITS-213)
+
+Sentry reports come through the **`admin-sentry`** edge function, not an RPC, because they live in Sentry. Retool calls it with the admin's own token like any other request; the function checks `admin.has_role('ops')` with that token and then asks Sentry with its own read-only token. **Retool never holds a Sentry token.**
+
+```
+POST /functions/v1/admin-sentry
+Authorization: Bearer {{ session.value.access_token }}
+```
+
+No `Content-Profile` header: it isn't a PostgREST call. Every request is JSON with an `action`:
+
+| Body                                                               | Role | Returns                                                                                        |
+| ------------------------------------------------------------------ | ---- | ---------------------------------------------------------------------------------------------- |
+| `{"action":"user_issues","user_id":"<uuid>","days":14,"limit":25}` | ops  | `{issues, total}`: issues in which that user hit an error, newest first, from every project    |
+| `{"action":"issue","issue_id":"<numeric id>"}`                     | ops  | `{issue, latest_event}`: the issue and its latest event (exception, in-app frames, a few tags) |
+| `{"action":"counts","days":14}`                                    | ops  | `{days, unresolved, new_last_24h, by_project}` for a dashboard tile                            |
+
+- `days` is 1–90 (default 14) and `limit` 1–100 (default 25). Each issue has a `url` to open it in Sentry.
+- `user_issues` matches on `user.id`, which the app sets with `Sentry.setUser({ id })`; it never sends email or phone. Edge-function errors have no user, so they show up in `counts` and in Sentry, not per user.
+- `by_project` is counted from at most 100 issues, so it's a sample when `unresolved` is above 100.
+- Errors: `401` no token, `403` not an ops admin, `400` bad input, `404` no such issue, `502` Sentry refused or failed, `503` the function's Sentry secrets aren't set.
+
+**Errors panel (user detail):** run `user_issues` with the selected user's id, show `short_id`, `title`, `project`, `events`, `last_seen` in a table, and open `url` on row click. The **Errors** dashboard tile runs `counts`.
+
+**Secrets (once per environment):** in Sentry, **Settings → Developer Settings → Custom Integrations → Create New Integration → Internal Integration**, named `admin-console`, with **Issue & Event: Read** and **Project: Read** and nothing else. Copy its token, then:
+
+```bash
+supabase secrets set --project-ref <ref> SENTRY_API_TOKEN=<token> SENTRY_ORG=<org slug>
+```
+
+`SENTRY_API_BASE` defaults to `https://us.sentry.io` (the org's region).
+
 ### Feedback (ITS-179)
 
 People send bug reports, ideas and other feedback from the app (Settings → Help & Onboarding → **Send Feedback**). Each report has a kind, a message, the device model, OS and app version, and optionally a screenshot. Reports arrive as `new`; triage them to `triaged` (add a note, e.g. the Linear issue you filed) or `closed`.

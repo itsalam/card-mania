@@ -31,6 +31,8 @@ export const ONBOARDING_STEPS: OnboardingStep[] = [
     description: 'See what you own split into PC and For sale. Tap a row to open those cards.',
     panelPosition: 'below',
     // Lives inside the home breakdown accordion — PortfolioSummary opens it for this step.
+    // Spans the screen, and reaches past the "Hide breakdown" chip under it.
+    spotlightPadding: { x: 'full', top: 6, bottom: 22 },
   },
 ]
 

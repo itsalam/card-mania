@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button'
 import { TextField } from '@/components/ui/input/base-input'
 import { useInputColors } from '@/components/ui/input/provider'
 import { styles } from '@/components/ui/input/styles'
+import { useEntryStepper } from '@/components/collections/items/entry-stepper-context'
 import { Label } from '@/components/ui/label'
 import { Modal } from '@/components/ui/modal'
 import {
@@ -31,7 +32,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { debounce } from 'lodash'
 import { Check, DollarSign, GripVertical, Pencil, Tag, Trash2, X } from 'lucide-react-native'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { View } from 'react-native'
+import { Pressable, View } from 'react-native'
 import ReanimatedSwipeable, {
   SwipeableMethods,
 } from 'react-native-gesture-handler/ReanimatedSwipeable'
@@ -163,6 +164,9 @@ export const CollectionItemEntry = ({
 }) => {
   const { data: gradeData, error } = useGradingConditions()
   const [hide, setHide] = useState(false)
+  // In a collection row the − / + stay hidden until the row or its Options is tapped.
+  const stepper = useEntryStepper()
+  const stepperCollapsed = Boolean(stepper && !stepper.shown)
   const qc = useQueryClient()
 
   const editableItem = useEditCollectionItem(
@@ -402,7 +406,13 @@ export const CollectionItemEntry = ({
           borderColor: Colors.rgba(Colors.$outlineNeutral, 0.5),
         }}
       >
-        <View
+        <Pressable
+          onPress={stepper?.toggle}
+          disabled={!stepper}
+          accessibilityRole={stepper ? 'button' : undefined}
+          accessibilityLabel={
+            stepper ? (stepper.shown ? 'Hide quantity controls' : 'Change quantity') : undefined
+          }
           style={{
             position: 'relative',
             width: '100%',
@@ -461,30 +471,46 @@ export const CollectionItemEntry = ({
               <X size={8} color={Colors.$iconDefault} />
             </View>
             <EntryDivider />
-            {(() => {
-              const ticker = (
-                <NumberTicker
-                  disabled={isLoading}
-                  containerStyle={{ opacity: isLoading ? 0.6 : 1 }}
-                  stepperProps={{ small: true, style: ENTRY_STEPPER_STYLE }}
-                  min={0}
-                  // ITS-137: a serial number is one physical copy.
-                  max={collectionItem?.serial_number ? 1 : 999}
-                  initialNumber={isLoading ? undefined : (draft.quantity ?? 0)}
-                  onChangeNumber={(n) => {
-                    updateDraft({ quantity: n })
-                    if (onboardingTargetId) {
-                      useOnboardingStore.getState().advanceIfCurrentStep(onboardingTargetId)
-                    }
-                  }}
-                />
-              )
-              return onboardingTargetId ? (
-                <OnboardingTarget id={onboardingTargetId}>{ticker}</OnboardingTarget>
-              ) : (
-                ticker
-              )
-            })()}
+            {stepperCollapsed ? (
+              // Read-only count until the row is tapped; same width as the stepper's number.
+              <Text
+                className="text-base font-spaceMono"
+                accessibilityLabel={`Quantity ${draft.quantity ?? 0}`}
+                style={{
+                  minWidth: 28,
+                  paddingHorizontal: 6,
+                  textAlign: 'center',
+                  opacity: isLoading ? 0.6 : 1,
+                }}
+              >
+                {String(draft.quantity ?? 0)}
+              </Text>
+            ) : (
+              (() => {
+                const ticker = (
+                  <NumberTicker
+                    disabled={isLoading}
+                    containerStyle={{ opacity: isLoading ? 0.6 : 1 }}
+                    stepperProps={{ small: true, style: ENTRY_STEPPER_STYLE }}
+                    min={0}
+                    // ITS-137: a serial number is one physical copy.
+                    max={collectionItem?.serial_number ? 1 : 999}
+                    initialNumber={isLoading ? undefined : (draft.quantity ?? 0)}
+                    onChangeNumber={(n) => {
+                      updateDraft({ quantity: n })
+                      if (onboardingTargetId) {
+                        useOnboardingStore.getState().advanceIfCurrentStep(onboardingTargetId)
+                      }
+                    }}
+                  />
+                )
+                return onboardingTargetId ? (
+                  <OnboardingTarget id={onboardingTargetId}>{ticker}</OnboardingTarget>
+                ) : (
+                  ticker
+                )
+              })()
+            )}
             {showDelete && <EntryDivider />}
             {showDelete && (
               // Swipe affordance only — the row's actions live behind the swipe.
@@ -526,7 +552,7 @@ export const CollectionItemEntry = ({
               ))}
             </View>
           ) : null}
-        </View>
+        </Pressable>
       </ReanimatedSwipeable>
     </Animated.View>
   ) : null

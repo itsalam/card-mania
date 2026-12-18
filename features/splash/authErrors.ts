@@ -20,7 +20,7 @@ const MESSAGES: Record<AuthErrorKind, string> = {
   otp: 'Incorrect or expired code. Please try again.',
   invalid_phone: 'Please enter a valid phone number.',
   provider_disabled: 'This sign-in method is unavailable right now. Please try another.',
-  network: "Can't reach CardMania. Check your connection and try again.",
+  network: "Can't reach ShadowBx. Check your connection and try again.",
   internal: 'Something went wrong on our end. Please try again in a moment.',
 }
 

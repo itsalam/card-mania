@@ -3,6 +3,7 @@ import { CollectionItemImage, PrimaryPhotoRow } from '@/client/collections/photo
 import { ImageProxyOpts } from '@/client/image-proxy'
 import { TCard } from '@/constants/types'
 import { CollectionItemQueryView } from '@/lib/store/functions/types'
+import { displayCardTitle } from '@/lib/utils/card-title'
 import { DisplayData } from './types'
 
 type Metadata = {
@@ -177,7 +178,8 @@ export const getCardDisplayData = ({
       ? null
       : {
           id: collectionItem?.id ?? card?.id,
-          title: card?.name,
+          // Some sources bake the set into the name; the set is shown under it already.
+          title: displayCardTitle(card?.name, card?.set_name),
           subHeading: card?.set_name,
           imageProxyArgs: effectivePrimaryPhoto
             ? ({
