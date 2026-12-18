@@ -1,0 +1,54 @@
+name: Roll back staging functions
+
+# Runs scripts/rollback.sh from the Actions tab (docs/rollback.md). GitHub only shows the "Run
+# workflow" button once this file is on the default branch (main).
+
+on:
+  workflow_dispatch:
+    inputs:
+      to:
+        description: Deploy tag to go back to (blank = the last one with different functions)
+        required: false
+      dry_run:
+        description: Only show what would change
+        type: boolean
+        default: true
+
+# Same group as deploy-staging.yml, so a rollback never overlaps a deploy.
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: false
+
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+    environment: staging
+    timeout-minutes: 15
+    permissions:
+      contents: write # push the deploy-staging-* tag
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.39.2
+      - name: Configure git (deploy tag author)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      - name: Roll back
+        env:
+          TO: ${{ inputs.to }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          args=(backend staging --yes)
+          if [ -n "$TO" ]; then args+=(--to "$TO"); fi
+          if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
+          scripts/rollback.sh "${args[@]}"
