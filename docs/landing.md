@@ -8,7 +8,14 @@ A static page in `public/landing/`, served at the root of **shadowbx.io** by the
 - The build renames the app shell from `dist/index.html` to `dist/app.html` (`buildCommand` in `vercel.json`). With no `index.html`, `/` falls through to the rewrites: on `shadowbx.io` and `www.shadowbx.io` it serves `/landing/index.html`, and everywhere else the catch-all serves `/app.html` as before.
 - The `.io` redirect to `.app` skips `landing/` and `api/waitlist`, so the page's own files and its form keep working on `.io`.
 - Fonts (Google Fonts, SIL Open Font License) and three.js 0.187.0 (MIT, `vendor/three-LICENSE.txt`) are copied into the folder, so the page loads nothing from other hosts. Both folders are cached for a year.
-- The 3D slab loads after the text and the form. Without WebGL the cards are drawn flat. With reduced motion the scroll story is a still chart with every caption listed.
+- The 3D slab loads after the text and the form. Without WebGL the card is drawn flat in its place. With reduced motion it doesn't turn or follow the pointer.
+
+## Design
+
+- Neo-Swiss on the app's own design system: a 12-column grid with its column lines in the hero, Montserrat titles with small uppercase Space Mono captions (as `HeaderTitle`), the `BRAND_PURPLE` tokens, the pill toggle, light by default and dark by system setting.
+- Purple mesh gradients carry the slab, the value card and the closing band. They get a fine ordered-dither grain so they don't band, and dithered edges where they meet the page (`dither()` in `landing.js`). The dither sits under the 3D canvas, so the slab always draws over it.
+- The cards are the app's placeholder art (`ShadowBxCardArt.tsx`), redrawn on canvas in `art.js`. The frosted value card, offer thread, listings and deal steps copy the app's own screens.
+- References (Mobbin): OFF+BRAND (grid type over a gradient), Webflow ebooks (a card set on a soft gradient), Ragged Edge and Mixpanel (soft purple gradient bands), FREITAG and Maze (pixel and dither texture).
 
 ## Waitlist
 

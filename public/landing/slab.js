@@ -1,6 +1,6 @@
 // The slabbed card in 3D, and the renderer it's drawn with.
 import * as THREE from './vendor/three.module.js'
-import { back, front, label } from './cards.js'
+import { back, front, label } from './art.js'
 export { THREE }
 const tex = (k) => {
   const t = new THREE.CanvasTexture(k)
@@ -66,17 +66,17 @@ const geo = () => {
     }).translate(0, 0, -0.08),
   })
 }
-/** A slabbed card. 3.44 wide, 5.44 tall, centred on the origin. */
+/** A slabbed card, `d` = { color, name, values }. 3.44 wide, 5.44 tall, centred on the origin. */
 export function slab(d) {
   const g = new THREE.Group(),
     q = geo(),
     M = THREE.MeshStandardMaterial
-  const f = face(2.5, 3.5, 0.07, new M({ map: tex(front(d)), roughness: 0.62 }))
+  const f = face(2.5, 3.5, 0.07, new M({ map: tex(front(d.color, 750)), roughness: 0.62 }))
   f.position.set(0, -0.52, 0.03)
-  const b = face(2.5, 3.5, 0.07, new M({ map: tex(back(d)), roughness: 0.75 }))
+  const b = face(2.5, 3.5, 0.07, new M({ map: tex(back(d.color, d.values, 750)), roughness: 0.75 }))
   b.rotation.y = Math.PI
   b.position.set(0, -0.52, -0.03)
-  const lt = tex(label(d)),
+  const lt = tex(label(d.name, d.values.at(-1))),
     l = face(2.66, 0.62, 0.04, new M({ map: lt, roughness: 0.6 }))
   l.position.set(0, 1.98, 0.04)
   const l2 = face(2.66, 0.62, 0.04, new M({ map: lt, roughness: 0.6 }))

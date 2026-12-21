@@ -1,11 +1,11 @@
 // shadowbx.io landing page. Plain modules, no build step: Expo copies public/ into the web build as is.
-import { DECK, YEAR, back, fonts, front, money } from './cards.js'
+// Every card, price and event on the page is an invented sample.
+import { fonts, front } from './art.js'
 
-const $ = (id) => document.getElementById(id)
+const $ = (s, root = document) => root.querySelector(s)
+const $$ = (s, root = document) => [...root.querySelectorAll(s)]
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches
-const mix = (a, b, t) => a + (b - a) * t
-const clamp = (t) => Math.max(0, Math.min(1, t))
-const ease = (t) => ((t = clamp(t)), t * t * (3 - 2 * t))
+const dark = matchMedia('(prefers-color-scheme: dark)')
 document.documentElement.classList.add('js')
 
 // ── Waitlist ────────────────────────────────────────────────────────────────
@@ -43,116 +43,134 @@ for (const form of document.querySelectorAll('form.wl')) {
     } catch {
       say("That didn't go through. Please try again in a few minutes.", true)
       button.disabled = false
-      button.textContent = 'Join the waitlist'
+      button.textContent = 'Join'
     }
   })
 }
 
-// ── The collection table ────────────────────────────────────────────────────
-const HISTORY = {
-  box: YEAR.map(([, v]) => v),
-  base: [58, 57, 61, 70, 74, 77, 75, 72, 70, 73, 66, 64],
-  puck: [128, 131, 126, 118, 104, 98, 97, 101, 112, 124, 131, 135],
-  hoop: [96, 94, 92, 99, 103, 95, 86, 80, 79, 83, 87, 88],
-  foot: [66, 63, 55, 50, 47, 46, 48, 57, 65, 63, 58, 52],
+// ── The sample collection's value, by range ────────────────────────────────
+const RANGES = {
+  W: [552, 549, 556, 551, 560, 557, 558],
+  M: [531, 536, 529, 541, 538, 547, 552, 544, 549, 556, 551, 558],
+  '3M': [498, 505, 517, 512, 526, 533, 529, 541, 552, 547, 556, 558],
+  Y: [463, 471, 489, 512, 506, 497, 488, 501, 529, 566, 561, 558],
+  All: [402, 418, 431, 445, 440, 463, 489, 512, 488, 529, 566, 558],
 }
-const rows = DECK.map((card) => {
-  const v = HISTORY[card.id]
-  const lo = Math.min(...v)
-  const hi = Math.max(...v)
-  const month = v[11] - v[10]
-  const line = v.map((n, i) => `${(i * 150) / 11} ${38 - ((n - lo) / (hi - lo)) * 36}`).join('L')
-  const tr = document.createElement('tr')
-  tr.innerHTML = `<th scope="row"><span>${card.name}</span></th>
-    <td class="${v[11] < v[0] ? 'down' : 'up'}"><svg viewBox="0 0 150 40" aria-hidden="true"><path d="M${line}"/></svg></td>
-    <td class="${month < 0 ? 'down' : 'up'}">${month < 0 ? '−' : '+'}$${Math.abs(month)}</td><td>${money(card.value)}</td>`
-  return tr
-})
-document.querySelector('#cards tbody').append(...rows)
-
-// ── The price line the slab rides ───────────────────────────────────────────
-const caps = [...$('caps').children]
-const stops = caps.map((li) => +li.dataset.at)
-let pts = []
-let floor = 0
-function drawChart() {
-  const { width: w, height: h } = $('plot').getBoundingClientRect()
-  const small = innerWidth < 821
-  const [left, right] = small ? [44, w - 14] : [w * 0.09, w * 0.94]
-  const top = still ? 20 : h * (small ? 0.42 : 0.4)
-  floor = still ? h - 40 : h * (small ? 0.69 : 0.71)
-  const y = (v) => mix(floor, top, (v - 100) / 150)
-  pts = YEAR.map(([, v], i) => [mix(left, right, i / 11), y(v)])
-  $('plot').innerHTML =
-    [100, 150, 200, 250]
-      .map(
-        (v) =>
-          `<path class="grid" d="M${left} ${y(v)}H${w}"/><text x="0" y="${y(v) + 5}">$${v}</text>`
-      )
-      .join('') +
-    YEAR.map(([m], i) =>
-      small && i % 2
-        ? ''
-        : `<text x="${pts[i][0]}" y="${floor + 30}" text-anchor="middle">${m}</text>`
-    ).join('') +
-    '<path class="area"/><path class="line"/>' +
-    stops.map((i) => `<circle class="dot" cx="${pts[i][0]}" cy="${pts[i][1]}" r="7"/>`).join('')
+const SPAN = {
+  W: 'Past week',
+  M: 'Past month',
+  '3M': 'Past 3 months',
+  Y: 'Past year',
+  All: 'All time',
 }
-function ride() {
-  const box = $('ride').getBoundingClientRect()
-  // The last stretch of scroll holds on December so the ending can be read.
-  const t = still ? 11 : clamp((-box.top / (box.height - innerHeight)) * 1.12) * 11
-  const i = Math.min(10, Math.floor(t))
-  const x = mix(pts[i][0], pts[i + 1][0], t - i)
-  const y = mix(pts[i][1], pts[i + 1][1], t - i)
-  const line = [...pts.slice(0, i + 1), [x, y]].map((p) => p.join(' ')).join('L')
-  const plot = $('plot')
-  plot.querySelector('.line').setAttribute('d', `M${line}`)
-  plot.querySelector('.area').setAttribute('d', `M${line}L${x} ${floor}L${pts[0][0]} ${floor}Z`)
-  plot.querySelectorAll('.dot').forEach((d, k) => (d.style.opacity = t >= stops[k] - 0.05 ? 1 : 0))
-  let on = 0
-  stops.forEach((s, k) => t >= s - 0.3 && (on = k))
-  caps.forEach((li, k) => li.classList.toggle('on', k === on))
+/** The slabbed card, with its own year of value for its back. */
+const CARD = {
+  color: '#662d91',
+  name: 'The Shadow Box',
+  values: [124, 122, 146, 168, 162, 151, 143, 158, 194, 248, 221, 219],
+}
 
-  const rider = $('rider')
-  const ox = plot.getBoundingClientRect().left - rider.parentElement.getBoundingClientRect().left
-  const oy = plot.getBoundingClientRect().top - rider.parentElement.getBoundingClientRect().top
-  const rx =
-    ox +
-    Math.min(
-      pts[11][0] - rider.offsetWidth * 0.62,
-      Math.max(pts[0][0] + 4, x - rider.offsetWidth / 2)
+let gradients = 0
+for (const card of $$('.val')) {
+  const svg = $('[data-chart]', card)
+  const chg = $('[data-chg]', card)
+  const id = `fill${gradients++}`
+  const draw = (k) => {
+    const v = RANGES[k]
+    const w = svg.clientWidth || 300
+    const h = svg.clientHeight || 150
+    const lo = Math.min(...v) - 8
+    const hi = Math.max(...v) + 8
+    const d = v
+      .map((n, i) => {
+        const x = (i / (v.length - 1)) * w
+        const y = h - ((n - lo) / (hi - lo)) * h
+        return `${x.toFixed(1)} ${y.toFixed(1)}`
+      })
+      .join('L')
+    svg.innerHTML =
+      `<defs><linearGradient id="${id}" x1="0" x2="0" y1="0" y2="1">` +
+      '<stop offset="0" stop-color="var(--fill)" stop-opacity=".28"/>' +
+      '<stop offset="1" stop-color="var(--fill)" stop-opacity="0"/></linearGradient></defs>' +
+      `<path d="M${d}L${w} ${h}L0 ${h}Z" fill="url(#${id})"/>` +
+      `<path d="M${d}" fill="none" stroke="var(--fill)" stroke-width="3" stroke-linejoin="round"/>`
+    const gain = v.at(-1) - v[0]
+    chg.textContent = `${gain < 0 ? '−' : '+'}$${Math.abs(gain)} · ${SPAN[k]}`
+    svg.setAttribute(
+      'aria-label',
+      `Sample collection value, ${SPAN[k].toLowerCase()}: from $${v[0]} to $${v.at(-1)}`
     )
-  rider.style.transform = `translate(${rx}px, ${oy + y - rider.offsetHeight - 22}px)`
-  rider.dataset.rz = ((pts[i][1] - pts[i + 1][1]) / 480).toFixed(3)
-  rider.dataset.ry = -0.4 + (t / 11) * 0.7
-}
-drawChart()
-ride()
-
-// ── 3D ──────────────────────────────────────────────────────────────────────
-const tour = [...document.querySelectorAll('[data-tour]')].map((el) => ({
-  el,
-  box: el.closest('section'),
-}))
-
-/** Without WebGL, show the card flat in the same places. */
-function flat() {
-  for (const el of document.querySelectorAll('.spot'))
-    el.append((el.dataset.ry > 1.6 ? back : front)(DECK[0]))
+  }
+  const buttons = $$('.seg button', card)
+  const current = () => buttons.find((b) => b.getAttribute('aria-pressed') === 'true').textContent
+  for (const b of buttons)
+    b.addEventListener('click', () => {
+      buttons.forEach((x) => x.setAttribute('aria-pressed', String(x === b)))
+      draw(b.textContent)
+    })
+  new ResizeObserver(() => draw(current())).observe(svg)
 }
 
-async function start() {
+// ── Ordered dithering: grain over the gradients, and dithered edges ────────
+// prettier-ignore
+const BAYER = [
+  0, 32, 8, 40, 2, 34, 10, 42, 48, 16, 56, 24, 50, 18, 58, 26,
+  12, 44, 4, 36, 14, 46, 6, 38, 60, 28, 52, 20, 62, 30, 54, 22,
+  3, 35, 11, 43, 1, 33, 9, 41, 51, 19, 59, 27, 49, 17, 57, 25,
+  15, 47, 7, 39, 13, 45, 5, 37, 63, 31, 55, 23, 61, 29, 53, 21,
+].map((n) => (n + 0.5) / 64)
+
+/** Two-colour ordered dither of field(x, y) in 0..1 onto `canvas`, `px` CSS pixels a dot. `off` null is transparent. */
+function dither(canvas, field, on, off, px) {
+  const w = Math.ceil(canvas.clientWidth / px)
+  const h = Math.ceil(canvas.clientHeight / px)
+  if (!w || !h) return
+  canvas.width = w
+  canvas.height = h
+  const c = canvas.getContext('2d')
+  const img = c.createImageData(w, h)
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const col = field(x / w, y / h) > BAYER[(y & 7) * 8 + (x & 7)] ? on : off
+      if (col) img.data.set([...col, 255], (y * w + x) * 4)
+    }
+  c.putImageData(img, 0, 0)
+}
+const noise = (x, y) => {
+  const v = Math.sin(x * 1298.98 + y * 7823.3) * 43758.5453
+  return v - Math.floor(v)
+}
+const up = (x, y) => 1.05 * (1 - y)
+const down = (x, y) => 1.05 * y
+function surfaces() {
+  const page = getComputedStyle(document.body).backgroundColor.match(/\d+/g).slice(0, 3).map(Number)
+  for (const c of $$('canvas.grain')) dither(c, noise, [255, 255, 255], [0, 0, 0], 2)
+  for (const c of $$('canvas.fade')) dither(c, c.dataset.dir === 'up' ? up : down, page, null, 2)
+}
+
+// ── The card art in the listings and the offers ────────────────────────────
+async function art() {
   await fonts()
-  rows.forEach((tr, i) => tr.firstElementChild.prepend(front(DECK[i])))
+  for (const c of $$('canvas[data-art]')) {
+    const k = front(c.dataset.art, c.closest('.offer') ? 120 : 400)
+    c.width = k.width
+    c.height = k.height
+    c.getContext('2d').drawImage(k, 0, 0)
+  }
+  surfaces()
+  addEventListener('resize', surfaces)
+  dark.addEventListener('change', surfaces)
+}
+
+// ── The slab: one fixed WebGL canvas, with the card placed over #spot ──────
+async function slab3d() {
+  const spot = $('#spot')
+  spot.append(front(CARD.color, 500)) // drawn flat until WebGL takes over, or if it can't
   let kit, stage
   try {
     kit = await import('./slab.js')
-    stage = kit.setup($('gl'))
+    stage = kit.setup($('#gl'))
   } catch {
-    flat()
-    addEventListener('resize', () => (drawChart(), ride()))
-    addEventListener('scroll', ride, { passive: true })
     return
   }
   const { THREE, slab } = kit
@@ -160,62 +178,31 @@ async function start() {
   scene.add(new THREE.AmbientLight('#fff', 1.1))
   const key = new THREE.DirectionalLight('#fff', 1.2)
   scene.add(key)
-  const main = slab(DECK[0])
-  const second = slab(DECK[0])
-  scene.add(main, second)
-
-  const pose = ({ dataset: d }, b) => [
-    b.left + b.width / 2 - innerWidth / 2,
-    innerHeight / 2 - b.top - b.height / 2,
-    b.height / 5.44,
-    +d.rx || 0,
-    +d.ry || 0,
-    +d.rz || 0,
-  ]
+  const card = slab(CARD)
+  scene.add(card)
   let mx = 0
   let my = 0
   let lx = 0
   let ly = 0
   let queued = false
-  const put = (m, p, lift = 0) => {
-    m.position.set(p[0], p[1], lift)
-    m.scale.setScalar(p[2])
-    m.rotation.set(p[3] + ly * 0.07, p[4] + lx * 0.18, p[5])
-  }
   function frame() {
     queued = false
-    const v = innerHeight
-    ride()
-    // Between two sections the slab travels from one resting place to the next.
-    for (const s of tour) {
-      const q = s.box.getBoundingClientRect()
-      const mid = q.top + q.height / 2
-      const tall = q.height > v * 1.6
-      s.from = tall ? q.top : mid - v * 0.6
-      s.to = tall ? q.bottom - v : mid - v * 0.4
-      s.pose = pose(s.el, s.el.getBoundingClientRect())
-    }
-    let k = 0
-    tour.forEach((s, i) => s.from <= 0 && (k = i))
-    const a = tour[k]
-    const b = tour[k + 1]
-    const t = b ? ease(-a.to / (b.from - a.to || 1)) : 0
-    main.visible = tour.at(-1).el.getBoundingClientRect().bottom > -v * 0.2
-    put(main, b ? a.pose.map((n, i) => mix(n, b.pose[i], t)) : a.pose, Math.sin(t * Math.PI) * 60)
-
-    const shop = $('shopspot').getBoundingClientRect()
-    second.visible = shop.bottom > -150 && shop.top < v + 150
-    const p = pose($('shopspot'), shop)
-    if (!still) p[4] += ((shop.top + shop.height / 2 - v / 2) / v) * -0.9
-    put(second, p)
-
+    const b = spot.getBoundingClientRect()
+    card.visible = b.bottom > -200 && b.top < innerHeight + 200
+    // It turns over to its back, the card's year of value, as the hero scrolls away.
+    const t = still ? 0 : Math.min(1, Math.max(0, -b.top / (b.height * 1.4)))
+    card.position.set(
+      b.left + b.width / 2 - innerWidth / 2,
+      innerHeight / 2 - b.top - b.height / 2,
+      0
+    )
+    card.scale.setScalar(b.height / 5.44)
+    card.rotation.set(0.06 + ly * 0.07, -0.32 + lx * 0.22 + t * Math.PI, -0.04)
     key.position.set(-0.5 + lx, 0.8 - ly, 1.2)
     r.render(scene, cam)
-    const dx = mx - lx
-    const dy = my - ly
-    if (Math.abs(dx) + Math.abs(dy) > 0.004) {
-      lx += dx * 0.1
-      ly += dy * 0.1
+    if (Math.abs(mx - lx) + Math.abs(my - ly) > 0.004) {
+      lx += (mx - lx) * 0.1
+      ly += (my - ly) * 0.1
       ask()
     }
   }
@@ -231,7 +218,6 @@ async function start() {
     cam.near = cam.position.z / 20
     cam.far = cam.position.z * 3
     cam.updateProjectionMatrix()
-    drawChart()
     ask()
   }
   addEventListener('resize', size)
@@ -249,4 +235,5 @@ async function start() {
   size()
   document.documentElement.classList.add('has3d')
 }
-start()
+
+art().then(slab3d)
