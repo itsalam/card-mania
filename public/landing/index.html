@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ShadowBx: know what your sports cards are worth, and sell them your way</title>
+    <meta
+      name="description"
+      content="ShadowBx tracks what your sports cards are worth, charts your collection over time, and gives you a shop of your own. Join the waitlist."
+    />
+    <link rel="canonical" href="https://shadowbx.io/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="ShadowBx" />
+    <meta property="og:url" content="https://shadowbx.io/" />
+    <meta property="og:title" content="Your shoebox has a closing price" />
+    <meta
+      property="og:description"
+      content="Track what your sports cards are worth, and sell them from a shop of your own. Join the ShadowBx waitlist."
+    />
+    <meta property="og:image" content="https://shadowbx.io/landing/share.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="A slabbed vintage-style card beside the words: Your shoebox has a closing price"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#f7f6f3" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#151217" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="/landing/mark.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="/landing/fonts/league-gothic-400.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/landing/fonts.css" />
+    <link rel="stylesheet" href="/landing/landing.css" />
+    <script type="module" src="/landing/landing.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <canvas id="gl" aria-hidden="true"></canvas>
+    <header>
+      <div class="in">
+        <a class="brand" href="/"
+          ><img src="/landing/mark.svg" width="30" height="30" alt="" />ShadowBx</a
+        >
+        <a href="#value">Value</a>
+        <a href="#deal">How deals work</a>
+        <a href="#shop">Your shop</a>
+        <a class="btn" href="#join">Join the waitlist</a>
+      </div>
+      <div class="in"><div class="rule"></div></div>
+    </header>
+
+    <main id="main">
+      <section class="hero">
+        <div class="in two">
+          <div class="tx">
+            <h1>Your shoebox has a closing price</h1>
+            <p>
+              ShadowBx tracks what your cards are worth, charts the total over time, and gives you a
+              shop of your own for when you're ready to sell.
+            </p>
+            <form class="wl" novalidate>
+              <label for="email-top">Email address</label>
+              <div class="row">
+                <input
+                  id="email-top"
+                  name="email"
+                  type="email"
+                  autocomplete="email"
+                  placeholder="name@example.com"
+                  required
+                />
+                <button>Join the waitlist</button>
+              </div>
+              <small class="mut">
+                We'll email you about the ShadowBx launch and nothing else. Unsubscribe any time.
+                <a href="/policy">Privacy</a>
+              </small>
+              <input
+                class="hp"
+                name="website"
+                tabindex="-1"
+                autocomplete="off"
+                aria-hidden="true"
+              />
+              <output aria-live="polite"></output>
+            </form>
+          </div>
+          <div class="spot" data-tour data-ry="-.36" data-rx=".05" data-rz="-.05"></div>
+        </div>
+      </section>
+
+      <section class="back" id="value">
+        <div class="in two">
+          <div class="tx">
+            <h2>There's a market on the back of every card</h2>
+            <p>
+              Old cards printed a season of stats on the back. ShadowBx keeps that kind of record
+              for value: where a card started, how it moved, and where it stands now.
+            </p>
+          </div>
+          <div class="spot" data-tour data-ry="2.92" data-rx="0" data-rz=".02"></div>
+        </div>
+      </section>
+
+      <section class="ride" id="ride">
+        <!-- Two stacked panels, so the words sit above the 3D layer and the chart below it. -->
+        <div class="pin words">
+          <div class="in">
+            <h2>One card,<br />twelve months</h2>
+            <ol id="caps">
+              <li data-at="0">
+                <b>Into the collection</b><span class="mono">Jan, $124</span>
+                <p>
+                  You add the card, and its record starts. This one is a sample made for this page.
+                </p>
+              </li>
+              <li data-at="3">
+                <b>Opening day</b><span class="mono">Apr, $168</span>
+                <p>Buyers come back with the season. The card is up $44 since January.</p>
+              </li>
+              <li data-at="6">
+                <b>The summer slump</b><span class="mono">Jul, $143</span>
+                <p>Down $25 in three months, and the card in the slab hasn't changed at all.</p>
+              </li>
+              <li data-at="9">
+                <b>The playoffs</b><span class="mono">Oct, $248</span>
+                <p>Up $105 since July. Twice what it was in January, and the high for the year.</p>
+              </li>
+              <li data-at="11">
+                <b>Year's end</b><span class="mono">Dec, $219</span>
+                <p>It gave back $29 and still finished $95 ahead.</p>
+              </li>
+            </ol>
+          </div>
+        </div>
+        <div class="pin chart">
+          <div class="in">
+            <svg
+              id="plot"
+              role="img"
+              aria-label="Monthly value of a sample card: $124 in January, $168 in April, $143 in July, $248 in October, $219 in December"
+            ></svg>
+            <div class="spot" id="rider" data-tour data-ry="-.4"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="close">
+        <div class="in">
+          <div class="head tx">
+            <h2>Your whole collection, at the close</h2>
+            <p>Every card adds to one total. Follow it by week, month, quarter or year.</p>
+          </div>
+          <table id="cards">
+            <thead>
+              <tr>
+                <th scope="col">Card</th>
+                <th scope="col">This year</th>
+                <th scope="col">Month</th>
+                <th scope="col">Value</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+            <tfoot>
+              <tr>
+                <th scope="row" colspan="2">Collection</th>
+                <td colspan="2">$558</td>
+              </tr>
+            </tfoot>
+          </table>
+          <p class="mono mut">Sample cards and values, made for this page.</p>
+        </div>
+      </section>
+
+      <section class="deal" id="deal">
+        <div class="in">
+          <div class="head tx">
+            <h2>The box score of a deal</h2>
+            <p>
+              ShadowBx steps in twice: to hold the payment, then to pay the seller. The price, the
+              offers and the decisions belong to the two of you.
+            </p>
+          </div>
+          <div class="scroll" tabindex="0" role="region" aria-label="Box score of a deal">
+            <table id="score">
+              <thead>
+                <tr>
+                  <th scope="col">Who acts</th>
+                  <th scope="col">Lists<br />it</th>
+                  <th scope="col">Sends<br />an offer</th>
+                  <th scope="col">Counters,<br />accepts</th>
+                  <th scope="col">Pays,<br />held</th>
+                  <th scope="col">Ships<br />it</th>
+                  <th scope="col">Confirms,<br />paid out</th>
+                  <th scope="col">Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">Seller</th>
+                  <td>1</td>
+                  <td class="o">0</td>
+                  <td>1</td>
+                  <td class="o">0</td>
+                  <td>1</td>
+                  <td class="o">0</td>
+                  <td>3</td>
+                </tr>
+                <tr>
+                  <th scope="row">Buyer</th>
+                  <td class="o">0</td>
+                  <td>1</td>
+                  <td class="o">0</td>
+                  <td>1</td>
+                  <td class="o">0</td>
+                  <td>1</td>
+                  <td>3</td>
+                </tr>
+                <tr>
+                  <th scope="row">ShadowBx</th>
+                  <td class="o">0</td>
+                  <td class="o">0</td>
+                  <td class="o">0</td>
+                  <td>1</td>
+                  <td class="o">0</td>
+                  <td>1</td>
+                  <td>2</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <ol id="steps">
+            <li><span>Lists the card</span><span>Seller</span></li>
+            <li><span>Sends an offer</span><span>Buyer</span></li>
+            <li><span>Counters, then accepts</span><span>Seller</span></li>
+            <li><span>Pays</span><span>Buyer</span></li>
+            <li class="us"><span>Holds the payment</span><span>ShadowBx</span></li>
+            <li><span>Ships the card</span><span>Seller</span></li>
+            <li><span>Confirms it arrived</span><span>Buyer</span></li>
+            <li class="us"><span>Pays the seller</span><span>ShadowBx</span></li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="shop" id="shop">
+        <div class="in two">
+          <div class="spot" id="shopspot" data-ry=".36" data-rx=".04" data-rz=".04"></div>
+          <div class="tx">
+            <h2>For sale by owner</h2>
+            <p>
+              List from your collection, name your price and share one link. Buyers can pay it or
+              make an offer, and you decide.
+            </p>
+            <div class="ad mono">
+              <b>shadowbx.app/you</b>
+              <span>The Shadow Box<i style="font-style: normal">$219</i></span>
+              <span>Slapshot<i style="font-style: normal">$135</i></span>
+              <span>Full Court<i style="font-style: normal">$88</i></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="join" id="join">
+        <div class="in two">
+          <h2>Get the first edition</h2>
+          <form class="wl" novalidate>
+            <label for="email-end">Email address</label>
+            <div class="row">
+              <input
+                id="email-end"
+                name="email"
+                type="email"
+                autocomplete="email"
+                placeholder="name@example.com"
+                required
+              />
+              <button>Join the waitlist</button>
+            </div>
+            <small class="mut">
+              We'll email you about the ShadowBx launch and nothing else. Unsubscribe any time.
+              <a href="/policy">Privacy</a>
+            </small>
+            <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+            <output aria-live="polite"></output>
+          </form>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="in">
+        <span>© 2026 ShadowBx. During the beta, checkout ships within Canada only.</span>
+        <a href="/terms">Terms</a>
+        <a href="/policy">Privacy</a>
+      </div>
+    </footer>
+  </body>
+</html>

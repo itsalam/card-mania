@@ -1,2 +1,4 @@
 # Retool admin console exports are committed verbatim so they re-import cleanly (retool/README.md).
 retool/
+# Third-party code, kept as published.
+public/landing/vendor/
