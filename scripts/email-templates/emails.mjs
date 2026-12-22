@@ -18,16 +18,17 @@ const FAINT = '#94a3b8'
 const LOGO =
   'https://zijgqgpwmqrgnzcictcb.supabase.co/storage/v1/object/public/email-assets/shadowbx-mark.png'
 
-// Move to the ShadowBx domain with ITS-217.
-const SUPPORT = 'mailto:team@cardmania.info'
-const PRIVACY = 'https://cardmania.info/policy'
-const TERMS = 'https://cardmania.info/terms'
+// support@ is received by Resend and forwarded by the support-inbound function.
+const SUPPORT_EMAIL = 'support@shadowbx.app'
+const SUPPORT = `mailto:${SUPPORT_EMAIL}`
+const PRIVACY = 'https://shadowbx.io/policy'
+const TERMS = 'https://shadowbx.io/terms'
 
 // Supabase's mailer_otp_exp on staging is 86400 seconds.
 const CODE_EXPIRY = '24 hours'
 
 const strong = (text) => `<strong style="color: ${INK}">${text}</strong>`
-const NOT_YOU = `If this wasn't you, contact us right away at <a href="${SUPPORT}" style="color: ${BUTTON}">team@cardmania.info</a>.`
+const NOT_YOU = `If this wasn't you, contact us right away at <a href="${SUPPORT}" style="color: ${BUTTON}">${SUPPORT_EMAIL}</a>.`
 
 /**
  * key: the Supabase template name (mailer_templates_<key>_content, mailer_subjects_<key>).

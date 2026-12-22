@@ -1,4 +1,4 @@
-// Applies the Auth email subjects, templates and sender name to a hosted project (ITS-218),
+// Applies the Auth email subjects, templates, sender name and address to a hosted project (ITS-218),
 // through the Management API. Auth settings aren't part of `db push`, and `supabase config
 // push` would also push config.toml's local-only values (e.g. the Twilio placeholders).
 //
@@ -10,6 +10,8 @@ import { join } from 'node:path'
 import { EMAILS, render } from './emails.mjs'
 
 const SENDER_NAME = 'ShadowBx'
+// Must be on a domain verified for sending in Resend (the SMTP provider).
+const SENDER_EMAIL = 'no-reply@shadowbx.app'
 
 const args = process.argv.slice(2)
 const dryRun = args.includes('--dry-run')
@@ -19,7 +21,7 @@ const environments = JSON.parse(readFileSync(join(root, 'supabase/environments.j
 const ref = environments[env]?.projectRef
 if (!ref) throw new Error(`no projectRef for "${env}" in supabase/environments.json`)
 
-const body = { smtp_sender_name: SENDER_NAME }
+const body = { smtp_sender_name: SENDER_NAME, smtp_admin_email: SENDER_EMAIL }
 for (const email of EMAILS) {
   const html = render(email)
   // The committed files must match what's sent, so review happens on the real HTML.
