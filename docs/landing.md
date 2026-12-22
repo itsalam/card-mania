@@ -13,7 +13,7 @@ A static page in `public/landing/`, served at the root of **shadowbx.io** by the
 ## Design
 
 - Neo-Swiss on the app's own design system: a 12-column grid with its column lines in the hero, Montserrat titles with small uppercase Space Mono captions (as `HeaderTitle`), the `BRAND_PURPLE` tokens, the pill toggle, light by default and dark by system setting.
-- Purple mesh gradients carry the slab, the value card and the closing band. They get a fine ordered-dither grain so they don't band, and dithered edges where they meet the page (`dither()` in `landing.js`). The dither sits under the 3D canvas, so the slab always draws over it.
+- Purple mesh gradients carry the slab, the value card and the closing band. Dithering is only for background gradients, never for a card's container: the closing band gets a fine ordered-dither grain and a dithered edge where it meets the page (`dither()` in `landing.js`).
 - The cards are the app's placeholder art (`ShadowBxCardArt.tsx`), redrawn on canvas in `art.js`. The frosted value card, offer thread, listings and deal steps copy the app's own screens.
 - References (Mobbin): OFF+BRAND (grid type over a gradient), Webflow ebooks (a card set on a soft gradient), Ragged Edge and Mixpanel (soft purple gradient bands), FREITAG and Maze (pixel and dither texture).
 
