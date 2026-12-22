@@ -1,6 +1,7 @@
 {
   "staging": {
     "projectRef": "zijgqgpwmqrgnzcictcb",
-    "description": "Hosted Supabase project used to test against live vendor APIs and services. Not a production environment — there is no production project yet."
+    "description": "Hosted Supabase project used to test against live vendor APIs and services. Not a production environment \u2014 there is no production project yet.",
+    "webBaseUrl": "https://shadowbx.app"
   }
 }
