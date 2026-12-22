@@ -357,16 +357,7 @@ header a {
   margin-right: auto;
 }
 
-/* ── Hero: text on the left, the slab's gradient panel on the right, over the grid's columns ── */
-.lines {
-  background-image: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--line) 55%, transparent) 1px,
-    transparent 1px
-  );
-  background-size: calc((100% - 2 * var(--pad) + var(--gap)) / 12) 100%;
-  background-position: calc(var(--pad) - var(--gap) / 2) 0;
-}
+/* ── Hero: text on the left, the slab's gradient panel on the right ── */
 .hero .g12 {
   padding-block: 72px 96px;
   align-items: end;
