@@ -24,13 +24,13 @@ The app's onboarding can't return to `/settings/payouts`. The app opens Stripe i
 2. It opens the link with `WebBrowser.openAuthSessionAsync`, waiting for `cardmania://settings/payouts`. The session is ephemeral, so iOS doesn't first ask to "sign in" with stripe.com.
 3. `/payouts-return` (`app/payouts-return.web.tsx`) redirects to `cardmania://settings/payouts?status=…`. The session sees that URL and closes itself, and the Payouts screen re-reads the status. If it came back with `status=refresh`, the app opens one fresh link.
 
-Stripe only accepts https return URLs, so this can't be tested end to end against a local web server. The page has to be deployed to `WEB_BASE_URL` (`cardmania.info` by default), which updates when `staging` is promoted to `main`.
+Stripe only accepts https return URLs, so this can't be tested end to end against a local web server. The page has to be deployed to `WEB_BASE_URL` (staging: `https://shadowbx.app`), which updates when `staging` is promoted to `main`.
 
 The setup wizard's optional last step for traders ("Get paid for your sales") uses the same flow. It marks setup complete once the link exists, before Stripe opens.
 
 ## Rules learned in testing (ITS-208)
 
-- **Seller website:** Stripe requires one for individual sellers and rejects placeholder domains. We send the seller's storefront, `https://cardmania.info/<username>`.
+- **Seller website:** Stripe requires one for individual sellers and rejects placeholder domains. We send the seller's storefront, `<WEB_BASE_URL>/<username>`.
 - **Terms of Service:** the seller has to accept Stripe's ToS themselves, so the platform can't attest on their behalf.
 - **Payout schedule:** sellers' payouts are set to `manual`, so funds wait in their Stripe balance until we release them.
 - **Fund availability:** sale funds become _available_ after Stripe's settlement delay. Until then, release returns `funds_not_available`, and the caller should retry later.
@@ -48,7 +48,7 @@ Edge function secrets (`supabase secrets set …` for staging, `supabase/functio
 | `STRIPE_SECRET_KEY`             | `sk_test_…` (staging), `sk_live_…` (production, later)                              |
 | `STRIPE_WEBHOOK_SECRET`         | Signing secret of the **platform** webhook endpoint                                 |
 | `STRIPE_CONNECT_WEBHOOK_SECRET` | Signing secret of the **Connect** webhook endpoint ("events on connected accounts") |
-| `WEB_BASE_URL`                  | Optional. Defaults to `https://cardmania.info`                                      |
+| `WEB_BASE_URL`                  | Required. The environment's `webBaseUrl` in `supabase/environments.json`            |
 
 Stripe Dashboard → Developers → Webhooks. Point both endpoints at `https://<project>.supabase.co/functions/v1/stripe-webhook`:
 

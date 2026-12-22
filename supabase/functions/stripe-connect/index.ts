@@ -19,7 +19,10 @@ import { createClient } from 'npm:@supabase/supabase-js'
 import { reportError, withSentry } from '@sentry-report'
 import { onboardingUrls } from './urls.ts'
 
-const WEB_BASE = (Deno.env.get('WEB_BASE_URL') ?? 'https://cardmania.info').replace(/\/$/, '')
+// The website for this environment (supabase/environments.json webBaseUrl): Stripe's return
+// pages and each seller's storefront URL. No default, so a new backend can't send sellers to
+// another environment's site; deploy.sh checks the secret matches environments.json.
+const WEB_BASE = Deno.env.get('WEB_BASE_URL')?.replace(/\/$/, '')
 const MCC_HOBBY_SHOPS = '5945'
 
 const admin = createClient(
@@ -66,7 +69,7 @@ async function syncRow(userId: string, account: V2Account): Promise<Row> {
   return data as Row
 }
 
-async function createAccount(user: { id: string; email?: string | null }) {
+async function createAccount(user: { id: string; email?: string | null }, webBase: string) {
   const stripe = stripeFromEnv()
   const { data: profile } = await admin
     .from('user_profile')
@@ -94,7 +97,7 @@ async function createAccount(user: { id: string; email?: string | null }) {
         responsibilities: { fees_collector: 'application', losses_collector: 'application' },
         profile: {
           product_description: 'Sells trading cards from a personal collection on ShadowBx',
-          ...(username ? { business_url: `${WEB_BASE}/${encodeURIComponent(username)}` } : {}),
+          ...(username ? { business_url: `${webBase}/${encodeURIComponent(username)}` } : {}),
         },
       },
       configuration: {
@@ -146,6 +149,13 @@ Deno.serve(
     const cors = corsHeaders(origin, 'POST, OPTIONS')
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors })
     if (req.method !== 'POST') return json({ error: 'method' }, { status: 405, headers: cors })
+    const webBase = WEB_BASE
+    if (!webBase) {
+      await reportError(new Error('stripe-connect: WEB_BASE_URL is not set'), {
+        fn: 'stripe-connect',
+      })
+      return json({ error: 'not_configured' }, { status: 503, headers: cors })
+    }
 
     try {
       const user = await requireUser(createSupabaseClient(req))
@@ -154,7 +164,7 @@ Deno.serve(
 
       switch (body.action) {
         case 'onboard': {
-          if (!row) row = await createAccount(user)
+          if (!row) row = await createAccount(user, webBase)
           const link = await stripeFromEnv().v2<{ url: string; expires_at: string }>(
             'POST',
             'core/account_links',
@@ -162,7 +172,7 @@ Deno.serve(
               account: row.stripe_account_id,
               use_case: {
                 type: 'account_onboarding',
-                account_onboarding: onboardingUrls(WEB_BASE, body.client),
+                account_onboarding: onboardingUrls(webBase, body.client),
               },
             }
           )
