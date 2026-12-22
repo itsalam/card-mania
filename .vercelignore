@@ -14,7 +14,7 @@ yarn-debug.*
 yarn-error.*
 .DS_Store
 # supabase/ is backend-only, except functions/: the app imports a shared helper from
-# functions/_shared (GradeBadge -> grade-key.ts). Negated (!) rules weren't honoured by the
+# functions/_shared (GradeBadge -> grade-key.ts), and app.config.js reads environments.json. Negated (!) rules weren't honoured by the
 # Vercel upload, so list what to leave out instead.
 supabase/migrations/
 supabase/tests/
@@ -22,7 +22,6 @@ supabase/local/
 supabase/tmp/
 supabase/seed.sql
 supabase/*.toml
-supabase/environments.json
 supabase/.gitignore
 supabase/functions/.env*
 ios/
