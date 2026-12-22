@@ -15,7 +15,7 @@ import * as SplashScreen from 'expo-splash-screen'
 import React, { ReactNode } from 'react'
 
 import { useEffectiveColorScheme } from '@/features/settings/hooks/effective-color-scheme'
-import { BRAND_PURPLE, NAV_THEME } from '@/lib/constants'
+import { BRAND_PURPLE, BRAND_SILVER, NAV_THEME } from '@/lib/constants'
 import {
   DarkTheme,
   DefaultTheme,
@@ -35,6 +35,10 @@ Colors.loadSchemes({
     $iconPrimary: BRAND_PURPLE[30],
     $iconPrimaryLight: BRAND_PURPLE[50],
     $outlinePrimary: BRAND_PURPLE[30],
+    // Sports silver (BRAND_SILVER): keylines and outlines in light; never text or fills.
+    $outlineSilver: BRAND_SILVER[50],
+    // A single highlight: a section's keyline, an active rim.
+    $highlightSilver: BRAND_SILVER[30],
     // Text and icons on a filled primary, danger or success surface: light in both themes.
     // ui-lib's $textDefaultLight is the inverse of $textDefault, so it turns dark in dark mode.
     $textOnFill: Colors.white,
@@ -58,6 +62,10 @@ Colors.loadSchemes({
     $iconPrimary: BRAND_PURPLE[60],
     $iconPrimaryLight: BRAND_PURPLE[50],
     $outlinePrimary: BRAND_PURPLE[60],
+    // In dark, silver clashes with light cards and text: everyday lines stay neutral (a muted
+    // silver), and full silver is kept for highlights only.
+    $outlineSilver: Colors.rgba(BRAND_SILVER[30], 0.35) ?? BRAND_SILVER[30],
+    $highlightSilver: BRAND_SILVER[70],
     $textOnFill: Colors.white,
     $iconOnFill: Colors.white,
     $accentViolet: Colors.violet50,

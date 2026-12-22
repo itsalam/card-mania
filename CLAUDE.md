@@ -93,6 +93,14 @@ Buttons and other interactive controls must respond to a tap immediately — nev
 
 Light is the default theme (users can pick Dark or System in Settings). The accent is ShadowBx purple, taken from the box mark: `BRAND_PURPLE` in `lib/constants.ts` feeds the `$…Primary…` tokens in `components/ui/theme/index.tsx`. Use the tokens, not the palette: `$backgroundPrimaryHeavy` for filled buttons (with `$textOnFill`), `$textPrimary`/`$iconPrimary` for links and active states, `$backgroundPrimaryLight` only as a tint behind dark text — never as a fill under white text or as a text colour. Design reference: the adjusted Master File mockup (ITS-170).
 
+### Sports silver accent
+
+Silver (`BRAND_SILVER` in `lib/constants.ts`) is the accent beside the purple, for keylines, outlines and rims, never text or fills. Use the tokens: `$outlineSilver` for everyday keylines and outlines, `$highlightSilver` for a single highlight (a section's keyline, an active rim).
+
+- **Light:** silver can draw everyday lines and pill outlines.
+- **Dark:** silver clashes with light cards and text, so it is a highlight only. `$outlineSilver` drops to a muted silver there; keep full silver to one highlight per section, and use the neutral outline for everything else.
+- **Halftone (web landing):** round-dot Ben-Day dots go on background gradients only, never on a card's container, and never behind a card: leave a clear lane along the cards' path. Light uses purple dots; dark uses ink dots, darker than the glow, so silver and the cards stay the lightest things on screen.
+
 ### Color usage
 
 All colors must come from `Colors` (`react-native-ui-lib`, imported as `import { Colors } from 'react-native-ui-lib'`) — e.g. `Colors.$textDefault`, `Colors.$textDanger`, `Colors.$backgroundElevated`, `Colors.rgba(Colors.$outlineNeutral, 0.4)`. `Colors.$xxx` tokens are resolved from the active theme (light/dark) at runtime; a literal hardcoded at compile time (`'white'`, `'#fff'`, `color="white"`) or a static Tailwind color utility (`text-white`, `bg-white`, `text-red-400`) is frozen to that literal value regardless of theme and will visibly mismatch the surrounding UI when the theme changes.

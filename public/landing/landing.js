@@ -4,7 +4,6 @@ import { fonts, front } from './art.js'
 
 const $ = (s, root = document) => root.querySelector(s)
 const $$ = (s, root = document) => [...root.querySelectorAll(s)]
-const still = matchMedia('(prefers-reduced-motion: reduce)').matches
 const dark = matchMedia('(prefers-color-scheme: dark)')
 document.documentElement.classList.add('js')
 
@@ -63,7 +62,7 @@ const SPAN = {
   Y: 'Past year',
   All: 'All time',
 }
-/** The slabbed card, with its own year of value for its back. */
+/** The card drawn flat in the hero when there's no WebGL. */
 const CARD = {
   color: '#662d91',
   name: 'The Shadow Box',
@@ -111,129 +110,146 @@ for (const card of $$('.val')) {
   new ResizeObserver(() => draw(current())).observe(svg)
 }
 
-// ── Ordered dithering: grain over the gradients, and dithered edges ────────
-// prettier-ignore
-const BAYER = [
-  0, 32, 8, 40, 2, 34, 10, 42, 48, 16, 56, 24, 50, 18, 58, 26,
-  12, 44, 4, 36, 14, 46, 6, 38, 60, 28, 52, 20, 62, 30, 54, 22,
-  3, 35, 11, 43, 1, 33, 9, 41, 51, 19, 59, 27, 49, 17, 57, 25,
-  15, 47, 7, 39, 13, 45, 5, 37, 63, 31, 55, 23, 61, 29, 53, 21,
-].map((n) => (n + 0.5) / 64)
+// ── Halftone: round dots on background gradients only, never on a card's container ────────
+// Ben-Day style: a coarse 13px screen at 15°. A dot's area follows the tone, so light tones are
+// pinpricks and full tone is dots touching. Light mode prints purple dots; dark mode prints ink
+// dots, darker than the glow, so the silver slabs stay the lightest thing on screen.
 
-/** Two-colour ordered dither of field(x, y) in 0..1 onto `canvas`, `px` CSS pixels a dot. `off` null is transparent. */
-function dither(canvas, field, on, off, px) {
-  const w = Math.ceil(canvas.clientWidth / px)
-  const h = Math.ceil(canvas.clientHeight / px)
+/** Dots of `color` over `canvas` for field(x, y) → 0..1 (x, y in 0..1 of the canvas). */
+function halftone(canvas, field, color, { cell = 13, angle = 15, clear = true } = {}) {
+  const dpr = Math.min(devicePixelRatio, 2)
+  const w = canvas.clientWidth
+  const h = canvas.clientHeight
   if (!w || !h) return
-  canvas.width = w
-  canvas.height = h
+  if (clear) {
+    canvas.width = Math.round(w * dpr)
+    canvas.height = Math.round(h * dpr)
+  }
   const c = canvas.getContext('2d')
-  const img = c.createImageData(w, h)
-  for (let y = 0; y < h; y++)
-    for (let x = 0; x < w; x++) {
-      const col = field(x / w, y / h) > BAYER[(y & 7) * 8 + (x & 7)] ? on : off
-      if (col) img.data.set([...col, 255], (y * w + x) * 4)
+  c.setTransform(dpr, 0, 0, dpr, 0, 0)
+  c.fillStyle = color
+  const a = (angle * Math.PI) / 180
+  const cos = Math.cos(a)
+  const sin = Math.sin(a)
+  const R = Math.hypot(w, h) / 2 + cell
+  for (let u = -R; u <= R; u += cell)
+    for (let v = -R; v <= R; v += cell) {
+      const x = w / 2 + u * cos - v * sin
+      const y = h / 2 + u * sin + v * cos
+      if (x < -cell || y < -cell || x > w + cell || y > h + cell) continue
+      const t = Math.min(1, field(x / w, y / h))
+      if (t <= 0.03) continue
+      c.beginPath()
+      c.arc(x, y, Math.sqrt(t) * cell * 0.6, 0, Math.PI * 2)
+      c.fill()
     }
-  c.putImageData(img, 0, 0)
 }
-const noise = (x, y) => {
-  const v = Math.sin(x * 1298.98 + y * 7823.3) * 43758.5453
-  return v - Math.floor(v)
-}
-const up = (x, y) => 1.05 * (1 - y)
-const down = (x, y) => 1.05 * y
+const ink = () => (dark.matches ? 'rgba(8, 6, 14, 0.55)' : 'rgba(102, 45, 145, 0.3)')
+const clamp = (v) => Math.min(1, Math.max(0, v))
+
 function surfaces() {
-  const page = getComputedStyle(document.body).backgroundColor.match(/\d+/g).slice(0, 3).map(Number)
-  for (const c of $$('canvas.grain')) dither(c, noise, [255, 255, 255], [0, 0, 0], 2)
-  for (const c of $$('canvas.fade')) dither(c, c.dataset.dir === 'up' ? up : down, page, null, 2)
+  const page = getComputedStyle(document.body).backgroundColor
+  // The hero: densest away from the text. A clear lane along the slabs' path keeps every dot
+  // out from behind a card (the slabs are clear plastic, so dots would show through).
+  const hero = $('.shell canvas.ht')
+  if (hero) {
+    const w = hero.clientWidth
+    const h = hero.clientHeight
+    const base =
+      w < 760
+        ? (x, y) => Math.max(0, 1 - y / 0.5) * 0.85
+        : (x, y) => clamp((x - 0.44) * 1.5 + (y - 0.3) * 0.8)
+    const belt = $('.shell canvas.stage')?.track
+    let field = base
+    if (belt) {
+      const pts = Array.from({ length: 80 }, (_, i) => belt.path(i / 79))
+      field = (x, y) => {
+        let d = Infinity
+        for (const p of pts) d = Math.min(d, Math.hypot(p.x - x * w, p.y - y * h))
+        const k = clamp((d - belt.size * 0.45) / (belt.size * 0.9))
+        return base(x, y) * k * k
+      }
+    }
+    halftone(hero, field, ink())
+  }
+  // The closing band: dots rise toward the lower right, and its top edge dissolves into the page.
+  for (const band of $$('.join canvas.ht')) {
+    halftone(band, (x, y) => clamp(x * 0.7 + y * 0.6 - 0.15), ink())
+    halftone(band, (x, y) => Math.max(0, 1 - (y * band.clientHeight) / 110), page, { clear: false })
+  }
 }
 
-// ── The card art in the listings and the offers ────────────────────────────
+// ── The card art in the listings ───────────────────────────────────────────
 async function art() {
   await fonts()
   for (const c of $$('canvas[data-art]')) {
-    const k = front(c.dataset.art, c.closest('.offer') ? 120 : 400)
+    const k = front(c.dataset.art, 400)
     c.width = k.width
     c.height = k.height
     c.getContext('2d').drawImage(k, 0, 0)
   }
+}
+
+// ── The hero: a shoulder-cut container and the slab conveyor ───────────────
+async function hero() {
+  const shell = $('.shell')
+  const tx = $('.tx', shell)
+  // Where the text sits in the shell; its top is the headline's, not the block's padding.
+  const rel = () => {
+    const s = shell.getBoundingClientRect()
+    const b = tx.getBoundingClientRect()
+    const t = tx.firstElementChild.getBoundingClientRect()
+    return {
+      left: b.left - s.left,
+      right: b.right - s.left,
+      top: t.top - s.top,
+      bottom: b.bottom - s.top,
+    }
+  }
+  const { shoulder } = await import('./shoulder.js')
+  const fit = shoulder(shell, $('.box', shell), { R: 28, r: 30, gap: 10 })
+  addEventListener('resize', fit)
+  // Drawn flat in the free space until WebGL takes over, or if it can't.
+  await fonts()
+  $('.flatcard', shell).append(front(CARD.color, 500))
+  const { carousel, curve, CARDS, focusTrack, nearest } = await import('./carousel.js')
+  const stage = $('canvas.stage', shell)
+  stage.addEventListener('track', surfaces)
+  await carousel(stage, {
+    cards: CARDS.slice(0, 6),
+    button: $('[data-pause]', shell),
+    track: (W, H) => {
+      const T = rel()
+      if (W < 760) {
+        // Phones: the cards ride the band above the text, right to left, focused mid-band.
+        const s = Math.min(T.top * 0.46, W * 0.44)
+        const path = curve([
+          [W + s * 0.5, T.top - s * 0.62],
+          [W * 0.68, T.top - s * 0.78],
+          [W * 0.32, s * 0.78],
+          [-s * 0.5, s * 0.25],
+        ])
+        return focusTrack(path, s, nearest(path, { x: W / 2, y: T.top / 2 }))
+      }
+      // Wide: up from the lower right, through a focus point in the middle of the free space
+      // beside the text, and out over the top of the text.
+      const s = Math.min(H * 0.3, W * 0.17)
+      const F = { x: (T.right + W) / 2, y: H / 2 }
+      const path = curve([
+        [W + s * 0.3, H + s * 0.6],
+        [(F.x + W) / 2 + s * 0.15, (F.y + H) / 2 + s * 0.1],
+        [F.x, F.y],
+        [F.x - s * 0.55, F.y - s * 0.95],
+        [T.right * 0.55, -s * 0.6],
+      ])
+      return focusTrack(path, s, nearest(path, F))
+    },
+  })
+}
+
+art().then(() => {
   surfaces()
   addEventListener('resize', surfaces)
   dark.addEventListener('change', surfaces)
-}
-
-// ── The slab: one fixed WebGL canvas, with the card placed over #spot ──────
-async function slab3d() {
-  const spot = $('#spot')
-  spot.append(front(CARD.color, 500)) // drawn flat until WebGL takes over, or if it can't
-  let kit, stage
-  try {
-    kit = await import('./slab.js')
-    stage = kit.setup($('#gl'))
-  } catch {
-    return
-  }
-  const { THREE, slab } = kit
-  const { scene, cam, r } = stage
-  scene.add(new THREE.AmbientLight('#fff', 1.1))
-  const key = new THREE.DirectionalLight('#fff', 1.2)
-  scene.add(key)
-  const card = slab(CARD)
-  scene.add(card)
-  let mx = 0
-  let my = 0
-  let lx = 0
-  let ly = 0
-  let queued = false
-  function frame() {
-    queued = false
-    const b = spot.getBoundingClientRect()
-    card.visible = b.bottom > -200 && b.top < innerHeight + 200
-    // It turns over to its back, the card's year of value, as the hero scrolls away.
-    const t = still ? 0 : Math.min(1, Math.max(0, -b.top / (b.height * 1.4)))
-    card.position.set(
-      b.left + b.width / 2 - innerWidth / 2,
-      innerHeight / 2 - b.top - b.height / 2,
-      0
-    )
-    card.scale.setScalar(b.height / 5.44)
-    card.rotation.set(0.06 + ly * 0.07, -0.32 + lx * 0.22 + t * Math.PI, -0.04)
-    key.position.set(-0.5 + lx, 0.8 - ly, 1.2)
-    r.render(scene, cam)
-    if (Math.abs(mx - lx) + Math.abs(my - ly) > 0.004) {
-      lx += (mx - lx) * 0.1
-      ly += (my - ly) * 0.1
-      ask()
-    }
-  }
-  // Draw only when something moved, so an idle page costs nothing.
-  function ask() {
-    if (queued) return
-    queued = true
-    requestAnimationFrame(frame)
-  }
-  function size() {
-    stage.size()
-    cam.position.z = innerHeight / 2 / Math.tan((cam.fov * Math.PI) / 360)
-    cam.near = cam.position.z / 20
-    cam.far = cam.position.z * 3
-    cam.updateProjectionMatrix()
-    ask()
-  }
-  addEventListener('resize', size)
-  addEventListener('scroll', ask, { passive: true })
-  if (!still && matchMedia('(hover: hover)').matches)
-    addEventListener(
-      'pointermove',
-      (e) => {
-        mx = (e.clientX / innerWidth) * 2 - 1
-        my = (e.clientY / innerHeight) * 2 - 1
-        ask()
-      },
-      { passive: true }
-    )
-  size()
-  document.documentElement.classList.add('has3d')
-}
-
-art().then(slab3d)
+})
+hero()
