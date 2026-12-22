@@ -199,6 +199,24 @@ if [ "$SKIP_FUNCTIONS" = 0 ]; then
   fi
 fi
 
+# The website this backend sends people to (Stripe return pages, seller storefronts) must be
+# this environment's, from environments.json. Secret values can't be read back, but the list
+# shows each value's SHA-256, so compare that.
+WEB_BASE_URL_EXPECTED="$(node -p "(require('./supabase/environments.json')['$ENV_NAME'] || {}).webBaseUrl || ''")"
+if [ -n "$WEB_BASE_URL_EXPECTED" ]; then
+  WEB_DIGEST="$(supabase secrets list --project-ref "$PROJECT_REF" 2>/dev/null |
+    awk -F'|' '{gsub(/ /,"",$1); gsub(/ /,"",$2); if ($1 == "WEB_BASE_URL") print $2}')"
+  WANT_DIGEST="$(printf '%s' "$WEB_BASE_URL_EXPECTED" | shasum -a 256 | cut -d' ' -f1)"
+  if [ -z "$WEB_DIGEST" ]; then
+    yellow "! WEB_BASE_URL isn't set on $ENV_NAME; stripe-connect refuses to run without it:"
+    echo "    supabase secrets set --project-ref $PROJECT_REF WEB_BASE_URL=$WEB_BASE_URL_EXPECTED"
+  elif [ "$WEB_DIGEST" != "$WANT_DIGEST" ]; then
+    yellow "! WEB_BASE_URL on $ENV_NAME isn't $WEB_BASE_URL_EXPECTED (environments.json webBaseUrl)"
+  else
+    green "✓ WEB_BASE_URL is $WEB_BASE_URL_EXPECTED"
+  fi
+fi
+
 # ── confirm ─────────────────────────────────────────────────────────────────
 
 if [ "$DRY_RUN" = 1 ]; then

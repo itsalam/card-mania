@@ -1,4 +1,5 @@
 const fs = require('fs')
+const environments = require('./supabase/environments.json')
 
 // Android push needs a Firebase config (FCM v1). Keep it out of git: EAS builds get it from a
 // file env var (GOOGLE_SERVICES_JSON); local builds read ./google-services.json if present.
@@ -118,6 +119,9 @@ const config = {
         process.env.EXPO_PUBLIC_SUPABASE_URL ?? 'https://zijgqgpwmqrgnzcictcb.supabase.co',
       supabaseKey:
         process.env.EXPO_PUBLIC_SUPABASE_KEY ?? 'sb_publishable_pA4yv9B6SuKYjzKlIvnDDw_3R9J1ATm',
+      // The website share links point at (storefronts, posts). Set EXPO_PUBLIC_WEB_ORIGIN when a
+      // build talks to another backend; it defaults to staging's site (environments.json).
+      webOrigin: process.env.EXPO_PUBLIC_WEB_ORIGIN ?? environments.staging.webBaseUrl,
     },
     runtimeVersion: {
       policy: 'appVersion',
