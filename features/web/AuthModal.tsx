@@ -3,6 +3,7 @@ import { TextField } from '@/components/ui/input/base-input'
 import { Separator } from '@/components/ui/separator'
 import { Text } from '@/components/ui/text/base-text'
 import { classifyAuthError, isBlockingPhoneError } from '@/features/splash/authErrors'
+import { ForgotPasswordForm } from '@/features/splash/ForgotPasswordForm'
 import { OtpInput } from '@/features/splash/OtpInput'
 import {
   COUNTRIES,
@@ -153,7 +154,7 @@ type Props = {
 
 export function AuthModal({ onClose }: Props) {
   const { signInWithPhone, verifyPhoneOtp } = useUserStore()
-  const [view, setView] = useState<'main' | 'signup'>('main')
+  const [view, setView] = useState<'main' | 'signup' | 'forgot'>('main')
 
   // Tab
   const [mainTab, setMainTab] = useState<'phone' | 'email'>('phone')
@@ -411,7 +412,7 @@ export function AuthModal({ onClose }: Props) {
                         ? 220
                         : 76
                       : emailFlow.emailStep === 'password'
-                        ? 96
+                        ? 124
                         : 76,
                 } as any,
               ]}
@@ -632,6 +633,19 @@ export function AuthModal({ onClose }: Props) {
                       width: '100%',
                     }}
                   />
+                  <TouchableOpacity
+                    testID="forgot_password_link"
+                    onPress={() => {
+                      emailFlow.setError(null)
+                      setView('forgot')
+                    }}
+                    accessibilityRole="link"
+                    style={{ alignSelf: 'flex-end' }}
+                  >
+                    <Text style={{ color: Colors.$textPrimary, fontSize: 13, fontWeight: '600' }}>
+                      Forgot password?
+                    </Text>
+                  </TouchableOpacity>
                 </View>
               </View>
             </View>
@@ -751,6 +765,18 @@ export function AuthModal({ onClose }: Props) {
               </View>
               <Text>Continue with Facebook</Text>
             </AppButton>
+          </MotiView>
+        ) : view === 'forgot' ? (
+          <MotiView
+            from={{ opacity: 0, translateX: 16 }}
+            animate={{ opacity: 1, translateX: 0 }}
+            transition={{ type: 'timing', duration: 180 }}
+          >
+            <ForgotPasswordForm
+              initialEmail={emailFlow.email.trim() || undefined}
+              onBack={() => setView('main')}
+              onSuccess={onClose}
+            />
           </MotiView>
         ) : (
           <MotiView

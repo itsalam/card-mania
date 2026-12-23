@@ -49,8 +49,9 @@ export const EMAILS = [
     subject: 'Reset your ShadowBx password',
     heading: 'Reset your password',
     intro: `Enter the code below in the ShadowBx app to choose a new password for ${strong('{{ .Email }}')}.`,
+    // Code only (ITS-240): the app takes the code with the new password. A link would sign the
+    // user in on the website without asking for a new password, and native has no handler.
     code: true,
-    button: { label: 'Reset my password', lead: 'Or reset via link:' },
     note: "If you didn't ask to reset your password, you can ignore this email. Your password won't change.",
   },
   {
