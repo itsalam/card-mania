@@ -28,6 +28,8 @@ module.exports = defineConfig([
       // Retool admin console exports (ITS-116): Retool's own React/JSON, imports Retool-only
       // modules — kept verbatim so it re-imports cleanly. See retool/README.md.
       'retool/**',
+      // Third-party code the static landing page loads (ITS-238).
+      'public/landing/vendor/**',
     ],
   },
 ])

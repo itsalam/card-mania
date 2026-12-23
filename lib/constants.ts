@@ -16,6 +16,19 @@ export const BRAND_PURPLE = {
   80: '#ece3f3',
 } as const
 
+/**
+ * Sports silver, the accent beside the purple (ITS-238): keylines, outlines and rims, never text
+ * or fills. In light it can draw everyday lines; in dark it clashes with light cards and text, so
+ * there it is a highlight only (one keyline per section, an active rim). Use the theme tokens
+ * `$outlineSilver` and `$highlightSilver`, not these values.
+ */
+export const BRAND_SILVER = {
+  30: '#8a9399',
+  50: '#a5acaf',
+  70: '#c4ced4',
+  90: '#e6eaed',
+} as const
+
 export const NAV_THEME = {
   light: {
     background: Colors.white, // background

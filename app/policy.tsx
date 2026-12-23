@@ -37,6 +37,10 @@ export default function PrivacyPolicyPage() {
             label="Messages and trade activity"
             body="the messages you send to other users and the details of trades you propose or complete, used to operate the messaging and trading features."
           />
+          <Bullet
+            label="Waitlist email"
+            body="if you join the waitlist on shadowbx.io, we keep your email address and the date you joined, and use them only to tell you when ShadowBx launches. Email us to be removed."
+          />
         </View>
         <Text style={styles.body}>
           We do not collect more information than is necessary to provide these services.
