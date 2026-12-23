@@ -8,6 +8,7 @@
  * covered automatically because they share the same prefix.
  */
 export const PROTECTED_ROUTE_PREFIXES = [
+  '/trading',
   '/offers',
   '/cart',
   '/transactions',
