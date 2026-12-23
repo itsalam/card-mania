@@ -3374,6 +3374,31 @@ export type Database = {
         }
         Relationships: []
       }
+      waitlist_signups: {
+        Row: {
+          consent_text: string
+          created_at: string
+          email: string
+          id: number
+          unsubscribed_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          consent_text: string
+          created_at?: string
+          email: string
+          id?: never
+          unsubscribed_at?: string | null
+        }
+        Update: {
+          consent_text?: string
+          created_at?: string
+          email?: string
+          id?: never
+          unsubscribed_at?: string | null
+        }
+        Relationships: []
+      }
       wishlist: {
         Row: {
           collection_id: string
@@ -5286,6 +5311,10 @@ export type Database = {
           serial_number: string
           unrealized_cents: number
         }[]
+      }
+      join_waitlist: {
+        Args: { p_consent_text: string; p_email: string }
+        Returns: undefined
       }
       like_escape: { Args: { p: string }; Returns: string }
       list_card_genres: {
