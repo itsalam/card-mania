@@ -25,6 +25,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { G, Path } from 'react-native-svg'
 import { Colors } from 'react-native-ui-lib'
 import { CountryPicker } from './CountryPicker'
+import { ForgotPasswordForm } from './ForgotPasswordForm'
 import { OtpInput } from './OtpInput'
 import { SignUpForm } from './SignUpForm'
 import { classifyAuthError, isBlockingPhoneError } from './authErrors'
@@ -118,7 +119,7 @@ export function SplashPage({ initialSignUp }: { initialSignUp?: boolean }) {
   const insets = useSafeAreaInsets()
 
   // 'phone' is the primary / default view
-  const [view, setView] = useState<'phone' | 'signup'>('phone')
+  const [view, setView] = useState<'phone' | 'signup' | 'forgot'>('phone')
 
   // Main page tab
   const [mainTab, setMainTab] = useState<'phone' | 'email'>('phone')
@@ -320,6 +321,23 @@ export function SplashPage({ initialSignUp }: { initialSignUp?: boolean }) {
     gap: 16,
     width: '100%' as const,
     paddingBottom: 32,
+  }
+
+  // ── Forgot password (ITS-240) ───────────────────────────────────────────────
+  if (view === 'forgot') {
+    return (
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+        <GradientBackground style={{ flex: 1 }}>
+          {logoNode}
+          <View style={{ paddingHorizontal: 32 }}>
+            <ForgotPasswordForm
+              initialEmail={emailFlow.email.trim() || undefined}
+              onBack={() => goTo('phone', -1)}
+            />
+          </View>
+        </GradientBackground>
+      </KeyboardAvoidingView>
+    )
   }
 
   // ── Sign-up ──────────────────────────────────────────────────────────────────
@@ -599,6 +617,16 @@ export function SplashPage({ initialSignUp }: { initialSignUp?: boolean }) {
                         minHeight: 60,
                       }}
                     />
+                    <TouchableOpacity
+                      testID="forgot_password_link"
+                      onPress={() => goTo('forgot')}
+                      accessibilityRole="link"
+                      style={{ alignSelf: 'flex-end', paddingVertical: 4 }}
+                    >
+                      <Text style={{ color: Colors.$textPrimary, fontSize: 13, fontWeight: '600' }}>
+                        Forgot password?
+                      </Text>
+                    </TouchableOpacity>
                   </MotiView>
                 )}
               </Animated.View>
