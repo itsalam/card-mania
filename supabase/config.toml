@@ -380,6 +380,10 @@ verify_jwt = true
 [functions.image-proxy]
 verify_jwt = false
 
+# Public sign-up form on shadowbx.io, reached through /api/waitlist (vercel.json).
+[functions.waitlist]
+verify_jwt = false
+
 [functions.image-commit]
 enabled = true
 verify_jwt = false
