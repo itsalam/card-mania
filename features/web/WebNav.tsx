@@ -20,7 +20,6 @@ import {
   Menu,
   Settings as SettingsIcon,
   ShoppingCart,
-  Tag,
   User,
 } from 'lucide-react-native'
 import { MotiView } from 'moti'
@@ -92,10 +91,12 @@ export function WebNav({
 
   const PORTRAIT_TABS = [
     { href: '/', label: 'Home', Icon: Home, authRequired: false },
-    { href: '/offers', label: 'Offers', Icon: Tag, authRequired: true },
-    { href: '/transactions', label: 'Transactions', Icon: ArrowLeftRight, authRequired: true },
+    // Offers and Trades share one Trading page, like the app's Trading tab (ITS-234).
+    { href: '/trading', label: 'Trading', Icon: ArrowLeftRight, authRequired: true },
     { href: '/settings', label: 'Settings', Icon: SettingsIcon, authRequired: true },
   ]
+  // Order detail pages (/transactions/<id>) sit under Trading too.
+  const ALSO_ACTIVE: Record<string, string[]> = { '/trading': ['/transactions'] }
 
   const menu = (
     <View
@@ -115,7 +116,10 @@ export function WebNav({
       }
     >
       {PORTRAIT_TABS.filter((t) => !t.authRequired || currentUser).map(({ href, label, Icon }) => {
-        const isActive = href === '/' ? pathname === '/' : pathname.startsWith(href)
+        const isActive =
+          href === '/'
+            ? pathname === '/'
+            : [href, ...(ALSO_ACTIVE[href] ?? [])].some((p) => pathname.startsWith(p))
         return (
           <Link key={href} href={href as any} asChild>
             <Pressable

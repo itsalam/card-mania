@@ -45,6 +45,8 @@ export default function WebRootLayout() {
           {/* Public: Stripe hands app sellers back here after onboarding (ITS-149) */}
           <Stack.Screen name="payouts-return" options={{ headerShown: false }} />
           {/* Authenticated web routes — see lib/auth/protectedRoutes.ts */}
+          <Stack.Screen name="trading" options={{ headerShown: false }} />
+          {/* Old Offers/Transactions links: redirect to /trading (ITS-234) */}
           <Stack.Screen name="offers" options={{ headerShown: false }} />
           <Stack.Screen name="cart" options={{ headerShown: false }} />
           <Stack.Screen name="transactions" options={{ headerShown: false }} />

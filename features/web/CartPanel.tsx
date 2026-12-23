@@ -66,7 +66,7 @@ export function CartPanel() {
       }
       showToast({ message: 'Offer sent!' })
       setOpen(false)
-      router.push('/offers' as any)
+      router.push('/trading?tab=offers' as any)
     } catch (e: any) {
       showToast({ message: e?.message ?? 'Failed to send offer' })
     }

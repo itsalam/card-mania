@@ -73,7 +73,7 @@ export default function WebCartPage() {
         })
       }
       showToast({ message: 'Offer sent!' })
-      router.push('/offers' as any)
+      router.push('/trading?tab=offers' as any)
     } catch (e: any) {
       showToast({ message: e?.message ?? 'Failed to send offer' })
     }

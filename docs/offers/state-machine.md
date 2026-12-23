@@ -123,7 +123,7 @@ offer back if payment doesn't arrive.
   side can bind to.
 - When you're waiting: **Cancel Offer** (buyer) or **Withdraw Counter** (seller).
 - Inbox filters add **Active** (pending + countered + accepted), **Countered** and
-  **Expired** on native (`app/(tabs)/offers.tsx`) and web (`features/web/WebOffersPage.tsx`).
+  **Expired** on native (`app/(tabs)/offers.tsx`) and web (`features/web/WebOffersPane.tsx`).
   An open offer past its deadline shows as expired before the cron job catches up.
 
 ### Design references (Mobbin)

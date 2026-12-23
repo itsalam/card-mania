@@ -47,6 +47,11 @@ const SPRING_TRAIL: Parameters<typeof withSpring>[1] = {
 
 const INDICATOR_PAD = 3
 
+// The sliding indicator is a Reanimated style, which never updates on web (worklets are stubbed
+// there, see lib/stubs), so it stays at width 0. On web the active trigger draws the same tint
+// itself instead (ITS-234).
+const STATIC_INDICATOR = Platform.OS === 'web'
+
 // ─── Indicator context ───────────────────────────────────────────────────────
 
 interface TabIndicatorCtx {
@@ -208,19 +213,21 @@ function TabsList({
         ])}
         {...props}
       >
-        <Animated.View
-          pointerEvents="none"
-          style={[
-            {
-              position: 'absolute',
-              top: INDICATOR_PAD,
-              bottom: INDICATOR_PAD,
-              borderRadius: 999,
-              backgroundColor: Colors.rgba(Colors.$backgroundPrimaryHeavy, 0.35),
-            },
-            indicatorStyle,
-          ]}
-        />
+        {!STATIC_INDICATOR && (
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              {
+                position: 'absolute',
+                top: INDICATOR_PAD,
+                bottom: INDICATOR_PAD,
+                borderRadius: 999,
+                backgroundColor: Colors.rgba(Colors.$backgroundPrimaryHeavy, 0.35),
+              },
+              indicatorStyle,
+            ]}
+          />
+        )}
         {children}
       </TabsPrimitive.List>
     </TabIndicatorContext.Provider>
@@ -291,19 +298,21 @@ function TabsScrollList({
     >
       <TabIndicatorContext.Provider value={{ registerLayout }}>
         <View style={{ flexDirection: 'row', position: 'relative' }}>
-          <Animated.View
-            pointerEvents="none"
-            style={[
-              {
-                position: 'absolute',
-                top: INDICATOR_PAD,
-                bottom: INDICATOR_PAD,
-                borderRadius: 999,
-                backgroundColor: Colors.rgba(Colors.$backgroundPrimaryHeavy, 0.35),
-              },
-              indicatorStyle,
-            ]}
-          />
+          {!STATIC_INDICATOR && (
+            <Animated.View
+              pointerEvents="none"
+              style={[
+                {
+                  position: 'absolute',
+                  top: INDICATOR_PAD,
+                  bottom: INDICATOR_PAD,
+                  borderRadius: 999,
+                  backgroundColor: Colors.rgba(Colors.$backgroundPrimaryHeavy, 0.35),
+                },
+                indicatorStyle,
+              ]}
+            />
+          )}
           {children}
         </View>
       </TabIndicatorContext.Provider>
@@ -413,8 +422,9 @@ function TabsTrigger({
           },
           style as StyleProp<ViewStyle>,
           // Fallback active background when outside a TabIndicatorContext
-          // (e.g. a fixed slot trigger not participating in the shared indicator)
-          !ctx && isActive
+          // (e.g. a fixed slot trigger not participating in the shared indicator), and on web,
+          // where the sliding indicator can't animate (STATIC_INDICATOR)
+          (!ctx || STATIC_INDICATOR) && isActive
             ? { backgroundColor: Colors.rgba(Colors.$backgroundPrimaryHeavy, 0.35) }
             : null,
         ])}
