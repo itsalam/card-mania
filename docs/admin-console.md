@@ -145,7 +145,7 @@ The **Search tuning** tab (`pages/SearchTuning.tsx`) edits `public.search_config
 
 ## Ops dashboards (ITS-117)
 
-For the `ops` role (and owners): scheduled jobs, pipelines (price refresh, enrichment, notifications, CardHedger usage) and client errors.
+For the `ops` role (and owners): scheduled jobs, pipelines (price refresh, enrichment, notifications, CardHedger usage), client errors and Sentry errors.
 
 ### Scheduled jobs
 
@@ -217,7 +217,12 @@ No `Content-Profile` header: it isn't a PostgREST call. Every request is JSON wi
 - `by_project` is counted from at most 100 issues, so it's a sample when `unresolved` is above 100.
 - Errors: `401` no token, `403` not an ops admin, `400` bad input, `404` no such issue, `502` Sentry refused or failed, `503` the function's Sentry secrets aren't set.
 
-**Errors panel (user detail):** run `user_issues` with the selected user's id, show `short_id`, `title`, `project`, `events`, `last_seen` in a table, and open `url` on row click. The **Errors** dashboard tile runs `counts`.
+**In Retool:** the **Sentry errors** tab (`/sentry`, ops and owners) in `retool/apps/admin-console`:
+
+- **Tiles** (`counts`): unresolved issues in the window, unresolved issues first seen in the last 24 hours, and unresolved issues by project. The window is 24 hours, 14 days or 90 days.
+- **Errors for a user** (`user_issues`): paste an app user's id, or open one from a Client errors row (**Sentry issues for this user** links to `/sentry?user=<id>`). The table shows each issue's title, short id, project, level, event count and last seen. Each row links out to the issue in Sentry, and clicking a row expands it with the latest event (`issue`): exception, in-app frames and tags.
+- The console has no user detail page yet. The panel is a self-contained component (`frontend/components/SentryErrorsPanel.tsx`, which takes a `userId`), so a later user page can embed it as is.
+- Backend functions `getSentryUserIssues`, `getSentryIssue` and `getSentryCounts` share `backend/admin/adminSentry.ts`. It posts to `/functions/v1/admin-sentry` through the `card-mania-staging` resource with the signed-in admin's token, exactly like `callRpc` but without `Content-Profile`. It returns the same `{ok, data | message}` shape. When the functions gateway rejects an expired token with a 401, it reports PostgREST's expiry code, so `callAdmin` refreshes the session and retries once.
 
 **Secrets (once per environment):** in Sentry, **Settings → Developer Settings → Custom Integrations → Create New Integration → Internal Integration**, named `admin-console`, with **Issue & Event: Read** and **Project: Read** and nothing else. Copy its token, then:
 
