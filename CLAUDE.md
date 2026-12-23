@@ -30,16 +30,17 @@ github.com/itsalam/card-mania
 The website is **not** deployed from git: merging or pushing deploys no web code. Connecting Vercel to GitHub is ITS-233.
 
 - **Vercel team** `vincent-lam-s-projects`, which needs that team's login; the `itsalam` Vercel account can't see it. Two projects:
-  - `card-mania` serves **cardmania.info** and is deployed from `main`.
-  - `card-mania-staging` serves **card-mania-staging.vercel.app** and is deployed from `staging`.
+  - `card-mania` serves **shadowbx.app**, **shadowbx.io** (both also with `www`) and **cardmania.info** (redirects only), and is deployed from `main`.
+  - `card-mania-staging` serves **staging.shadowbx.app** and is deployed from `staging`.
   - Both use the **staging** Supabase project for now.
 - **To deploy:** make a clean worktree of the branch, run `vercel link --yes --project <project>`, then `vercel deploy --prod --yes`. Vercel runs the build (`npx expo export --platform web`, see `vercel.json`), with the env vars set in the Vercel project, not your local `.env*`. The build takes about 5 minutes. Check that it went live with `curl -sI <site> | grep last-modified`.
 - **Rolling back:** `scripts/rollback.sh web live|staging` or `scripts/rollback.sh backend staging` (add `--dry-run` first), then revert the bad PR. Runbook: `docs/rollback.md`.
 - **`main` is protected:** changes need a PR with the `quality` check passing, admins included; no force-pushes. Promote with a `staging` → `main` PR and a **merge commit**, never a squash, or later promotions conflict.
-- **`main` means "what's on cardmania.info".** Promote `staging` to `main` right before deploying the live site, and deploy that site only from `main`.
-- **Env vars:** `EXPO_PUBLIC_*` values are compiled into the bundle and public. The CLI refuses key-looking ones (Supabase publishable key, Sentry DSN, Stripe `pk_`) unless you pass `--type config`. cardmania.info has no `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY` yet, so checkout there shows "Payments aren't set up in this build". `vercel env rm` needs the user's approval, even with `--yes`.
-- **`.vercelignore`:** keep `supabase/functions/` in the upload, because the app imports `supabase/functions/_shared/grade-key.ts`. Leave out other backend paths by name; `!` negation rules aren't honoured by the upload.
-- **Domains (ITS-217):** moving from cardmania.info to **shadowbx.app** (the product) and **shadowbx.io** (landing, `/terms`, `/policy`), with `staging.shadowbx.app` for staging. One build serves all of them: `vercel.json` redirects by host. cardmania.info sends `/`, `/terms` and `/policy` to .io and every other path to the same path on .app, except `/api/ebay/deletion` until eBay's registered URL changes. .io sends anything that isn't its own page to .app. DNS for all three domains is at Porkbun, where a wildcard sends unknown subdomains to a parking page, so each host needs its own record. Don't deploy the redirects until both new domains serve HTTPS.
+- **`main` means "what's on the live site" (shadowbx.app / shadowbx.io).** Promote `staging` to `main` right before deploying the live site, and deploy that site only from `main`.
+- **Env vars:** `EXPO_PUBLIC_*` values are compiled into the bundle and public. The CLI refuses key-looking ones (Supabase publishable key, Sentry DSN, Stripe `pk_`) unless you pass `--type config`. The live site has no `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY` yet, so checkout there shows "Payments aren't set up in this build". `vercel env rm` needs the user's approval, even with `--yes`.
+- **Landing page (ITS-238):** shadowbx.io's `/` is the static page in `public/landing/`, not the Expo app: the build renames the app shell to `app.html`, and `vercel.json` rewrites `/` on .io to the landing page. Its waitlist form posts to `/api/waitlist` → the `waitlist` edge function. Details: `docs/landing.md`.
+- **`.vercelignore`:** keep `supabase/functions/` and `supabase/environments.json` in the upload: the app imports `supabase/functions/_shared/grade-key.ts`, and `app.config.js` reads `environments.json`. Leave out other backend paths by name; `!` negation rules aren't honoured by the upload.
+- **Domains (ITS-217):** **shadowbx.app** is the product, **shadowbx.io** the landing page plus `/terms` and `/policy`, and `staging.shadowbx.app` the staging site. One build serves all of them, and `vercel.json` redirects by host. cardmania.info permanently redirects: `/`, `/terms` and `/policy` go to .io, and every other path goes to the same path on .app. .io sends anything that isn't its own page to .app. eBay's account-deletion address is `https://shadowbx.app/api/ebay/deletion`, which must match the `EBAY_DELETION_ENDPOINT_URL` secret exactly. Each environment's web address is `webBaseUrl` in `supabase/environments.json`, which must match the `WEB_BASE_URL` secret (checked by `deploy.sh`). DNS for all three domains is at Porkbun, where a wildcard sends unknown subdomains to a parking page, so each host needs its own record.
 
 ## Admin console
 
@@ -91,6 +92,14 @@ Buttons and other interactive controls must respond to a tap immediately — nev
 ### Theme and brand colour
 
 Light is the default theme (users can pick Dark or System in Settings). The accent is ShadowBx purple, taken from the box mark: `BRAND_PURPLE` in `lib/constants.ts` feeds the `$…Primary…` tokens in `components/ui/theme/index.tsx`. Use the tokens, not the palette: `$backgroundPrimaryHeavy` for filled buttons (with `$textOnFill`), `$textPrimary`/`$iconPrimary` for links and active states, `$backgroundPrimaryLight` only as a tint behind dark text — never as a fill under white text or as a text colour. Design reference: the adjusted Master File mockup (ITS-170).
+
+### Sports silver accent
+
+Silver (`BRAND_SILVER` in `lib/constants.ts`) is the accent beside the purple, for keylines, outlines and rims, never text or fills. Use the tokens: `$outlineSilver` for everyday keylines and outlines, `$highlightSilver` for a single highlight (a section's keyline, an active rim).
+
+- **Light:** silver can draw everyday lines and pill outlines.
+- **Dark:** silver clashes with light cards and text, so it is a highlight only. `$outlineSilver` drops to a muted silver there; keep full silver to one highlight per section, and use the neutral outline for everything else.
+- **Halftone (web landing):** round-dot Ben-Day dots go on background gradients only, never on a card's container, and never behind a card: leave a clear lane along the cards' path. Light uses purple dots; dark uses ink dots, darker than the glow, so silver and the cards stay the lightest things on screen.
 
 ### Color usage
 
@@ -144,7 +153,7 @@ The web build shares the same Expo Router tree as native. Key conventions:
 - **`.web.tsx` overrides** — Metro resolves `foo.web.tsx` over `foo.tsx` on web. Use for platform-specific implementations.
 - **Stubs** — `lib/stubs/react-native-skia.js` and `lib/stubs/react-native-worklets.js` are no-op stubs injected by the Metro resolver for web (Skia requires a WASM runtime unavailable on web; worklets requires a native TurboModule).
 - **Dark mode** — `tailwind.config.js` uses `darkMode: 'class'`. `ThemeProvider` toggles the `dark` class on `<html>` directly; NativeWind reads it.
-- **Web features** — `features/web/` contains web-only components: `WebNav`, `LandingPage`, `BrowserStorefront`, `WebCartPage`, `WebOffersPage`, `WebTransactionsPage`, `StorefrontCatalog`, `SellerSidebar`, etc.
+- **Web features** — `features/web/` contains web-only components: `WebNav`, `WebHomePage` (the `/` route), `BrowserStorefront`, `WebCartPage`, `WebOffersPage`, `WebTransactionsPage`, `StorefrontCatalog`, `SellerSidebar`, etc.
 
 ## Features map
 

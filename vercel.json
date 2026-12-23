@@ -1,5 +1,5 @@
 {
-  "buildCommand": "npx expo export --platform web",
+  "buildCommand": "npx expo export --platform web && mv dist/index.html dist/app.html",
   "outputDirectory": "dist",
   "framework": null,
   "redirects": [
@@ -37,7 +37,7 @@
       "permanent": true
     },
     {
-      "source": "/:path((?!api/ebay/deletion$).+)",
+      "source": "/:path(.+)",
       "has": [
         {
           "type": "host",
@@ -81,7 +81,7 @@
       "permanent": true
     },
     {
-      "source": "/:path((?!api/ebay/deletion$).+)",
+      "source": "/:path(.+)",
       "has": [
         {
           "type": "host",
@@ -92,7 +92,7 @@
       "permanent": true
     },
     {
-      "source": "/:path((?!terms$|policy$|_expo/|assets/|favicon\\.ico$|metadata\\.json$).+)",
+      "source": "/:path((?!terms$|policy$|_expo/|landing/|api/waitlist$|assets/|favicon\\.ico$|metadata\\.json$).+)",
       "has": [
         {
           "type": "host",
@@ -103,7 +103,7 @@
       "permanent": true
     },
     {
-      "source": "/:path((?!terms$|policy$|_expo/|assets/|favicon\\.ico$|metadata\\.json$).+)",
+      "source": "/:path((?!terms$|policy$|_expo/|landing/|api/waitlist$|assets/|favicon\\.ico$|metadata\\.json$).+)",
       "has": [
         {
           "type": "host",
@@ -120,13 +120,46 @@
       "destination": "https://zijgqgpwmqrgnzcictcb.supabase.co/functions/v1/ebay-deletion"
     },
     {
+      "source": "/api/waitlist",
+      "destination": "https://zijgqgpwmqrgnzcictcb.supabase.co/functions/v1/waitlist"
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "shadowbx.io"
+        }
+      ],
+      "destination": "/landing/index.html"
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.shadowbx.io"
+        }
+      ],
+      "destination": "/landing/index.html"
+    },
+    {
       "source": "/((?!_next|static|favicon\\.ico).*)",
-      "destination": "/index.html"
+      "destination": "/app.html"
     }
   ],
   "headers": [
     {
       "source": "/static/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/landing/(fonts|vendor)/(.*)",
       "headers": [
         {
           "key": "Cache-Control",

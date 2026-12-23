@@ -1,4 +1,4 @@
-// Native: Stripe's return/refresh URLs (https://cardmania.info/settings/payouts?status=…) open
+// Native: Stripe's return/refresh URLs (<WEB_BASE_URL>/settings/payouts?status=…) open
 // here via links; hand off to the Payouts screen in the profile tab, keeping the status param.
 import { Redirect, useLocalSearchParams } from 'expo-router'
 
