@@ -12,6 +12,11 @@ import * as Sentry from '@sentry/react-native'
 import { supabaseIntegration } from '@sentry/core'
 import { getSupabase } from '@/lib/store/client'
 import { parseSampleRate, sentryEnvironment } from '@/lib/sentry/config'
+import {
+  scrubSupabaseBreadcrumb,
+  scrubSupabaseEvent,
+  scrubSupabaseSpanOnStart,
+} from '@/lib/sentry/supabase-scrub'
 import { isRunningInExpoGo } from 'expo'
 import Constants from 'expo-constants'
 import { useNavigationContainerRef } from 'expo-router'
@@ -43,12 +48,18 @@ Sentry.init({
     // also covers a client initSupabase() rebuilds later.
     supabaseIntegration({ supabaseClient: getSupabase() }),
   ],
+  // The integration records filter values and insert/update bodies; keep the table, operation
+  // and column names, drop the values (ITS-210).
+  beforeBreadcrumb: scrubSupabaseBreadcrumb,
+  beforeSend: scrubSupabaseEvent,
+  beforeSendTransaction: scrubSupabaseEvent,
   enableNativeFramesTracking: !isRunningInExpoGo(),
 
   // Sent from dev too, labelled `development` above.
   enabled: true,
   // debug: true,
 })
+Sentry.getClient()?.on('spanStart', scrubSupabaseSpanOnStart)
 
 export {
   // Catch any errors thrown by the Layout component.
