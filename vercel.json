@@ -37,7 +37,7 @@
       "permanent": true
     },
     {
-      "source": "/:path((?!api/ebay/deletion$).+)",
+      "source": "/:path(.+)",
       "has": [
         {
           "type": "host",
@@ -81,7 +81,7 @@
       "permanent": true
     },
     {
-      "source": "/:path((?!api/ebay/deletion$).+)",
+      "source": "/:path(.+)",
       "has": [
         {
           "type": "host",

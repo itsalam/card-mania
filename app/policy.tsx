@@ -3,7 +3,7 @@ import { Text } from '@/components/ui/text/base-text'
 import { Colors } from 'react-native-ui-lib'
 
 const EFFECTIVE_DATE = 'May 1, 2025'
-const CONTACT_EMAIL = 'support@cardmania.info'
+const CONTACT_EMAIL = 'support@shadowbx.app'
 
 export default function PrivacyPolicyPage() {
   const styles = makeStyles()

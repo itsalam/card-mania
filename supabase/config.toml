@@ -589,3 +589,10 @@ entrypoint = "./functions/stripe-webhook/index.ts"
 enabled = true
 verify_jwt = false
 entrypoint = "./functions/stripe-payout-release/index.ts"
+
+# Support mail: Resend's email.received webhook (no JWT). Verified with RESEND_WEBHOOK_SECRET;
+# forwards to SUPPORT_FORWARD_TO with the sender as reply-to.
+[functions.support-inbound]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/support-inbound/index.ts"
