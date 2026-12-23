@@ -153,7 +153,7 @@ The web build shares the same Expo Router tree as native. Key conventions:
 - **`.web.tsx` overrides** — Metro resolves `foo.web.tsx` over `foo.tsx` on web. Use for platform-specific implementations.
 - **Stubs** — `lib/stubs/react-native-skia.js` and `lib/stubs/react-native-worklets.js` are no-op stubs injected by the Metro resolver for web (Skia requires a WASM runtime unavailable on web; worklets requires a native TurboModule).
 - **Dark mode** — `tailwind.config.js` uses `darkMode: 'class'`. `ThemeProvider` toggles the `dark` class on `<html>` directly; NativeWind reads it.
-- **Web features** — `features/web/` contains web-only components: `WebNav`, `LandingPage`, `BrowserStorefront`, `WebCartPage`, `WebOffersPage`, `WebTransactionsPage`, `StorefrontCatalog`, `SellerSidebar`, etc.
+- **Web features** — `features/web/` contains web-only components: `WebNav`, `WebHomePage` (the `/` route), `BrowserStorefront`, `WebCartPage`, `WebOffersPage`, `WebTransactionsPage`, `StorefrontCatalog`, `SellerSidebar`, etc.
 
 ## Features map
 
