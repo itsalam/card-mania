@@ -10,6 +10,7 @@
  * (supabase/migrations/20261118000001_its117_ops_jobs_errors.sql).
  */
 import { useCallback, useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useGetClientErrorGroups, useListClientErrors } from '../hooks/backend/admin'
 import { useAuth } from '../context/AuthContext'
 import type { FnResult } from '../context/AuthContext'
@@ -229,6 +230,14 @@ export default function ClientErrors() {
                           <pre className="max-h-64 overflow-auto rounded border border-border bg-background p-2 text-xs">
                             {r.metadata ? JSON.stringify(r.metadata, null, 2) : 'No metadata'}
                           </pre>
+                          {r.user_id ? (
+                            <Link
+                              to={`/sentry?user=${encodeURIComponent(r.user_id)}`}
+                              className="inline-block text-xs text-primary hover:underline"
+                            >
+                              Sentry issues for this user →
+                            </Link>
+                          ) : null}
                         </div>
                       ) : null}
                     </li>

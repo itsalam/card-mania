@@ -14,6 +14,7 @@ import PromoResults from './pages/PromoResults'
 import HomeSections from './pages/HomeSections'
 import ScheduledJobs from './pages/ScheduledJobs'
 import ClientErrors from './pages/ClientErrors'
+import SentryErrors from './pages/SentryErrors'
 import Pipelines from './pages/Pipelines'
 import SearchTuning from './pages/SearchTuning'
 import { Badge } from './lib/shadcn/badge'
@@ -22,7 +23,7 @@ import { Spinner } from './lib/shadcn/spinner'
 import { LogOut } from 'lucide-react'
 import { cn } from './lib/shadcn/utils'
 
-const PAGE_LABELS = { promos: 'Promo boxes', results: 'Promo results', 'home-sections': 'Home sections', jobs: 'Scheduled jobs', pipelines: 'Pipelines', search: 'Search tuning', 'client-errors': 'Client errors', members: 'Members', 'audit-log': 'Audit log' } as const
+const PAGE_LABELS = { promos: 'Promo boxes', results: 'Promo results', 'home-sections': 'Home sections', jobs: 'Scheduled jobs', pipelines: 'Pipelines', search: 'Search tuning', 'client-errors': 'Client errors', sentry: 'Sentry errors', members: 'Members', 'audit-log': 'Audit log' } as const
 
 function Header() {
   const { identity, signOut } = useAuth()
@@ -102,6 +103,7 @@ function Shell() {
           {pages.includes('pipelines') ? <Route path="/pipelines" element={<Pipelines />} /> : null}
           {pages.includes('search') ? <Route path="/search" element={<SearchTuning />} /> : null}
           {pages.includes('client-errors') ? <Route path="/client-errors" element={<ClientErrors />} /> : null}
+          {pages.includes('sentry') ? <Route path="/sentry" element={<SentryErrors />} /> : null}
           {pages.includes('members') ? <Route path="/members" element={<Members />} /> : null}
           {pages.includes('audit-log') ? <Route path="/audit-log" element={<AuditLog />} /> : null}
           {pages.length === 0 ? <Route path="/coming-soon" element={<ComingSoon />} /> : null}
